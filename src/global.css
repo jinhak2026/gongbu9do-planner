@@ -1,0 +1,13 @@
+@font-face{font-family:'SUIT';src:url('/SUIT-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+body{margin:0;background:#F5F6F8;font-family:'SUIT',system-ui,sans-serif}
+a{color:#1F2328}a:hover{color:#D6304A}
+button,input,select,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default}
+.task .del{opacity:0;transition:opacity .15s}
+.task:hover .del,.task .del:focus-visible{opacity:1}
+.task .del:hover{color:#D6304A !important}
+[draggable="true"]{cursor:url('/cursor-move.svg') 14 14, move !important}
+[draggable="true"]:active{cursor:url('/cursor-move-active.svg') 14 14, move !important}
+.task[draggable="true"]:hover{background:#F5F6F8 !important}
+@media (hover: none){.task .del{opacity:1}}

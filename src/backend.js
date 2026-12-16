@@ -1,0 +1,148 @@
+// Data layer. With Supabase keys in config.js it uses Supabase (auth, DB, realtime).
+// Without keys it runs in "체험 모드": everything is kept in this browser's localStorage,
+// and tabs of the same browser sync with each other (BroadcastChannel).
+import { createClient } from '@supabase/supabase-js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+
+export const mode = SUPABASE_URL && SUPABASE_ANON_KEY ? 'supabase' : 'demo';
+export const clientId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+const ID_DOMAIN = 'example.com';
+const toEmail = id => (id.includes('@') ? id.trim().toLowerCase() : id.trim().toLowerCase() + '@' + ID_DOMAIN);
+const KO_ERR = msg => {
+  const m = String(msg || '');
+  if (/Invalid login credentials/i.test(m)) return '아이디 또는 비밀번호가 맞지 않아요';
+  if (/already registered|already exists/i.test(m)) return '이미 쓰고 있는 아이디예요';
+  if (/Password should be at least/i.test(m)) return '비밀번호는 6자 이상으로 해 주세요';
+  if (/Email not confirmed/i.test(m)) return '이메일 인증이 꺼져 있지 않아요 (Supabase 설정에서 Confirm email 끄기)';
+  if (/confirmation email/i.test(m)) return 'Supabase 설정에서 Confirm email 을 꺼 주세요';
+  return m;
+};
+
+/* ------------------------------------------------------------------ Supabase */
+function supabaseBackend() {
+  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true } });
+  const fail = e => { throw new Error(KO_ERR(e.message)); };
+  return {
+    async session() { const { data } = await sb.auth.getSession(); return data.session ? data.session.user.id : null; },
+    onAuth(cb) { const { data } = sb.auth.onAuthStateChange((_e, s) => cb(s ? s.user.id : null)); return () => data.subscription.unsubscribe(); },
+    async signUp({ loginId, password, name, role, school, invite }) {
+      const { error } = await sb.auth.signUp({ email: toEmail(loginId), password,
+        options: { data: { name, role, school, invite, login_id: loginId.trim().toLowerCase() } } });
+      if (error) fail(error);
+      const { data } = await sb.auth.getSession();
+      if (!data.session) {
+        const r = await sb.auth.signInWithPassword({ email: toEmail(loginId), password });
+        if (r.error) fail(r.error);
+      }
+    },
+    async signIn(loginId, password) {
+      const { error } = await sb.auth.signInWithPassword({ email: toEmail(loginId), password });
+      if (error) fail(error);
+    },
+    async signOut() { await sb.auth.signOut(); },
+    async me() {
+      const { data: u } = await sb.auth.getUser(); if (!u.user) return null;
+      const { data, error } = await sb.from('profiles').select('*').eq('id', u.user.id).single();
+      if (error) fail(error);
+      if (data.coach_id) {
+        const c = await sb.from('profiles').select('name').eq('id', data.coach_id).single();
+        data.coach_name = c.data ? c.data.name : '';
+      }
+      return data;
+    },
+    async updateMe(patch) { const { data: u } = await sb.auth.getUser(); const { error } = await sb.from('profiles').update(patch).eq('id', u.user.id); if (error) fail(error); },
+    async joinCoach(code) { const { data, error } = await sb.rpc('join_coach', { code }); if (error) fail(error); return data; },
+    async removeMember(sid) { const { error } = await sb.rpc('remove_member', { sid }); if (error) fail(error); },
+    async students() {
+      const { data: u } = await sb.auth.getUser();
+      const { data, error } = await sb.from('profiles').select('*, planners(data, updated_at)').eq('coach_id', u.user.id).order('created_at');
+      if (error) fail(error);
+      return data.map(p => ({ ...p, data: (Array.isArray(p.planners) ? p.planners[0] : p.planners)?.data || {} }));
+    },
+    async profile(id) { const { data, error } = await sb.from('profiles').select('*').eq('id', id).single(); if (error) fail(error); return data; },
+    async loadPlanner(sid) {
+      const { data, error } = await sb.from('planners').select('data').eq('student_id', sid).maybeSingle();
+      if (error) fail(error);
+      return data ? data.data : {};
+    },
+    async patchPlanner(sid, patch) { const { error } = await sb.rpc('patch_planner', { sid, patch, cid: clientId }); if (error) fail(error); },
+    subscribePlanner(sid, me, onRemote, onPresence) {
+      const ch = sb.channel('planner-' + sid, { config: { presence: { key: me.id + ':' + clientId } } });
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'planners', filter: 'student_id=eq.' + sid }, p => {
+        if (p.new && p.new.client_id !== clientId) onRemote(p.new.data || {});
+      });
+      ch.on('presence', { event: 'sync' }, () => {
+        const st = ch.presenceState();
+        onPresence(Object.values(st).flat().filter(x => x.uid !== me.id));
+      });
+      ch.subscribe(async s => { if (s === 'SUBSCRIBED') await ch.track({ uid: me.id, name: me.name, role: me.role }); });
+      return () => { sb.removeChannel(ch); };
+    }
+  };
+}
+
+/* ---------------------------------------------------------------- 체험 모드 */
+function demoBackend() {
+  const LS = localStorage, SS = sessionStorage;
+  const read = (k, d) => { try { return JSON.parse(LS.getItem(k)) ?? d; } catch (_) { return d; } };
+  const write = (k, v) => LS.setItem(k, JSON.stringify(v));
+  const users = () => read('g9.users', {});
+  const bc = 'BroadcastChannel' in window ? new BroadcastChannel('g9-demo') : null;
+  const authCbs = new Set();
+  const uid = () => SS.getItem('g9.session');
+  const setSession = id => { if (id) SS.setItem('g9.session', id); else SS.removeItem('g9.session'); authCbs.forEach(cb => cb(id)); };
+  const code = () => Math.random().toString(36).slice(2, 8).toUpperCase();
+  const pub = u => { const { password, ...rest } = u; return rest; };
+  const err = m => { throw new Error(m); };
+  return {
+    async session() { return uid(); },
+    onAuth(cb) { authCbs.add(cb); return () => authCbs.delete(cb); },
+    async signUp({ loginId, password, name, role, school, invite }) {
+      const all = users(); const lid = loginId.trim().toLowerCase();
+      if (Object.values(all).some(u => u.login_id === lid)) err('이미 쓰고 있는 아이디예요');
+      if (password.length < 6) err('비밀번호는 6자 이상으로 해 주세요');
+      const id = 'u' + Date.now().toString(36);
+      const coach = invite ? Object.values(all).find(u => u.role === 'coach' && u.invite_code === invite.trim().toUpperCase()) : null;
+      all[id] = { id, login_id: lid, password, name, role, school: school || '', coach_id: role === 'student' && coach ? coach.id : null,
+        invite_code: role === 'coach' ? code() : null, created_at: new Date().toISOString() };
+      write('g9.users', all); setSession(id);
+    },
+    async signIn(loginId, password) {
+      const u = Object.values(users()).find(x => x.login_id === loginId.trim().toLowerCase());
+      if (!u || u.password !== password) err('아이디 또는 비밀번호가 맞지 않아요');
+      setSession(u.id);
+    },
+    async signOut() { setSession(null); },
+    async me() { const u = users()[uid()]; if (!u) return null; const c = u.coach_id && users()[u.coach_id]; return { ...pub(u), coach_name: c ? c.name : '' }; },
+    async updateMe(patch) { const all = users(); Object.assign(all[uid()], { name: patch.name ?? all[uid()].name, school: patch.school ?? all[uid()].school }); write('g9.users', all); },
+    async joinCoach(c) {
+      const all = users(); const coach = Object.values(all).find(u => u.role === 'coach' && u.invite_code === c.trim().toUpperCase());
+      if (!coach) err('초대 코드를 찾을 수 없어요');
+      all[uid()].coach_id = coach.id; write('g9.users', all); return coach.name;
+    },
+    async removeMember(sid) { const all = users(); if (all[sid] && all[sid].coach_id === uid()) { all[sid].coach_id = null; write('g9.users', all); } },
+    async students() { return Object.values(users()).filter(u => u.coach_id === uid()).map(u => ({ ...pub(u), data: read('g9.planner.' + u.id, {}) })); },
+    async profile(id) { const u = users()[id]; if (!u) err('회원을 찾을 수 없어요'); return pub(u); },
+    async loadPlanner(sid) { return read('g9.planner.' + sid, {}); },
+    async patchPlanner(sid, patch) {
+      write('g9.planner.' + sid, { ...read('g9.planner.' + sid, {}), ...patch });
+      if (bc) bc.postMessage({ t: 'planner', sid, cid: clientId, patch });
+    },
+    subscribePlanner(sid, me, onRemote, onPresence) {
+      if (!bc) return () => {};
+      const peers = new Map();
+      const emit = () => onPresence([...peers.values()]);
+      const ping = t => bc.postMessage({ t, sid, cid: clientId, who: { uid: me.id, name: me.name, role: me.role } });
+      const h = e => { const m = e.data; if (m.sid !== sid || m.cid === clientId) return;
+        if (m.t === 'planner') onRemote(m.patch);
+        if (m.t === 'hello' || m.t === 'here') { if (m.who.uid !== me.id) { peers.set(m.cid, m.who); emit(); } if (m.t === 'hello') ping('here'); }
+        if (m.t === 'bye') { peers.delete(m.cid); emit(); } };
+      bc.addEventListener('message', h); ping('hello');
+      const bye = () => ping('bye'); window.addEventListener('beforeunload', bye);
+      return () => { ping('bye'); bc.removeEventListener('message', h); window.removeEventListener('beforeunload', bye); };
+    }
+  };
+}
+
+export const api = mode === 'supabase' ? supabaseBackend() : demoBackend();

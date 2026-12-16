@@ -1,0 +1,300 @@
+import { DCLogic } from '../dc.js';
+import MainView from '../views/MainView.jsx';
+import { api } from '../backend.js';
+
+const SUBJ = {
+  kor: { name: '국어', ab: '국', color: '#FFD9DE' }, math: { name: '수학', ab: '수', color: '#D6E8FF' },
+  eng: { name: '영어', ab: '영', color: '#D5F3E1' }, sci: { name: '과학', ab: '과', color: '#E8E0FF' },
+  soc: { name: '사회', ab: '사', color: '#FFF1C4' }, etc: { name: '기타', ab: '기', color: '#FFE4D1' }
+};
+const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const HOURS = [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,0,1];
+const pad = n => String(n).padStart(2, '0');
+const key = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parse = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const shift = (k, n) => { const d = parse(k); d.setDate(d.getDate() + n); return key(d); };
+const monday = k => { const d = parse(k); const w = (d.getDay() + 6) % 7; return shift(k, -w); };
+const TODAY = key(new Date());
+const NOW = new Date();
+const PERSIST = ['tasks', 'cells', 'events', 'ddSet', 'classDays', 'classTime', 'classMoves', 'tests', 'presets', 'feedback'];
+const DEFAULTS = () => ({ tasks: [], cells: {}, events: {}, ddSet: {}, classDays: [], classTime: '', classMoves: {}, tests: [], feedback: {},
+  presets: [
+    { id: 1, s: 'eng', text: '영단어 1 Day', min: 30 }, { id: 2, s: 'math', text: '수학 오답노트', min: 40 },
+    { id: 3, s: 'math', text: '쎈 20문제', min: 60 }, { id: 4, s: 'kor', text: '문학 기출 2지문', min: 40 },
+    { id: 5, s: 'etc', text: '학원 숙제', min: 60 }, { id: 6, s: 'etc', text: '독서 30분', min: 30 }
+  ] });
+export default class Planner extends DCLogic {
+  static View = MainView;
+  constructor(p) {
+    super(p);
+    const data = { ...DEFAULTS(), ...(p.initial || {}) };
+    this.state = { tab: 'week', date: TODAY, sel: 'math', running: false, sec: 0, newText: '', newMin: 0, typeFilter: '전체', focusSubj: null,
+      nt: { date: (NOW.getMonth() + 1) + '.' + NOW.getDate(), subj: 'math', name: '', type: '학원 테스트', score: '', max: '100', grade: '' },
+      dragId: null, over: null, dragPreset: null, pickPreset: null, dragClass: null, peers: [], saving: false, saveError: '',
+      ...data };
+    this.dirty = new Set();
+  }
+  // Every change to a persisted key is saved (debounced) and sent to the other person live.
+  setState(upd, cb) {
+    const prev = this.state;
+    super.setState(upd, () => {
+      for (const k of PERSIST) if (this.state[k] !== prev[k] && !this.applyingRemote) this.dirty.add(k);
+      if (this.dirty.size) this.scheduleSave();
+      if (cb) cb();
+    });
+  }
+  scheduleSave() {
+    clearTimeout(this.saveT);
+    this.saveT = setTimeout(() => this.flush(), 350);
+  }
+  async flush() {
+    if (!this.dirty.size) return;
+    const patch = {}; for (const k of this.dirty) patch[k] = this.state[k];
+    this.dirty.clear();
+    super.setState({ saving: true });
+    try { await api.patchPlanner(this.props.studentId, patch); super.setState({ saving: false, saveError: '' }); }
+    catch (e) { Object.keys(patch).forEach(k => this.dirty.add(k)); super.setState({ saving: false, saveError: e.message || '저장 실패' }); this.saveT = setTimeout(() => this.flush(), 3000); }
+  }
+  componentDidMount() {
+    this.unsub = api.subscribePlanner(this.props.studentId, this.props.me,
+      remote => {
+        const upd = {}; for (const k of PERSIST) if (k in remote && !this.dirty.has(k)) upd[k] = remote[k];
+        this.applyingRemote = true; super.setState(upd, () => { this.applyingRemote = false; });
+      },
+      peers => super.setState({ peers }));
+    this.onUnload = () => { if (this.dirty.size) this.flush(); };
+    window.addEventListener('beforeunload', this.onUnload);
+  }
+  componentWillUnmount() { clearInterval(this.iv); if (this.ro) this.ro.disconnect(); if (this.unsub) this.unsub(); window.removeEventListener('beforeunload', this.onUnload); clearTimeout(this.saveT); this.flush(); }
+  setChartEl(el) {
+    if (this.ro) { this.ro.disconnect(); this.ro = null; }
+    if (!el) return;
+    const measure = () => { const w = Math.round(el.clientWidth); if (w && w !== this.state.cw) this.setState({ cw: w }); };
+    if (window.ResizeObserver) { this.ro = new ResizeObserver(measure); this.ro.observe(el); }
+    setTimeout(measure, 0);
+  }
+  scoreVals() {
+    const st = this.state; const TYPES = ['학교 시험', '모의고사', '학원 테스트', '교재·자체', '기타'];
+    const md = d => { const [m, dd] = String(d).split('.').map(Number); return (m || 0) * 100 + (dd || 0); };
+    const list = st.tests.filter(t => st.typeFilter === '전체' || t.type === st.typeFilter).slice().sort((a, b) => md(a.date) - md(b.date) || a.id - b.id);
+    const LC = { kor: '#E8798A', math: '#4F8FE0', eng: '#3BAE74', sci: '#9277E0', soc: '#D9A321', etc: '#E08E4F' };
+    const W = Math.max(320, st.cw || 860), L = 40, R = 12, TOP = 10, BOT = 270, YMIN = 40;
+    const xOf = d => { const [m, dd] = String(d).split('.').map(Number); const t = ((m || 1) - 1) + ((dd || 1) - 1) / 31; return L + t / 12 * (W - L - R); };
+    const yOf = p => BOT - (Math.max(YMIN, p) - YMIN) / (100 - YMIN) * (BOT - TOP);
+    const segs = [], dots = [], legend = [];
+    Object.keys(SUBJ).forEach(k => {
+      const ts = list.filter(t => t.s === k); if (!ts.length) return;
+      const on = !st.focusSubj || st.focusSubj === k; const op = on ? 1 : 0.15;
+      const pts = ts.map(t => ({ x: xOf(t.date), y: yOf(t.score / t.max * 100), p: Math.round(t.score / t.max * 100), t }));
+      for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; const dx = b.x - a.x, dy = b.y - a.y; const h = st.focusSubj === k ? 4 : 2.5;
+        segs.push({ x: a.x, y: a.y, w: Math.sqrt(dx * dx + dy * dy), h, mt: -h / 2, a: Math.atan2(dy, dx) * 180 / Math.PI, c: LC[k], op }); }
+      pts.forEach(pt => { const r = st.focusSubj === k ? 12 : 10; dots.push({ x: pt.x, y: pt.y, r, m: -r / 2, c: LC[k], op, tip: SUBJ[k].name + ' · ' + pt.t.name + ' ' + pt.t.score + '/' + pt.t.max + ' (' + pt.t.date + ')' }); });
+      let delta = '', deltaColor = '#59616B';
+      if (ts.length > 1) { const d = pts[pts.length - 1].p - pts[pts.length - 2].p; delta = d === 0 ? '유지' : (d > 0 ? '+' + d : String(d)); deltaColor = d > 0 ? '#1F5FBF' : d < 0 ? '#D6304A' : '#59616B'; }
+      legend.push({ name: SUBJ[k].name, count: ts.length + '회', last: pts[pts.length - 1].p, delta, deltaColor, c: LC[k], op: on ? 1 : 0.45,
+        bg: st.focusSubj === k ? '#F5F6F8' : 'transparent', pick: () => this.setState({ focusSubj: this.state.focusSubj === k ? null : k }) });
+    });
+    const grid = [40, 50, 60, 70, 80, 90, 100].map(v => ({ v, y: yOf(v), ty: yOf(v) - 7, style: v === 40 ? 'solid' : 'dashed' }));
+    const xs = [1,2,3,4,5,6,7,8,9,10,11,12].map(m => ({ l: m + '월', x: xOf(m + '.16') }));
+    const chart = { grid, xs, segs, dots, cols: [1,2,3,4,5,6,7,8,9,10,11,12].map(m => ({ x: xOf(m + '.1') })) };
+    const nt = st.nt; const setN = (f, v) => this.setState({ nt: { ...this.state.nt, [f]: v } });
+    return {
+      chart, legend, chartRef: this.chartRefFn || (this.chartRefFn = el => this.setChartEl(el)),
+      typeFilters: ['전체', ...TYPES].map(l => ({ l, bg: st.typeFilter === l ? '#1F2328' : 'transparent', fg: st.typeFilter === l ? '#fff' : '#1F2328', pick: () => this.setState({ typeFilter: l }) })),
+      testRows: list.slice().reverse().map(t => ({ date: t.date, subj: SUBJ[t.s].name, color: SUBJ[t.s].color, name: t.name, type: t.type, score: t.score, max: t.max, grade: t.grade ? t.grade + '등급' : '',
+        remove: () => this.setState({ tests: this.state.tests.filter(x => x.id !== t.id) }) })),
+      subjOpts: Object.keys(SUBJ).map(k => ({ v: k, l: SUBJ[k].name })), typeOpts: TYPES,
+      nt: { ...nt, onDate: e => setN('date', e.target.value), onSubj: e => setN('subj', e.target.value), onName: e => setN('name', e.target.value),
+        onType: e => setN('type', e.target.value), onScore: e => setN('score', e.target.value), onMax: e => setN('max', e.target.value), onGrade: e => setN('grade', e.target.value) },
+      addTest: () => { const sc = parseFloat(nt.score), mx = parseFloat(nt.max); if (!nt.name.trim() || isNaN(sc) || !(mx > 0)) return;
+        this.setState({ tests: [...st.tests, { id: Date.now(), date: nt.date || ((NOW.getMonth() + 1) + '.' + NOW.getDate()), s: nt.subj, name: nt.name.trim(), type: nt.type, score: sc, max: mx, grade: nt.grade.trim() }],
+          nt: { ...nt, name: '', score: '', grade: '' } }); }
+    };
+  }
+  removeTask(id) { this.setState({ tasks: this.state.tasks.filter(x => x.id !== id) }); }
+  isClassDay(k) {
+    const st = this.state; const mv = st.classMoves;
+    if (Object.values(mv).includes(k)) return true;
+    if (k in mv) return false;
+    return st.classDays.includes(parse(k).getDay());
+  }
+  moveClass(to) {
+    const from = this.state.dragClass; if (!from || from === to) { this.setState({ dragClass: null, over: null }); return; }
+    const mv = { ...this.state.classMoves };
+    const origin = Object.keys(mv).find(o => mv[o] === from) || from;
+    if (origin === to) delete mv[origin]; else mv[origin] = to;
+    this.setState({ classMoves: mv, dragClass: null, over: null });
+  }
+  addPreset(p, dates) {
+    let id = Date.now();
+    const add = dates.map(date => ({ id: id++, date, s: p.s, text: p.text, min: p.min, done: false }));
+    this.setState({ tasks: [...this.state.tasks, ...add], dragPreset: null, over: null });
+  }
+  moveTask(id, date, beforeId) {
+    if (this.state.dragClass) { this.moveClass(date); return; }
+    if (this.state.dragPreset != null) { const p = this.state.presets.find(x => x.id === this.state.dragPreset); if (p) this.addPreset(p, [date]); return; }
+    if (id == null || id === beforeId) return;
+    const all = this.state.tasks; const t = all.find(x => x.id === id); if (!t) return;
+    const rest = all.filter(x => x.id !== id); const moved = { ...t, date };
+    let i = beforeId != null ? rest.findIndex(x => x.id === beforeId) : -1;
+    if (i < 0) { let last = -1; rest.forEach((x, j) => { if (x.date === date) last = j; }); i = last + 1 || rest.length; }
+    rest.splice(i, 0, moved);
+    this.setState({ tasks: rest, dragId: null, over: null });
+  }
+  dragHandlers(t) {
+    return {
+      dragStart: e => { e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(t.id)); } catch (_) {} this.setState({ dragId: t.id }); },
+      dragEnd: () => this.setState({ dragId: null, over: null }),
+      over: e => { e.preventDefault(); e.stopPropagation(); if (this.state.over !== 't' + t.id) this.setState({ over: 't' + t.id }); },
+      drop: e => { e.preventDefault(); e.stopPropagation(); this.moveTask(this.state.dragId, t.date, t.id); },
+      dropLine: this.state.dragId != null && this.state.over === 't' + t.id && this.state.dragId !== t.id ? '2px solid #1F2328' : '0',
+      op: this.state.dragId === t.id ? 0.4 : 1,
+      remove: () => this.removeTask(t.id)
+    };
+  }
+  toggleTask(id) { this.setState({ tasks: this.state.tasks.map(x => x.id === id ? { ...x, done: !x.done } : x) }); }
+  addTo(k) {
+    const t = this.state.newText.trim(); if (!t) return;
+    this.setState({ newText: '', newMin: 0, tasks: [...this.state.tasks, { id: Date.now(), date: k, s: this.state.sel, text: t, min: this.state.newMin, done: false }] });
+  }
+  toggleTimer() {
+    if (this.state.running) {
+      clearInterval(this.iv);
+      const k = this.state.date; const blocks = Math.max(1, Math.round(this.state.sec / 600));
+      const c = { ...(this.state.cells[k] || {}) }; let n = 0;
+      for (const h of HOURS.slice(3)) for (let i = 0; i < 6 && n < blocks; i++) if (!c[h + '-' + i]) { c[h + '-' + i] = this.state.sel; n++; }
+      this.setState({ running: false, sec: 0, cells: { ...this.state.cells, [k]: c } });
+    } else {
+      this.iv = setInterval(() => this.setState({ sec: this.state.sec + 1 }), 1000);
+      this.setState({ running: true });
+    }
+  }
+  renderVals() {
+    const st = this.state;
+    const EVENTS = st.events;
+    const of = k => st.tasks.filter(t => t.date === k);
+    const studyMin = k => Object.keys(st.cells[k] || {}).length * 10;
+    const hm = m => Math.floor(m / 60) + 'H ' + pad(m % 60) + 'M';
+    const open = k => () => this.setState({ tab: 'day', date: k });
+    const tabs = [['week', '주간'], ['day', '일간'], ['month', '월간'], ['stats', '누적']].map(([k, l]) => ({ label: l,
+      bg: st.tab === k ? '#1F2328' : 'transparent', fg: st.tab === k ? '#fff' : '#1F2328', pick: () => this.setState({ tab: k }) }));
+    const palette = Object.keys(SUBJ).map(k => ({ name: SUBJ[k].name, color: SUBJ[k].color, ring: st.sel === k ? '#1F2328' : '#E3E6EA', pick: () => this.setState({ sel: k }) }));
+    const mini = t => ({ ...this.dragHandlers(t), subj: SUBJ[t.s].ab, color: SUBJ[t.s].color, text: t.text, box: t.done ? '#1F2328' : '#fff', mark: t.done ? '✓' : '', toggle: () => this.toggleTask(t.id) });
+
+    const mon = monday(st.date);
+    const wk = [0,1,2,3,4,5,6].map(i => shift(mon, i));
+    const wkTasks = wk.flatMap(of);
+    const weekDays = wk.map((k, i) => { const d = parse(k); const ts = of(k); const dn = ts.filter(t => t.done).length;
+      return { n: d.getMonth() + 1 + '.' + d.getDate(), dow: DOW[d.getDay()], ev: EVENTS[k] || '',
+        nc: d.getDay() === 0 || EVENTS[k] === '성탄절' ? '#D6304A' : d.getDay() === 6 ? '#1F5FBF' : '#1F2328',
+        bg: k === TODAY ? '#F4F5F7' : 'transparent', line: i === 6 ? '0' : '1px solid #D5D8DD',
+        tasks: ts.map(mini), open: open(k), isClass: this.isClassDay(k),
+        classDragStart: e => { e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'class'); } catch (_) {} this.setState({ dragClass: k }); },
+        classDragEnd: () => this.setState({ dragClass: null, over: null }),
+        over: e => { e.preventDefault(); if (st.over !== k) this.setState({ over: k }); },
+        drop: e => { e.preventDefault(); this.moveTask(st.dragId, k, null); },
+        outline: (st.dragId != null || st.dragPreset != null || st.dragClass) && st.over === k ? '2px dashed #1F2328' : '0', add: () => this.addTo(k), addLabel: k + ' 에 추가',
+        doneTxt: ts.length ? dn + '/' + ts.length : '', study: studyMin(k) ? hm(studyMin(k)) : '' }; });
+    const ms = parse(mon), me = parse(wk[6]);
+    const weekNo = Math.ceil((parse(wk[3]).getDate() + ((new Date(parse(wk[3]).getFullYear(), parse(wk[3]).getMonth(), 1).getDay() + 6) % 7)) / 7);
+
+    const dTasks = of(st.date); const dDone = dTasks.filter(t => t.done).length;
+    const dayTasks = dTasks.map((t, i) => ({ ...this.dragHandlers(t), real: true, drag: 'true', cursor: 'grab', subjCol: i > 0 && dTasks[i - 1].s === t.s ? '' : SUBJ[t.s].ab, text: t.text, min: t.min ? t.min + '분' : '',
+      hl: t.done ? SUBJ[t.s].color : 'transparent', box: t.done ? '#1F2328' : '#fff', mark: t.done ? '✓' : '', toggle: () => this.toggleTask(t.id) }));
+    const dayBlanks = []; while (dayTasks.length + dayBlanks.length < 9) dayBlanks.push({ real: false, drag: 'false', cursor: 'default', dropLine: '0', op: 1, subjCol: '', text: '', min: '', hl: 'transparent', over: e => e.preventDefault(), drop: e => { e.preventDefault(); this.moveTask(st.dragId, st.date, null); } });
+    const cells = st.cells[st.date] || {};
+    const rows = HOURS.map(h => ({ h: pad(h), cells: [0,1,2,3,4,5].map(i => { const ck = h + '-' + i; const s = cells[ck];
+      return { bg: s ? SUBJ[s].color : 'transparent', label: h + '시 ' + (i * 10) + '분', line: i === 2 ? '1px solid #C9CED5' : i === 5 ? '0' : '1px dotted #E3E6EA',
+        toggle: () => { const c = { ...(this.state.cells[this.state.date] || {}) }; if (c[ck]) delete c[ck]; else c[ck] = this.state.sel; this.setState({ cells: { ...this.state.cells, [this.state.date]: c } }); } }; }) }));
+    const dd = parse(st.date); const mins = studyMin(st.date); const plan = dTasks.reduce((a, t) => a + t.min, 0);
+    const ddays = Object.keys(EVENTS).filter(k => k >= st.date && st.ddSet[k] && EVENTS[k]).sort().slice(0, 3).map(k => { const n = Math.round((parse(k) - dd) / 86400000); return { n: n === 0 ? 'D-DAY' : 'D-' + n, name: EVENTS[k] }; });
+
+    const mBase = new Date(NOW.getFullYear(), NOW.getMonth() + (st.monthOff || 0), 1); const my = mBase.getFullYear(), mm = mBase.getMonth();
+    const lastDay = new Date(my, mm + 1, 0).getDate();
+    const first = mBase; const days = [];
+    for (let i = 0; i < first.getDay(); i++) days.push({ isClass: false, n: '', ratio: '', ev: '', subs: [], bg: 'transparent', nc: '#1F2328', open: () => {} });
+    let moT = 0, moD = 0;
+    for (let d = 1; d <= lastDay; d++) { const k = my + '-' + pad(mm + 1) + '-' + pad(d); const ts = of(k); const dn = ts.filter(t => t.done).length; moT += ts.length; moD += dn;
+      const cnt = {}; ts.forEach(t => { cnt[t.s] = (cnt[t.s] || 0) + 1; });
+      const dow = parse(k).getDay();
+      days.push({ isClass: this.isClassDay(k), n: d, ratio: ts.length ? dn + '/' + ts.length : '', ev: EVENTS[k] || '', open: open(k),
+        subs: Object.keys(cnt).map(s => ({ t: SUBJ[s].ab + (cnt[s] > 1 ? cnt[s] : ''), color: SUBJ[s].color })),
+        bg: k === TODAY ? '#F4F5F7' : 'transparent', nc: dow === 0 || EVENTS[k] === '성탄절' ? '#D6304A' : dow === 6 ? '#1F5FBF' : '#1F2328' }); }
+    const sy = st.statsYear || NOW.getFullYear();
+    const cellDays = Object.keys(st.cells).filter(k => Object.keys(st.cells[k] || {}).length);
+    const minOfMonth = (y, m) => cellDays.filter(k => k.startsWith(y + '-' + pad(m + 1))).reduce((a, k) => a + studyMin(k), 0);
+    const tasksOfMonth = (y, m) => st.tasks.filter(t => t.date.startsWith(y + '-' + pad(m + 1)));
+    const rateOf = ts => ts.length ? Math.round(ts.filter(t => t.done).length / ts.length * 100) : null;
+    const monthMins = Array.from({ length: 12 }, (_, i) => minOfMonth(sy, i));
+    const monthRates = Array.from({ length: 12 }, (_, i) => rateOf(tasksOfMonth(sy, i)));
+    const yearTasks = st.tasks.filter(t => t.date.startsWith(sy + '-'));
+    const yearMin = monthMins.reduce((a, b) => a + b, 0);
+    const yearRate = rateOf(yearTasks);
+    const curMonthRate = rateOf(tasksOfMonth(NOW.getFullYear(), NOW.getMonth()));
+    const isCur = sy === NOW.getFullYear();
+    const yearEmpty = !yearTasks.length && !yearMin;
+    const allDates = [...cellDays, ...st.tasks.map(t => t.date)].sort();
+    const allMin = cellDays.reduce((a, k) => a + studyMin(k), 0);
+    const since = allDates[0] ? parse(allDates[0]) : null;
+    const allTime = since ? (since.getFullYear() + '.' + (since.getMonth() + 1) + '.' + since.getDate() + '부터 · ' + Math.floor(allMin / 60) + 'H') : '아직 기록 없음';
+    const maxMin = Math.max(60, ...monthMins);
+    const viewer = this.props.me; const isCoach = viewer.role === 'coach';
+    const peerCoach = st.peers.some(x => x.role === 'coach'), peerStudent = st.peers.some(x => x.role === 'student');
+    const fb = st.feedback[st.date] || '';
+    return {
+      ...this.scoreVals(),
+      presence: isCoach ? (peerStudent ? '학생과 함께 편집 중' : '') : (peerCoach ? '코치와 함께 편집 중' : ''),
+      saveText: st.saveError ? '저장 안 됨 · 다시 시도 중' : st.saving ? '저장 중…' : '',
+      saveColor: st.saveError ? '#D6304A' : '#8A929C',
+      isCoach, isStudent: !isCoach, studentName: this.props.student.name, myName: viewer.name,
+      backToCoach: () => { location.hash = '#/coach'; }, openReport: () => { location.hash = '#/report/' + this.props.studentId; },
+      openMe: () => { location.hash = '#/me'; }, signOut: () => api.signOut(),
+      fbText: fb, fbEmpty: !isCoach && !fb, fbShow: !!fb, onFb: e => this.setState({ feedback: { ...this.state.feedback, [this.state.date]: e.target.value } }),
+      pickScore: () => this.setState({ tab: 'score' }), scoreTabBg: st.tab === 'score' ? '#1F2328' : '#fff', scoreTabFg: st.tab === 'score' ? '#fff' : '#1F2328',
+      isScore: st.tab === 'score', showInput: st.tab === 'week',
+      tabs, palette, isWeek: st.tab === 'week', isDay: st.tab === 'day', isMonth: st.tab === 'month', isStats: st.tab === 'stats',
+      weekTitle: (parse(wk[3]).getMonth() + 1) + '월 ' + weekNo + '주차', weekRange: (ms.getMonth() + 1) + '.' + ms.getDate() + ' – ' + (me.getMonth() + 1) + '.' + me.getDate(),
+      prevWeek: () => this.setState({ date: shift(st.date, -7) }), nextWeek: () => this.setState({ date: shift(st.date, 7) }),
+      wkTotal: wkTasks.length, wkPct: wkTasks.length ? Math.round(wkTasks.filter(t => t.done).length / wkTasks.length * 100) : 0,
+      wkPlan: hm(wkTasks.reduce((a, t) => a + t.min, 0)), weekDays,
+      dayIsClass: this.isClassDay(st.date),
+      dayTitle: (dd.getMonth() + 1) + '.' + dd.getDate(), dayDow: DOW[dd.getDay()], dayDowColor: dd.getDay() === 0 ? '#D6304A' : dd.getDay() === 6 ? '#1F5FBF' : '#1F2328',
+      prevDay: () => this.setState({ date: shift(st.date, -1) }), nextDay: () => this.setState({ date: shift(st.date, 1) }),
+      ddays, totalH: pad(Math.floor(mins / 60)), totalM: pad(mins % 60), planH: hm(plan), pct: dTasks.length ? Math.round(dDone / dTasks.length * 100) : 0,
+      dayTasks, dayBlanks, rows, addToday: () => this.addTo(st.date),
+      dDoneTxt: dTasks.length ? dDone + ' / ' + dTasks.length + ' 완료' : '',
+      onDayKey: e => { if (e.key === 'Enter' && !e.nativeEvent?.isComposing && !e.isComposing) { e.preventDefault(); this.addTo(st.date); } },
+      selKey: st.sel, onSel: e => this.setState({ sel: e.target.value }),
+      subjAb: Object.keys(SUBJ).map(k => ({ v: k, l: SUBJ[k].ab })),
+      dayEv: EVENTS[st.date] || '', onDayEv: e => this.setState({ events: { ...this.state.events, [this.state.date]: e.target.value } }),
+      dayIsDd: !!st.ddSet[st.date], ddOp: EVENTS[st.date] ? 1 : 0.4,
+      toggleDd: () => this.setState({ ddSet: { ...this.state.ddSet, [this.state.date]: !this.state.ddSet[this.state.date] } }),
+      noDd: ddays.length === 0,
+      week: DOW.map((d, i) => ({ d, c: i === 0 ? '#D6304A' : i === 6 ? '#1F5FBF' : '#1F2328' })), days,
+      moTotal: moT, moPct: moT ? Math.round(moD / moT * 100) : 0,
+      monthTitle: my + '년 ' + (mm + 1) + '월', prevMonth: () => this.setState({ monthOff: (st.monthOff || 0) - 1 }), nextMonth: () => this.setState({ monthOff: (st.monthOff || 0) + 1 }),
+      statsYear: sy, yearEmpty, allTime,
+      prevYear: () => this.setState({ statsYear: sy - 1 }), nextYear: () => this.setState({ statsYear: sy + 1 }),
+      kpis: isCur ? [{ l: '오늘', v: hm(studyMin(TODAY)) }, { l: '이번 달', v: hm(minOfMonth(NOW.getFullYear(), NOW.getMonth())) }, { l: sy + '년 공부 시간', v: Math.floor(yearMin / 60) + 'H' }, { l: '이번 달 달성률', v: curMonthRate == null ? '-' : curMonthRate + '%' }, { l: sy + '년 계획 달성률', v: yearRate == null ? '-' : yearRate + '%' }]
+        : [{ l: sy + '년 공부 시간', v: Math.floor(yearMin / 60) + 'H' }, { l: sy + '년 계획 달성률', v: yearRate == null ? '-' : yearRate + '%' }],
+      months: monthMins.map((mn, i) => ({ m: (i + 1) + '월', h: mn ? Math.floor(mn / 60) + 'H' : '', px: Math.round(mn / maxMin * 140), bg: isCur && i === NOW.getMonth() ? '#1F2328' : '#D5D8DD', r: monthRates[i] == null ? '' : monthRates[i] + '%' })),
+      selName: SUBJ[st.sel].name,
+      clock: pad(Math.floor(st.sec / 3600)) + ':' + pad(Math.floor(st.sec / 60) % 60) + ':' + pad(st.sec % 60),
+      timerBg: st.running ? '#1F2328' : '#fff', timerFg: st.running ? '#fff' : '#1F2328', timerDot: st.running ? SUBJ[st.sel].color : '#D6304A',
+      toggleTimer: () => this.toggleTimer(),
+      presets: st.presets.map(p => ({ text: p.text, min: p.min ? p.min + '분' : '', color: SUBJ[p.s].color,
+        ring: st.pickPreset === p.id ? '#1F2328' : '#E3E6EA', bg: st.pickPreset === p.id ? '#F5F6F8' : '#fff',
+        pick: () => this.setState({ pickPreset: st.pickPreset === p.id ? null : p.id }),
+        remove: () => this.setState({ presets: this.state.presets.filter(x => x.id !== p.id), pickPreset: this.state.pickPreset === p.id ? null : this.state.pickPreset }),
+        dragStart: e => { e.dataTransfer.effectAllowed = 'copy'; try { e.dataTransfer.setData('text/plain', p.text); } catch (_) {} this.setState({ dragPreset: p.id }); },
+        dragEnd: () => this.setState({ dragPreset: null, over: null }) })),
+      qBtnBg: st.pickPreset ? '#1F2328' : '#fff', qBtnFg: st.pickPreset ? '#fff' : '#8A929C',
+      fillWeekdays: () => { const p = st.presets.find(x => x.id === st.pickPreset); if (p) this.addPreset(p, wk.slice(0, 5)); },
+      fillWeek: () => { const p = st.presets.find(x => x.id === st.pickPreset); if (p) this.addPreset(p, wk); },
+      savePreset: () => { const t = st.newText.trim(); if (!t) return; this.setState({ newText: '', presets: [...st.presets, { id: Date.now(), s: st.sel, text: t, min: st.newMin }] }); },
+      newMin: String(st.newMin), onMin: e => this.setState({ newMin: Number(e.target.value) }),
+      minOpts: [0, 10, 20, 30, 40, 50, 60, 90, 120].map(v => ({ v: String(v), l: v ? (v < 60 ? v + '분' : Math.floor(v / 60) + '시간' + (v % 60 ? ' ' + v % 60 + '분' : '')) : '시간 없음' })),
+      newText: st.newText, onNew: e => this.setState({ newText: e.target.value })
+    };
+  }
+}

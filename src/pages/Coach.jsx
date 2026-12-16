@@ -1,0 +1,77 @@
+import { DCLogic } from '../dc.js';
+import CoachView from '../views/CoachView.jsx';
+import { api } from '../backend.js';
+import { today, shift, parse, studyMin, tasksOn, isClassDay, rate, streak, daysSinceActive, hmKo, SUBJ_NAME } from '../stats.js';
+
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+export default class Coach extends DCLogic {
+  static View = CoachView;
+  constructor(p) { super(p); this.state = { sel: 0, members: [], copied: false, loaded: false }; }
+  componentDidMount() { this.load(); this.iv = setInterval(() => this.load(), 30000); }
+  componentWillUnmount() { clearInterval(this.iv); }
+  async load() {
+    try { const members = await api.students(); this.setState({ members, loaded: true }); }
+    catch (e) { this.setState({ loaded: true, error: e.message }); }
+  }
+  async setPlan(m, patch) {
+    this.setState({ members: this.state.members.map(x => x.id === m.id ? { ...x, data: { ...x.data, ...patch } } : x) });
+    await api.patchPlanner(m.id, patch);
+  }
+  renderVals() {
+    const T = today(); const me = this.props.me;
+    const ms = this.state.members;
+    const info = ms.map(m => {
+      const d = m.data || {};
+      const r7 = rate(d, shift(T, -7), shift(T, -1)); const joined = m.created_at ? Math.floor((Date.now() - new Date(m.created_at)) / 86400000) : 99; const idle = Math.min(daysSinceActive(d), joined);
+      const status = idle >= 60 ? '오래 미기록' : idle >= 3 ? idle + '일 미기록' : r7 == null ? '기록 쌓는 중' : r7 >= 70 ? '순항' : r7 >= 50 ? '보통' : '달성률 하락';
+      return { m, d, r7, status, todayMin: studyMin(d, T), wrote: tasksOn(d, T).length > 0, classToday: isClassDay(d, T) };
+    });
+    const tag = s => s === '순항' ? ['#EEF0F2', '#1F2328'] : s === '보통' || s === '기록 쌓는 중' ? ['#F1F2F4', '#1F2328'] : ['#FBE9EA', '#B42335'];
+    const sel = Math.min(this.state.sel, Math.max(0, ms.length - 1));
+    const members = info.map((x, i) => ({ name: x.m.name, school: x.m.school || '학교 미입력', streak: streak(x.d),
+      today: x.todayMin ? hmKo(x.todayMin) : (x.wrote ? '0분' : '미작성'), rate: x.r7 == null ? 0 : x.r7, status: x.status,
+      bg: sel === i ? '#F4F5F7' : '#fff', barColor: (x.r7 || 0) >= 70 ? '#59616B' : '#D6304A',
+      tagBg: tag(x.status)[0], tagFg: tag(x.status)[1], pick: () => this.setState({ sel: i }) }));
+    const rates = info.map(x => x.r7).filter(r => r != null);
+    const watch = info.filter(x => tag(x.status)[1] === '#B42335').length;
+
+    let cur = { name: '', school: '', next: '', time: '', bars: [], checks: [] }; let dayChips = [];
+    const cm = info[sel];
+    if (cm) {
+      const d = cm.d; const days = d.classDays || []; const time = d.classTime || '';
+      let next = '미정';
+      for (let i = 0; i < 21; i++) { const k = shift(T, i); if (isClassDay(d, k)) { const dd = parse(k); next = (dd.getMonth() + 1) + '.' + dd.getDate() + ' (' + DOW[dd.getDay()] + ')' + (time ? ' ' + time : ''); break; } }
+      dayChips = [1, 2, 3, 4, 5, 6, 0].map(n => { const on = days.includes(n); return { l: DOW[n], on: on ? 'true' : 'false',
+        ring: on ? '#1F2328' : '#D5D8DD', bg: on ? '#1F2328' : '#fff', fg: on ? '#fff' : (n === 0 ? '#D6304A' : '#1F2328'),
+        toggle: () => this.setPlan(cm.m, { classDays: on ? days.filter(x => x !== n) : [...days, n] }) }; });
+      const mins = Array.from({ length: 14 }, (_, i) => studyMin(d, shift(T, i - 13)));
+      const mx = Math.max(60, ...mins);
+      let last = null; for (let i = 1; i < 60; i++) { const k = shift(T, -i); if (isClassDay(d, k)) { last = k; break; } }
+      const from = last || shift(T, -6);
+      const ts = (d.tasks || []).filter(t => t.date >= from && t.date <= T);
+      const by = {}; ts.forEach(t => { (by[t.s] = by[t.s] || [0, 0])[1]++; if (t.done) by[t.s][0]++; });
+      const checks = Object.keys(by).map(s => ({ t: (SUBJ_NAME[s] || s) + ' 할 일', r: by[s][0] + '/' + by[s][1], color: by[s][0] / by[s][1] >= 0.7 ? '#1F2328' : '#B42335' }));
+      if (!checks.length) checks.push({ t: last ? '지난 수업(' + (parse(last).getMonth() + 1) + '.' + parse(last).getDate() + ') 이후 세운 할 일이 없어요' : '아직 세운 할 일이 없어요', r: '', color: '#59616B' });
+      cur = { name: cm.m.name, school: cm.m.school || '학교 미입력', next, time,
+        bars: mins.map((v, i) => ({ px: Math.max(3, Math.round(v / mx * 70)), bg: i === 13 ? '#D6304A' : '#D5D8DD' })), checks,
+        plannerHref: '#/planner/' + cm.m.id, reportHref: '#/report/' + cm.m.id,
+        removeLabel: this.state.confirmRemove === cm.m.id ? '정말 뺄까요? 한 번 더 누르면 빠져요' : '담당 회원에서 빼기',
+        remove: async () => {
+          if (this.state.confirmRemove !== cm.m.id) { this.setState({ confirmRemove: cm.m.id }); return; }
+          await api.removeMember(cm.m.id); this.setState({ confirmRemove: null, sel: 0 }); this.load();
+        } };
+    }
+    const timeOpts = ['', '10:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
+    const dd = parse(T);
+    return { members, cur, dayChips, timeOpts, empty: this.state.loaded && !ms.length, hasMembers: ms.length > 0,
+      onTime: e => cm && this.setPlan(cm.m, { classTime: e.target.value }),
+      subtitle: '담당 회원 ' + ms.length + '명 · 오늘 ' + (dd.getMonth() + 1) + '.' + dd.getDate(),
+      kWritten: info.filter(x => x.wrote).length + ' / ' + ms.length + '명',
+      kRate: rates.length ? Math.round(rates.reduce((a, b) => a + b, 0) / rates.length) + '%' : '-',
+      kWatch: watch + '명', kClass: info.filter(x => x.classToday).length + '건',
+      inviteCode: me.invite_code || '-', myName: me.name,
+      copyInviteLabel: this.state.copied ? '복사됨' : '코드 복사',
+      copyInvite: () => { navigator.clipboard && navigator.clipboard.writeText(me.invite_code || ''); this.setState({ copied: true }); },
+      signOut: () => api.signOut() };
+  }
+}

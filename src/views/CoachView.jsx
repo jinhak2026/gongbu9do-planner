@@ -1,0 +1,99 @@
+import { Fragment } from 'react';
+import { css } from '../css.js';
+
+export default function CoachView(v) {
+  return (<>
+<div style={css(`font-family: 'SUIT', system-ui, sans-serif; color: #1F2328; background: #F5F6F8; min-height: 900px; box-sizing: border-box; padding: 24px`)}>
+<div style={css(`max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px`)}>
+<header style={css(`display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px`)}>
+<div style={css(`display: flex; align-items: baseline; gap: 12px`)}>
+<div style={css(`display: flex; align-items: center; gap: 10px`)}><img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 40px; width: auto; display: block`)} /><span style={css(`font-size: 14px; font-weight: 900; color: #1D4ED8`)}>코치</span></div>
+<div style={css(`font-size: 14px; color: #59616B`)}>{v.subtitle}</div>
+</div>
+<div style={css(`display: flex; align-items: center; gap: 10px; flex-wrap: wrap`)}>
+<div style={css(`font-size: 13px; font-weight: 800; background: #fff; border-radius: 999px; padding: 8px 14px`)}>초대 코드 <b style={css(`letter-spacing: 2px; color: #D6304A; margin-left: 4px`)}>{v.inviteCode}</b></div>
+<button onClick={v.copyInvite} style={css(`font-size: 13px; font-weight: 800; border: 1px solid #1F2328; background: #fff; border-radius: 999px; padding: 7px 14px; min-height: 36px`)}>{v.copyInviteLabel}</button>
+<span style={css(`font-size: 13px; font-weight: 800`)}>{v.myName} 코치</span>
+<button onClick={v.signOut} style={css(`font-size: 13px; font-weight: 800; border: 0; background: transparent; color: #59616B; padding: 7px 4px; min-height: 36px`)}>로그아웃</button>
+</div>
+</header>
+
+<div style={css(`display: flex; flex-wrap: wrap; gap: 12px`)}>
+<div style={css(`flex: 1 1 180px; border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 14px 2px`)}><div style={css(`font-size: 12px; color: #59616B; font-weight: 800`)}>오늘 플래너 작성</div><div style={css(`font-size: 26px; font-weight: 900`)}>{v.kWritten}</div></div>
+<div style={css(`flex: 1 1 180px; border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 14px 2px`)}><div style={css(`font-size: 12px; color: #59616B; font-weight: 800`)}>평균 달성률 (지난 7일)</div><div style={css(`font-size: 26px; font-weight: 900`)}>{v.kRate}</div></div>
+<div style={css(`flex: 1 1 180px; border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 14px 2px`)}><div style={css(`font-size: 12px; color: #B42335; font-weight: 800`)}>살펴볼 회원</div><div style={css(`font-size: 26px; font-weight: 900; color: #B42335`)}>{v.kWatch}</div></div>
+<div style={css(`flex: 1 1 180px; border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 14px 2px`)}><div style={css(`font-size: 12px; color: #59616B; font-weight: 800`)}>오늘 수업</div><div style={css(`font-size: 26px; font-weight: 900`)}>{v.kClass}</div></div>
+</div>
+
+{(v.empty) && (<>
+<div style={css(`border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 40px 2px; text-align: center`)}>
+<div style={css(`font-size: 18px; font-weight: 900`)}>아직 담당 회원이 없어요</div>
+<p style={css(`font-size: 14px; color: #59616B; line-height: 1.7; margin: 10px 0 0`)}>학생이 가입할 때 초대 코드 <b style={css(`color: #D6304A; letter-spacing: 2px`)}>{v.inviteCode}</b> 를 넣으면 여기에 나타나요.<br />이미 가입한 학생은 '내 정보'에서 코드를 넣으면 연결돼요.</p>
+</div>
+</>)}
+{(v.hasMembers) && (<>
+<div style={css(`display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start`)}>
+<section style={css(`flex: 1 1 440px; min-width: 0; border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 8px 2px 0; overflow-x: auto`)}>
+<div style={css(`display: grid; grid-template-columns: 1.4fr 0.8fr 0.9fr 1fr 1fr; gap: 8px; padding: 10px 18px; font-size: 12px; font-weight: 800; color: #59616B; min-width: 460px`)}>
+<div>회원</div><div>연속</div><div>오늘 순공</div><div>지난 7일 달성률</div><div>상태</div>
+</div>
+{(v.members || []).map((m, _i0) => (<Fragment key={_i0}>
+<button onClick={m.pick} style={css(`display: grid; grid-template-columns: 1.4fr 0.8fr 0.9fr 1fr 1fr; gap: 8px; align-items: center; width: 100%; min-width: 460px; border: 0; border-top: 1px solid #F1F2F4; background: ${m.bg}; text-align: left; padding: 12px 18px; font-size: 14px; min-height: 52px`)}>
+<div><b>{m.name}</b><div style={css(`font-size: 12px; color: #59616B`)}>{m.school}</div></div>
+<div>{m.streak}일</div>
+<div>{m.today}</div>
+<div style={css(`display: flex; align-items: center; gap: 6px`)}><div style={css(`flex: 1; height: 6px; background: #F1F2F4; border-radius: 999px`)}><div style={css(`height: 100%; width: ${m.rate}%; background: ${m.barColor}; border-radius: 999px`)}></div></div><span style={css(`font-size: 12px; font-weight: 800`)}>{m.rate}%</span></div>
+<div><span style={css(`font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: ${m.tagBg}; color: ${m.tagFg}`)}>{m.status}</span></div>
+</button>
+</Fragment>))}
+</section>
+
+<section style={css(`flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px`)}>
+<div style={css(`border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 18px 2px`)}>
+<div style={css(`display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap`)}>
+<div><div style={css(`font-size: 20px; font-weight: 900`)}>{v.cur.name}</div><div style={css(`font-size: 13px; color: #59616B`)}>{v.cur.school} · 다음 수업 {v.cur.next}</div></div>
+<a href={v.cur.plannerHref} style={css(`background: #1F2328; color: #fff; text-decoration: none; border-radius: 10px; padding: 12px 16px; font-size: 14px; font-weight: 800`)}>수업 시작 · 함께 편집</a>
+</div>
+<div style={css(`margin-top: 16px; border-top: 1px solid #E3E6EA; padding-top: 12px`)}>
+<div style={css(`display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: #59616B`)}><img src="./mark.svg" alt="" style={css(`height: 18px; width: auto`)} />수업 요일 <span style={css(`font-weight: 700`)}>· 학생 플래너에 이 요일마다 표시가 생겨요</span></div>
+<div style={css(`display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px`)}>
+{(v.dayChips || []).map((c, _i0) => (<Fragment key={_i0}>
+<button onClick={c.toggle} aria-pressed={c.on} style={css(`width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid ${c.ring}; background: ${c.bg}; color: ${c.fg}; font-size: 14px; font-weight: 900`)}>{c.l}</button>
+</Fragment>))}
+<label htmlFor="ctime" style={css(`position: absolute; left: -9999px`)}>수업 시간</label>
+<select id="ctime" value={v.cur.time} onChange={v.onTime} style={css(`font-family: inherit; margin-left: 6px; border: 1px solid #D5D8DD; border-radius: 10px; padding: 9px 8px; font-size: 14px; font-weight: 700; background: #fff; min-height: 40px`)}>
+{(v.timeOpts || []).map((t, _i0) => (<Fragment key={_i0}><option value={t}>{t || "시간 미정"}</option></Fragment>))}
+</select>
+</div>
+</div>
+<div style={css(`font-size: 12px; font-weight: 800; color: #59616B; margin-top: 16px`)}>최근 14일 공부 시간</div>
+<div style={css(`display: flex; align-items: flex-end; gap: 4px; height: 70px; margin-top: 8px`)}>
+{(v.cur.bars || []).map((b, _i0) => (<Fragment key={_i0}><div style={css(`flex: 1; height: ${b.px}px; background: ${b.bg}; border-radius: 3px 3px 0 0`)}></div></Fragment>))}
+</div>
+<div style={css(`font-size: 12px; font-weight: 800; color: #59616B; margin-top: 16px`)}>지난 수업 이후 계획 점검 (과목별 완료)</div>
+<div style={css(`display: flex; flex-direction: column; gap: 6px; margin-top: 8px`)}>
+{(v.cur.checks || []).map((c, _i0) => (<Fragment key={_i0}>
+<div style={css(`display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 8px 10px; background: #F5F6F8; border-radius: 8px`)}><span>{c.t}</span><b style={css(`color: ${c.color}`)}>{c.r}</b></div>
+</Fragment>))}
+</div>
+</div>
+
+<div style={css(`border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 18px 2px`)}>
+<div style={css(`display: flex; justify-content: space-between; align-items: center`)}><h2 style={css(`margin: 0; font-size: 16px`)}>스타트 체크</h2><span style={css(`font-size: 11px; font-weight: 800; color: #59616B; border: 1px solid #B7BDC5; border-radius: 999px; padding: 2px 8px`)}>설문 준비 중</span></div>
+<p style={css(`margin: 8px 0 0; font-size: 13px; color: #59616B; line-height: 1.6`)}>학습 습관 · 진로 명확도 등 설문 결과가 들어올 자리예요. 문항과 결과 기준을 받으면 연결합니다.</p>
+</div>
+
+<div style={css(`display: flex; gap: 10px; flex-wrap: wrap`)}>
+<a href={v.cur.reportHref} style={css(`flex: 1; text-align: center; background: #D6304A; color: #fff; text-decoration: none; border-radius: 10px; padding: 14px; font-weight: 800`)}>학부모 리포트 만들기</a>
+<button disabled title="다음 단계에서 연결돼요" style={css(`flex: 1; border: 1px solid #B7BDC5; background: #fff; color: #8A929C; border-radius: 10px; padding: 14px; font-weight: 800; min-height: 44px; cursor: default`)}>응원 푸시 (준비 중)</button>
+</div>
+<div style={css(`display: flex; justify-content: flex-end`)}>
+<button onClick={v.cur.remove} style={css(`border: 0; background: transparent; color: #8A929C; font-size: 12px; font-weight: 800; padding: 6px 2px; min-height: 32px`)}>{v.cur.removeLabel}</button>
+</div>
+</section>
+</div>
+</>)}
+</div>
+</div>
+  </>);
+}
