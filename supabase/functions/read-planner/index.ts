@@ -15,7 +15,11 @@ async function pickModels(key: string): Promise<string[]> {
   const ver = (n: string) => parseFloat((n.match(/(\d+(\.\d+)?)/) || ['0'])[0]);
   const flash = names.filter(n => /flash/.test(n) && !/(lite|image|tts|live|audio|exp|thinking|robotics|embedding)/.test(n))
     .sort((a, b) => ver(b) - ver(a) || Number(/preview/.test(a)) - Number(/preview/.test(b)));
-  cached = [...new Set([pref, ...flash.slice(0, 3)].filter(Boolean) as string[])];
+  // 붐빌 때를 대비해 여러 세대의 Flash와 가벼운 Flash-Lite까지 차례로 써 봐요
+  const lite = names.filter(n => /flash-lite/.test(n) && !/(image|tts|live|audio|exp|preview)/.test(n)).sort((a, b) => ver(b) - ver(a));
+  const majors: string[] = []; const seen = new Set<number>();
+  for (const n of flash) { const m = Math.floor(ver(n)); if (!seen.has(m)) { seen.add(m); majors.push(n); } }
+  cached = [...new Set([pref, ...flash.slice(0, 3), ...majors, ...lite.slice(0, 2)].filter(Boolean) as string[])].slice(0, 8);
   if (!cached.length) cached = ['gemini-flash-latest'];
   return cached;
 }
@@ -83,10 +87,13 @@ Deno.serve(async (req) => {
       contents: [{ parts: [{ inline_data: { mime_type: mime || 'image/jpeg', data: image } }, { text: PROMPT }] }],
       generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0, ...(thinking(m) ? { thinkingConfig: thinking(m) } : {}) },
     });
-    let lastErr = '';
+    let lastErr = ''; let busy = 0; let tries = 0;
     const t0 = Date.now();
-    for (const model of await pickModels(key)) {
+    const models = await pickModels(key);
+    for (const model of [...models, ...models]) {   // 다 붐비면 한 바퀴 더
       if (Date.now() - t0 > 100_000) break;
+      if (tries === models.length) { if (busy < tries) break; await new Promise(r => setTimeout(r, 3000)); }
+      tries++;
       const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 60_000);
       let r: Response | null = null;
       try {
@@ -98,6 +105,7 @@ Deno.serve(async (req) => {
       if (!r) continue;
       console.log('read-planner', model, r.status, Date.now() - t0, 'ms');
       if (!r.ok) {
+        if (r.status === 503 || r.status === 500) busy++;
         lastErr += ` ${model} ${r.status} ${(await r.text()).slice(0, 160)};`;
         if (r.status === 429) return json({ error: '오늘 무료 사용량이 다 찼어요. 잠시 뒤나 내일 다시 해 주세요' }, 429);
         continue;
@@ -110,7 +118,9 @@ Deno.serve(async (req) => {
         return json({ model, ...parsed });
       } catch { lastErr += ` ${model} 응답 해석 실패;`; }
     }
-    return json({ error: '사진을 읽지 못했어요 (' + lastErr + ')' }, 502);
+    console.log('read-planner fail', lastErr);
+    if (busy && busy >= tries - 1) return json({ error: '지금 사진 읽는 AI(구글)가 붐벼서 답을 못 받았어요. 1~2분 뒤에 다시 해 주세요' }, 503);
+    return json({ error: '사진을 읽지 못했어요. 잠시 뒤 다시 해 주세요' }, 502);
   } catch (e) {
     return json({ error: String(e?.message || e) }, 500);
   }
