@@ -39,7 +39,7 @@ function Login() {
     <form style={card} onSubmit={submit}>
       <img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 44px; width: auto; align-self: flex-start`)} />
       <div style={css(`font-size: 24px; font-weight: 900; letter-spacing: -0.5px; border-bottom: 2px solid #1F2328; padding-bottom: 12px`)}>로그인</div>
-      <Field id="lid" label="아이디" autoComplete="username" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} required />
+      <Field id="lid" label="아이디 (코치는 코치ID 7자리)" autoComplete="username" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} required />
       <Field id="lpw" label="비밀번호" type="password" autoComplete="current-password" value={f.pw} onChange={e => setF({ ...f, pw: e.target.value })} required />
       <div style={errS} role="alert">{err}</div>
       <button style={primary} disabled={busy}>{busy ? '확인 중…' : '로그인'}</button>
@@ -53,10 +53,13 @@ function Signup() {
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const set = k => e => setF({ ...f, [k]: e.target.value });
   const submit = async e => { e.preventDefault(); setErr('');
-    if (!/^[a-zA-Z0-9._-]{3,20}$/.test(f.id)) { setErr('아이디는 영문·숫자 3~20자로 해 주세요'); return; }
+    const coach = f.role === 'coach'; const invite = f.invite.trim();
+    if (coach && !/^\d{7}$/.test(invite)) { setErr('코치ID는 숫자 7자리예요'); return; }
+    if (!coach && !/^[a-zA-Z0-9._-]{3,20}$/.test(f.id)) { setErr('아이디는 영문·숫자 3~20자로 해 주세요'); return; }
+    if (!coach && /^\d{7}$/.test(f.id)) { setErr('숫자 7자리는 코치ID용이라 쓸 수 없어요. 다른 아이디로 해 주세요'); return; }
     setBusy(true);
-    try { await api.checkCode(f.invite, f.role);
-      await api.signUp({ loginId: f.id, password: f.pw, name: f.name.trim(), role: f.role, school: f.role === 'student' ? f.school.trim() : '', invite: f.invite.trim() }); go('#/'); }
+    try { await api.checkCode(invite, f.role);
+      await api.signUp({ loginId: coach ? invite : f.id, password: f.pw, name: f.name.trim(), role: f.role, school: f.role === 'student' ? f.school.trim() : '', invite: f.invite.trim() }); go('#/'); }
     catch (x) { setErr(x.message); } setBusy(false); };
   const roleBtn = r => css(`flex: 1; min-height: 44px; border-radius: 10px; font-size: 15px; font-weight: 900; font-family: inherit; cursor: pointer; border: 1.5px solid #1F2328; background: ${f.role === r ? '#1F2328' : '#fff'}; color: ${f.role === r ? '#fff' : '#1F2328'}`);
   return (
@@ -68,10 +71,12 @@ function Signup() {
         <button type="button" style={roleBtn('coach')} aria-pressed={f.role === 'coach'} onClick={() => setF({ ...f, role: 'coach' })}>코치</button>
       </div>
       <Field id="sname" label="이름" value={f.name} onChange={set('name')} required />
-      <Field id="sid" label="아이디 (영문·숫자)" autoComplete="username" value={f.id} onChange={set('id')} required />
+      {f.role === 'coach'
+        ? <Field id="sinvite" label="코치ID (숫자 7자리) · 로그인 아이디가 돼요" inputMode="numeric" autoComplete="username" maxLength={7} value={f.invite} onChange={set('invite')} required />
+        : <Field id="sid" label="아이디 (영문·숫자)" autoComplete="username" value={f.id} onChange={set('id')} required />}
       <Field id="spw" label="비밀번호 (6자 이상)" type="password" autoComplete="new-password" value={f.pw} onChange={set('pw')} required minLength={6} />
       {f.role === 'student' && <Field id="sschool" label="학교 · 학년" placeholder="예: OO고 2학년" value={f.school} onChange={set('school')} />}
-      <Field id="sinvite" label={f.role === 'coach' ? '내 코치ID' : '담당 선생님 코치ID'} value={f.invite} onChange={set('invite')} required />
+      {f.role === 'student' && <Field id="sinvite" label="담당 선생님 코치ID" inputMode="numeric" value={f.invite} onChange={set('invite')} required />}
       <div style={errS} role="alert">{err}</div>
       <button style={primary} disabled={busy}>{busy ? '가입 중…' : '가입하기'}</button>
       <button type="button" style={link} onClick={() => go('#/login')}>이미 계정이 있어요 · 로그인</button>

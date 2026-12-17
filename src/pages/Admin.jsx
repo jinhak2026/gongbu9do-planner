@@ -237,15 +237,16 @@ function Editor({ a, me, coaches, reload, close }) {
 function Codes({ codes, reload }) {
   const [f, setF] = useState({ code: '', note: '' }); const [err, setErr] = useState(''); const [msg, setMsg] = useState('');
   const add = async e => { e.preventDefault(); setErr(''); setMsg('');
-    try { await api.adminAddCode(f.code, f.note, false); setMsg(f.code.toUpperCase() + ' 등록했어요'); setF({ code: '', note: '' }); reload(); } catch (x) { setErr(x.message); } };
+    if (!/^\d{7}$/.test(f.code.trim())) { setErr('코치ID는 숫자 7자리로 해 주세요'); return; }
+    try { await api.adminAddCode(f.code, f.note, false); setMsg(f.code.trim() + ' 등록했어요'); setF({ code: '', note: '' }); reload(); } catch (x) { setErr(x.message); } };
   const del = async c => { setErr(''); setMsg(''); try { await api.adminDeleteCode(c); setMsg(c + ' 지웠어요'); reload(); } catch (x) { setErr(x.message); } };
   const unused = codes.filter(c => !c.used_by).length;
   return (
     <div style={css(card)}>
-      <div style={css(h2)}><span>코치ID 등록</span><span style={css(small)}>등록된 코치ID가 있어야 코치로 가입할 수 있어요 · 가입 후엔 그 코치ID가 학생 추천코드가 돼요</span></div>
+      <div style={css(h2)}><span>코치ID 등록</span><span style={css(small)}>코치ID는 숫자 7자리 · 코치는 이 번호로 가입하고 로그인해요 · 학생 가입 때 담당 코치 코드로도 써요</span></div>
       <form onSubmit={add} style={css(`display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; padding: 14px 0 6px`)}>
-        <div style={css(`flex: 1 1 160px; display: flex; flex-direction: column`)}><label htmlFor="cc-code" style={css(`font-size: 11px; font-weight: 900; color: ${C.sub}`)}>코치ID (영문·숫자)</label>
-          <input id="cc-code" style={css(`${input}; text-transform: uppercase; letter-spacing: 1px`)} value={f.code} onChange={e => setF({ ...f, code: e.target.value })} required /></div>
+        <div style={css(`flex: 1 1 160px; display: flex; flex-direction: column`)}><label htmlFor="cc-code" style={css(`font-size: 11px; font-weight: 900; color: ${C.sub}`)}>코치ID (숫자 7자리)</label>
+          <input id="cc-code" inputMode="numeric" maxLength={7} style={css(`${input}; letter-spacing: 1px`)} value={f.code} onChange={e => setF({ ...f, code: e.target.value.replace(/\D/g, '') })} required /></div>
         <div style={css(`flex: 2 1 200px; display: flex; flex-direction: column`)}><label htmlFor="cc-note" style={css(`font-size: 11px; font-weight: 900; color: ${C.sub}`)}>메모 (코치 이름 등)</label>
           <input id="cc-note" style={css(input)} value={f.note} onChange={e => setF({ ...f, note: e.target.value })} /></div>
         <button style={css(btnDark)}>등록</button>
