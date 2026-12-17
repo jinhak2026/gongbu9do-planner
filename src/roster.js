@@ -7,7 +7,7 @@ export function parseRoster(sheets) {
   const seen = new Set(); const rows = [];
   for (const sh of sheets) for (const r of sh) {
     if (!r || !String(r['상품'] || '').includes('공부9도')) continue;
-    const sabun = String(r['사번'] ?? '').trim(); const mid = String(r['회원아이디'] ?? '').trim().toLowerCase();
+    const sabun = String(r['\uC0AC\uBC88'] ?? '').trim(); /* 엑셀의 코치ID 칸 */ const mid = String(r['회원아이디'] ?? '').trim().toLowerCase();
     if (!/^\d{7}$/.test(sabun) || !mid) continue;
     const k = [r['주문번호'], r['실적'], r['수량'], sabun, mid, r['등록일']].join('|');
     if (seen.has(k)) continue; seen.add(k);

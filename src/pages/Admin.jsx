@@ -253,7 +253,7 @@ function Roster({ accs, reload }) {
       const [XLSX, { parseRoster }] = await Promise.all([import('@e965/xlsx'), import('../roster.js')]);
       const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
       const r = parseRoster(wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: '', raw: false })));
-      if (!r.members.length) throw new Error('공부9도 상품 줄을 찾지 못했어요. 상세실적 엑셀(사번·회원아이디·상품 칸)이 맞는지 확인해 주세요');
+      if (!r.members.length) throw new Error('공부9도 상품 줄을 찾지 못했어요. 상세실적 엑셀(코치·회원아이디·상품 칸)이 맞는지 확인해 주세요');
       const have = new Set(accs.map(a => a.login_id));
       setRes({ ...r, newCoaches: r.coaches.filter(c => !have.has(c.id)).length, newMembers: r.members.filter(m => !m.terminated && !have.has(m.id)).length, termNew: r.members.filter(m => m.terminated && !have.has(m.id)).length, multi: r.members.filter(m => !m.terminated && m.coaches.length > 1).length });
     } catch (x) { setErr(x.message); }
@@ -279,7 +279,7 @@ function Roster({ accs, reload }) {
     <div style={css(card)}>
       <div style={css(h2)}><span>명단 올리기</span><span style={css(small)}>상세실적 엑셀에서 '공부9도' 상품 회원과 담당 코치만 골라 계정을 만들어요</span></div>
       <div style={css(`font-size: 13px; font-weight: 600; color: ${C.sub}; line-height: 1.8; padding: 14px 0 6px`)}>
-        · 코치 아이디는 사번(7자리), 회원 아이디는 회원아이디예요. 처음 비밀번호는 아이디와 같고, 첫 로그인 때 새로 정해요.<br />
+        · 코치 아이디는 코치ID(숫자 7자리), 회원 아이디는 회원아이디예요. 처음 비밀번호는 아이디와 같고, 첫 로그인 때 새로 정해요.<br />
         · 명단에 있는 사람만 로그인할 수 있어요. 이미 있는 계정은 이름·담당 코치·해지 여부만 바뀌고 비밀번호는 그대로예요.<br />
         · 공부9도 상품이 모두 휴회로 끝난 회원은 해지예요. 이미 해지 상태인 회원은 계정을 만들지 않아요. 계정이 있던 회원이 해지되면 계정과 기록은 남고 코치 화면에 '해지'로 표시돼요.<br />
         · 상품마다 담당 코치가 다르면 그 코치들이 모두 함께 관리해요.<br />

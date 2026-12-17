@@ -5,7 +5,7 @@ alter table public.profiles add column if not exists must_change_pw boolean not 
 alter table public.profiles add column if not exists terminated boolean not null default false;
 alter table public.profiles add column if not exists terminated_at timestamptz;
 
--- 명단 반영 (관리자만). rows: [{id, name, role: 'coach'|'student', coach: 코치 사번, terminated}]
+-- 명단 반영 (관리자만). rows: [{id, name, role: 'coach'|'student', coach: 코치ID, terminated}]
 -- 새 계정: 비밀번호 = 아이디, 첫 로그인 때 재설정. 기존 계정: 이름·담당 코치·해지 여부만 갱신 (비밀번호 그대로)
 create or replace function public.admin_import(rows jsonb) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$

@@ -39,7 +39,7 @@ begin
 end $$;
 
 -- 4. 명단 반영: 코치 여러 명 연결, 이미 해지 상태인 회원은 새로 만들지 않음
---    rows: [{id, name, role, coach: 대표 코치 사번, coaches: [사번...], terminated}]
+--    rows: [{id, name, role, coach: 대표 코치ID, coaches: [코치ID...], terminated}]
 create or replace function public.admin_import(rows jsonb) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
 declare
