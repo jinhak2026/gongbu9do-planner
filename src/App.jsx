@@ -127,8 +127,11 @@ export default function App() {
   const parts = hash.replace(/^#\/?/, '').split('/');
   if (me === undefined) body = <div style={centerMsg}>불러오는 중…</div>;
   else if (!me) body = <div style={page}>{parts[0] === 'signup' ? <Signup /> : <Login />}</div>;
-  else if (me.is_admin && parts[0] === 'admin') body = <Admin me={me} />;
-  else if (me.role === 'coach' || (me.is_admin && (parts[0] === 'planner' || parts[0] === 'report') && parts[1] && parts[1] !== me.id)) {
+  else if (me.role === 'admin' && !((parts[0] === 'planner' || parts[0] === 'report') && parts[1])) {
+    if (parts[0] !== 'admin') setTimeout(() => go('#/admin'));
+    body = <Admin me={me} />;
+  }
+  else if (me.role === 'coach' || me.role === 'admin') {
     if (parts[0] === 'planner' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <Planner key={parts[1]} me={me} studentId={parts[1]} student={s.student} initial={s.data} />} />;
     else if (parts[0] === 'report' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <Report key={parts[1]} student={s.student} data={s.data} />} />;
     else { if (parts[0] !== 'coach') setTimeout(() => go('#/coach')); body = <Coach me={me} />; }

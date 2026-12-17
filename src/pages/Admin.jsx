@@ -25,7 +25,7 @@ const fmtWhen = iso => {
   if (days < 1 && d.getDate() === new Date().getDate()) return '오늘 ' + hm;
   return (d.getMonth() + 1) + '.' + d.getDate() + (days < 7 ? ' ' + hm : '');
 };
-const ROLE = { student: '학생', coach: '코치' };
+const ROLE = { student: '학생', coach: '코치', admin: '관리자' };
 
 export default function Admin({ me }) {
   const [tab, setTab] = useState('dash');
@@ -49,7 +49,6 @@ export default function Admin({ me }) {
           <button style={tabBtn('code')} onClick={() => setTab('code')} aria-selected={tab === 'code'}>코치ID</button>
         </div>
         <div style={css(`flex: 1`)} />
-        {me.role === 'coach' && <a href="#/coach" style={css(`${btn}; text-decoration: none; color: ${C.ink}`)}>코치 화면</a>}
         <button style={css(btnText)} onClick={() => api.signOut()}>로그아웃</button>
       </div>
       {err && <div style={css(`color: ${C.red}; font-weight: 800; font-size: 14px`)} role="alert">{err}</div>}
@@ -157,7 +156,7 @@ function Accounts({ me, accs, reload }) {
   const [q, setQ] = useState(''); const [f, setF] = useState('all'); const [selId, setSelId] = useState(null);
   const coaches = accs.filter(a => a.role === 'coach');
   const name = id => (accs.find(a => a.id === id) || {}).name || '';
-  const list = useMemo(() => accs.filter(a => (f === 'all' || (f === 'admin' ? a.is_admin : a.role === f)) &&
+  const list = useMemo(() => accs.filter(a => (f === 'all' || a.role === f) &&
     (!q.trim() || [a.name, a.login_id, a.school, a.invite_code].join(' ').toLowerCase().includes(q.trim().toLowerCase())))
     .sort((a, b) => (a.role === b.role ? 0 : a.role === 'coach' ? -1 : 1) || (a.name || '').localeCompare(b.name || '', 'ko')), [accs, q, f]);
   const sel = accs.find(a => a.id === selId);
@@ -167,13 +166,13 @@ function Accounts({ me, accs, reload }) {
       <div style={css(card)}>
         <div style={css(`display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px`)}>
           <input aria-label="이름·아이디 검색" placeholder="이름·아이디·학교 검색" value={q} onChange={e => setQ(e.target.value)} style={css(`${input}; flex: 1 1 200px`)} />
-          {[['all', '전체 ' + accs.length], ['student', '학생'], ['coach', '코치'], ['admin', '관리자']].map(([k, l]) => <button key={k} style={fBtn(k)} onClick={() => setF(k)}>{l}</button>)}
+          {[['all', '전체 ' + accs.length], ['student', '학생'], ['coach', '코치']].map(([k, l]) => <button key={k} style={fBtn(k)} onClick={() => setF(k)}>{l}</button>)}
         </div>
         <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: 720px`)}>
           <thead><tr><th style={css(th)}>이름</th><th style={css(th)}>아이디</th><th style={css(th)}>구분</th><th style={css(th)}>학교 · 학년</th><th style={css(th)}>담당 코치 / 코치ID</th><th style={css(th)}>가입</th><th style={css(th)}>최근 접속</th></tr></thead>
           <tbody>{list.map(a => (
             <tr key={a.id} onClick={() => setSelId(a.id)} style={css(`cursor: pointer; background: ${a.id === selId ? '#F4F5F7' : '#fff'}`)}>
-              <td style={css(`${td}; font-weight: 800`)}>{a.name || '(이름 없음)'}{a.is_admin && <span style={css(`margin-left: 6px; font-size: 10px; font-weight: 900; color: ${C.red}`)}>관리자</span>}</td>
+              <td style={css(`${td}; font-weight: 800`)}>{a.name || '(이름 없음)'}{a.role === 'admin' && <span style={css(`margin-left: 6px; font-size: 10px; font-weight: 900; color: ${C.red}`)}>관리자</span>}</td>
               <td style={css(td)}>{a.login_id}</td><td style={css(td)}>{ROLE[a.role]}</td><td style={css(td)}>{a.school || '—'}</td>
               <td style={css(td)}>{a.role === 'coach' ? <b>{a.invite_code}</b> : (name(a.coach_id) || <span style={css(`color: ${C.red}`)}>미연결</span>)}</td>
               <td style={css(td)}>{a.created_at ? fmtWhen(a.created_at) : '—'}</td><td style={css(td)}>{fmtWhen(a.last_seen)}</td>
@@ -210,13 +209,6 @@ function Editor({ a, me, coaches, reload, close }) {
         {a.role === 'student' && <a href={'#/planner/' + a.id} style={css(`${btn}; text-decoration: none; color: ${C.ink}`)}>플래너 보기</a>}
       </div>
 
-      <div style={css(`border-top: 1.5px solid ${C.ink}; margin-top: 16px; padding-top: 12px`)}>
-        <label style={css(`display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; cursor: ${self ? 'default' : 'pointer'}`)}>
-          <input type="checkbox" checked={!!a.is_admin} disabled={busy || self} onChange={e => run(() => api.adminUpdateUser(a.id, { is_admin: e.target.checked }), e.target.checked ? '관리자 권한을 줬어요' : '관리자 권한을 뺐어요')} style={css(`width: 18px; height: 18px`)} />
-          관리자 권한 {self && <span style={css(small)}>(내 계정)</span>}
-        </label>
-      </div>
-
       <div style={css(`border-top: 1px solid ${C.line}; margin-top: 12px; padding-top: 4px`)}>
         <label style={lab} htmlFor="ae-pw">새 비밀번호로 바꾸기 (6자 이상)</label>
         <div style={css(`display: flex; gap: 8px; align-items: flex-end`)}>
@@ -243,9 +235,9 @@ function Editor({ a, me, coaches, reload, close }) {
 
 /* ---------------------------------------------------------------- 코치ID */
 function Codes({ codes, reload }) {
-  const [f, setF] = useState({ code: '', note: '', admin: false }); const [err, setErr] = useState(''); const [msg, setMsg] = useState('');
+  const [f, setF] = useState({ code: '', note: '' }); const [err, setErr] = useState(''); const [msg, setMsg] = useState('');
   const add = async e => { e.preventDefault(); setErr(''); setMsg('');
-    try { await api.adminAddCode(f.code, f.note, f.admin); setMsg(f.code.toUpperCase() + ' 등록했어요'); setF({ code: '', note: '', admin: false }); reload(); } catch (x) { setErr(x.message); } };
+    try { await api.adminAddCode(f.code, f.note, false); setMsg(f.code.toUpperCase() + ' 등록했어요'); setF({ code: '', note: '' }); reload(); } catch (x) { setErr(x.message); } };
   const del = async c => { setErr(''); setMsg(''); try { await api.adminDeleteCode(c); setMsg(c + ' 지웠어요'); reload(); } catch (x) { setErr(x.message); } };
   const unused = codes.filter(c => !c.used_by).length;
   return (
@@ -256,7 +248,6 @@ function Codes({ codes, reload }) {
           <input id="cc-code" style={css(`${input}; text-transform: uppercase; letter-spacing: 1px`)} value={f.code} onChange={e => setF({ ...f, code: e.target.value })} required /></div>
         <div style={css(`flex: 2 1 200px; display: flex; flex-direction: column`)}><label htmlFor="cc-note" style={css(`font-size: 11px; font-weight: 900; color: ${C.sub}`)}>메모 (코치 이름 등)</label>
           <input id="cc-note" style={css(input)} value={f.note} onChange={e => setF({ ...f, note: e.target.value })} /></div>
-        <label style={css(`display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; min-height: 40px`)}><input type="checkbox" checked={f.admin} onChange={e => setF({ ...f, admin: e.target.checked })} style={css(`width: 18px; height: 18px`)} />관리자 권한 포함</label>
         <button style={css(btnDark)}>등록</button>
       </form>
       <div style={css(`font-size: 13px; font-weight: 800; color: ${C.red}; min-height: 18px`)} role="alert">{err}</div>
@@ -266,7 +257,7 @@ function Codes({ codes, reload }) {
         <thead><tr><th style={css(th)}>코치ID</th><th style={css(th)}>메모</th><th style={css(th)}>상태</th><th style={css(th)}>등록일</th><th style={css(th)}></th></tr></thead>
         <tbody>{codes.map(c => (
           <tr key={c.code}>
-            <td style={css(`${td}; font-weight: 900; letter-spacing: 1px`)}>{c.code}{c.is_admin && <span style={css(`margin-left: 6px; font-size: 10px; color: ${C.red}; letter-spacing: 0`)}>관리자</span>}</td>
+            <td style={css(`${td}; font-weight: 900; letter-spacing: 1px`)}>{c.code}</td>
             <td style={css(td)}>{c.note || '—'}</td>
             <td style={css(td)}>{c.used_by ? <span>가입함 · <b>{c.used_name}</b> ({c.used_login})</span> : <span style={css(`color: ${C.sub}`)}>가입 전</span>}</td>
             <td style={css(td)}>{fmtWhen(c.created_at)}</td>

@@ -282,7 +282,7 @@ export default class Planner extends DCLogic {
     const since = allDates[0] ? parse(allDates[0]) : null;
     const allTime = since ? (since.getFullYear() + '.' + (since.getMonth() + 1) + '.' + since.getDate() + '부터 · ' + Math.floor(allMin / 60) + 'H') : '아직 기록 없음';
     const maxMin = Math.max(60, ...monthMins);
-    const viewer = this.props.me; const isCoach = viewer.role === 'coach';
+    const viewer = this.props.me; const isCoach = viewer.role === 'coach' || viewer.role === 'admin';
     const peerCoach = st.peers.some(x => x.role === 'coach'), peerStudent = st.peers.some(x => x.role === 'student');
     const fb = st.feedback[st.date] || '';
     return {
