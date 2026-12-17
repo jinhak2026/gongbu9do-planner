@@ -1,6 +1,24 @@
 // 종이 플래너 사진을 읽어 할 일·완료 체크·타임테이블을 JSON으로 돌려주는 함수.
 // 비밀값: GEMINI_API_KEY (Supabase > Edge Functions > Secrets). 선택: GEMINI_MODEL
-const MODELS = [Deno.env.get('GEMINI_MODEL') || 'gemini-3.8-flash', 'gemini-2.5-flash'];
+let cached: string[] | null = null;
+// 이 키로 쓸 수 있는 Flash 모델을 직접 물어봐서 최신 것부터 써요 (모델 이름이 바뀌어도 그대로 동작).
+async function pickModels(key: string): Promise<string[]> {
+  if (cached) return cached;
+  const pref = Deno.env.get('GEMINI_MODEL');
+  let names: string[] = [];
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key } });
+    const j = await r.json();
+    names = (j.models || []).filter((m: { supportedGenerationMethods?: string[] }) => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map((m: { name: string }) => m.name.replace('models/', ''));
+  } catch (_) { /* ignore */ }
+  const ver = (n: string) => parseFloat((n.match(/(\d+(\.\d+)?)/) || ['0'])[0]);
+  const flash = names.filter(n => /flash/.test(n) && !/(lite|image|tts|live|audio|exp|thinking|robotics|embedding)/.test(n))
+    .sort((a, b) => ver(b) - ver(a) || Number(/preview/.test(a)) - Number(/preview/.test(b)));
+  cached = [...new Set([pref, ...flash.slice(0, 3)].filter(Boolean) as string[])];
+  if (!cached.length) cached = ['gemini-flash-latest'];
+  return cached;
+}
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -64,18 +82,18 @@ Deno.serve(async (req) => {
       generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0 },
     };
     let lastErr = '';
-    for (const model of MODELS) {
+    for (const model of await pickModels(key)) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body),
       });
       if (!r.ok) {
-        lastErr = `${model} ${r.status}`;
+        lastErr += ` ${model} ${r.status} ${(await r.text()).slice(0, 160)};`;
         if (r.status === 429) return json({ error: '오늘 무료 사용량이 다 찼어요. 잠시 뒤나 내일 다시 해 주세요' }, 429);
         continue;
       }
       const out = await r.json();
       const text = out?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '';
-      try { return json({ model, ...JSON.parse(text) }); } catch { lastErr = `${model} 응답 해석 실패`; }
+      try { return json({ model, ...JSON.parse(text) }); } catch { lastErr += ` ${model} 응답 해석 실패;`; }
     }
     return json({ error: '사진을 읽지 못했어요 (' + lastErr + ')' }, 502);
   } catch (e) {
