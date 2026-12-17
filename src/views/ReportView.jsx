@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { css } from '../css.js';
+import { U } from '../units.jsx';
 
 export default function ReportView(v) {
   return (<>
@@ -18,7 +19,7 @@ export default function ReportView(v) {
 <div style={css(`font-size: 14px; margin-top: 4px`)}>{v.who}</div>
 <div style={css(`display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px`)}>
 {(v.tiles || []).map((t, _i0) => (<Fragment key={_i0}>
-<div style={css(`background: #F5F6F8; border-radius: 10px; padding: 12px`)}><div style={css(`font-size: 11px; color: #59616B; font-weight: 800`)}>{t.l}</div><div style={css(`font-size: 20px; font-weight: 900; color: ${t.c}`)}>{t.v}</div></div>
+<div style={css(`background: #F5F6F8; border-radius: 10px; padding: 12px`)}><div style={css(`font-size: 11px; color: #59616B; font-weight: 800`)}>{t.l}</div><div style={css(`font-size: 20px; font-weight: 900; color: ${t.c}`)}><U t={t.v} w={900} /></div></div>
 </Fragment>))}
 </div>
 <div style={css(`font-size: 12px; font-weight: 800; color: #59616B; margin-top: 16px`)}>요일별 공부 시간</div>

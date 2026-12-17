@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { css } from '../css.js';
+import { U } from '../units.jsx';
 
 export default function MainView(v) {
   return (<>
@@ -63,7 +64,7 @@ export default function MainView(v) {
 <div style={css(`display: flex; gap: 20px; flex-wrap: wrap`)}>
 <div><div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #59616B`)}>이번 주 계획</div><div style={css(`font-size: 22px; font-weight: 900`)}>{v.wkTotal}개</div></div>
 <div><div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #59616B`)}>완료</div><div style={css(`font-size: 22px; font-weight: 900; color: #D6304A`)}>{v.wkPct}%</div></div>
-<div><div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #59616B`)}>계획 시간</div><div style={css(`font-size: 22px; font-weight: 900`)}>{v.wkPlan}</div></div>
+<div><div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #59616B`)}>계획 시간</div><div style={css(`font-size: 22px; font-weight: 900`)}><U t={v.wkPlan} w={900} /></div></div>
 </div>
 </div>
 
@@ -111,7 +112,7 @@ export default function MainView(v) {
 </Fragment>))}
 <button onClick={d.add} aria-label={d.addLabel} style={css(`border: 0; background: transparent; color: #8A929C; font-size: 13px; font-weight: 800; text-align: left; padding: 10px; min-height: 40px`)}>+ 추가</button>
 </div>
-<div style={css(`border-top: 1px solid #E3E6EA; padding: 8px 10px; font-size: 12px; line-height: 18px; min-height: 35px; box-sizing: border-box; font-weight: 800; color: #59616B; display: flex; align-items: center; justify-content: space-between`)}><span>{d.doneTxt}</span><span>{d.study}</span></div>
+<div style={css(`border-top: 1px solid #E3E6EA; padding: 8px 10px; font-size: 12px; line-height: 18px; min-height: 35px; box-sizing: border-box; font-weight: 800; color: #59616B; display: flex; align-items: center; justify-content: space-between`)}><span>{d.doneTxt}</span><span><U t={d.study} w={800} /></span></div>
 </div>
 </Fragment>))}
 </div>
@@ -140,8 +141,8 @@ export default function MainView(v) {
 </div>
 <div style={css(`flex: 1 1 220px; border-top: 2px solid #1F2328; padding: 12px 2px`)}>
 <div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1.5px`)}>TOTAL</div>
-<div style={css(`font-size: 40px; font-weight: 900; letter-spacing: -1px; margin-top: 4px; font-variant-numeric: tabular-nums`)}>{v.totalH}<span style={css(`font-size: 20px`)}>H</span> {v.totalM}<span style={css(`font-size: 20px`)}>M</span></div>
-<div style={css(`font-size: 12px; font-weight: 700; color: #59616B`)}>계획 {v.planH} · 달성 {v.pct}%</div>
+<div style={css(`font-size: 40px; font-weight: 900; letter-spacing: -1px; margin-top: 4px; font-variant-numeric: tabular-nums`)}>{v.totalH}<span style={css(`font-size: 0.72em; font-weight: 800; margin-left: 1px`)}>H</span> {v.totalM}<span style={css(`font-size: 0.72em; font-weight: 800; margin-left: 1px`)}>M</span></div>
+<div style={css(`font-size: 12px; font-weight: 700; color: #59616B`)}>계획 <U t={v.planH} w={700} /> · 달성 {v.pct}%</div>
 </div>
 </div>
 <div style={css(`display: flex; align-items: center; gap: 12px; border-top: 1.5px solid #1F2328; border-bottom: 1px solid #D5D8DD; padding: 10px 0`)}>
@@ -246,12 +247,12 @@ export default function MainView(v) {
 <div style={css(`font-size: 28px; font-weight: 900; letter-spacing: -1px`)}>{v.statsYear}년</div>
 <button aria-label="다음 해" onClick={v.nextYear} style={css(`border: 0; background: transparent; width: 36px; height: 44px; font-size: 22px; font-weight: 700; color: #59616B; padding: 0`)}>&gt;</button>
 </div>
-<div style={css(`font-size: 13px; font-weight: 700; color: #59616B`)}>처음 시작한 날부터 전체 누적 <b style={css(`color: #1F2328`)}>{v.allTime}</b></div>
+<div style={css(`font-size: 13px; font-weight: 700; color: #59616B`)}>처음 시작한 날부터 전체 누적 <b style={css(`color: #1F2328`)}><U t={v.allTime} w={700} /></b></div>
 </div>
 {(v.yearEmpty) && (<><div style={css(`font-size: 14px; font-weight: 700; color: #59616B`)}>아직 이 해의 기록이 없어요. 1월 1일부터 새로 쌓여요.</div></>)}
 <div style={css(`display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px`)}>
 {(v.kpis || []).map((s, _i0) => (<Fragment key={_i0}>
-<div style={css(`border-top: 2px solid #1F2328; padding: 12px 2px`)}><div style={css(`font-size: 12px; font-weight: 900`)}>{s.l}</div><div style={css(`font-size: 30px; font-weight: 900; letter-spacing: -1px; margin-top: 4px`)}>{s.v}</div></div>
+<div style={css(`border-top: 2px solid #1F2328; padding: 12px 2px`)}><div style={css(`font-size: 12px; font-weight: 900`)}>{s.l}</div><div style={css(`font-size: 30px; font-weight: 900; letter-spacing: -1px; margin-top: 4px`)}><U t={s.v} w={900} /></div></div>
 </Fragment>))}
 </div>
 <div>
@@ -259,7 +260,7 @@ export default function MainView(v) {
 <div style={css(`display: flex; align-items: flex-end; gap: 10px; height: 214px; margin-top: 14px`)}>
 {(v.months || []).map((mo, _i0) => (<Fragment key={_i0}>
 <div style={css(`flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end`)}>
-<div style={css(`font-size: 11px; font-weight: 800`)}>{mo.h}</div>
+<div style={css(`font-size: 11px; font-weight: 800`)}><U t={mo.h} w={800} /></div>
 <div style={css(`width: 100%; max-width: 40px; height: ${mo.px}px; background: ${mo.bg}; border-radius: 4px`)}></div>
 <div style={css(`font-size: 11px; font-weight: 700; color: #59616B`)}>{mo.m}</div>
 <div style={css(`font-size: 11px; font-weight: 900; color: #D6304A`)}>{mo.r}</div>
