@@ -20,6 +20,8 @@ const input = css(`width: 100%; box-sizing: border-box; border: 0; border-bottom
 const primary = css(`border: 0; background: #1F2328; color: #fff; border-radius: 10px; min-height: 48px; font-size: 15px; font-weight: 800; font-family: inherit; cursor: pointer`);
 const link = css(`border: 0; background: transparent; color: #59616B; font-size: 13px; font-weight: 800; font-family: inherit; cursor: pointer; padding: 8px; text-decoration: underline`);
 const errS = css(`font-size: 13px; font-weight: 700; color: #D6304A; min-height: 18px`);
+const pageCenter = { ...page, display: 'flex', alignItems: 'center', justifyContent: 'center', paddingBottom: '8vh' };
+const cardCenter = { ...card, margin: 0, width: '100%' };
 const centerMsg = css(`text-align: center; padding: 80px 16px; font-size: 15px; font-weight: 700; color: #59616B`);
 
 function DemoBanner() {
@@ -41,7 +43,7 @@ function Login() {
   const submit = async e => { e.preventDefault(); setErr(''); setBusy(true);
     try { await api.signIn(f.id, f.pw, f.name, f.remember); go('#/'); } catch (x) { setErr(x.message); } setBusy(false); };
   return (
-    <form style={card} onSubmit={submit}>
+    <form style={cardCenter} onSubmit={submit}>
       <div style={css(`display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-bottom: 2px solid #1F2328; padding-bottom: 12px`)}>
         <div style={css(`font-size: 24px; font-weight: 900; letter-spacing: -0.5px`)}>로그인</div>
         <img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 44px; width: auto`)} />
@@ -70,7 +72,7 @@ function ChangePw({ me, reload }) {
     setBusy(true);
     try { await api.changePassword(f.a); await reload(); } catch (x) { setErr(x.message); } setBusy(false); };
   return (
-    <form style={card} onSubmit={submit}>
+    <form style={cardCenter} onSubmit={submit}>
       <div style={css(`display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-bottom: 2px solid #1F2328; padding-bottom: 12px`)}>
         <div style={css(`font-size: 24px; font-weight: 900; letter-spacing: -0.5px`)}>새 비밀번호 만들기</div>
         <img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 44px; width: auto`)} />
@@ -134,8 +136,8 @@ export default function App() {
   let body;
   const parts = hash.replace(/^#\/?/, '').split('/');
   if (me === undefined) body = <div style={centerMsg}>불러오는 중…</div>;
-  else if (!me) body = <div style={page}><Login /></div>;
-  else if (me.must_change_pw) body = <div style={page}><ChangePw me={me} reload={reload} /></div>;
+  else if (!me) body = <div style={pageCenter}><Login /></div>;
+  else if (me.must_change_pw) body = <div style={pageCenter}><ChangePw me={me} reload={reload} /></div>;
   else if (me.role === 'admin' && !((parts[0] === 'planner' || parts[0] === 'report') && parts[1])) {
     if (parts[0] !== 'admin') setTimeout(() => go('#/admin'));
     body = <Admin me={me} />;
