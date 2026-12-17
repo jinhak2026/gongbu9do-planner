@@ -18,7 +18,7 @@ export default function PhotoReview({ photo, dateLabel, onChange, onApply, onClo
   if (photo.status === 'reading') return (
     <div style={box} role="dialog" aria-modal="true" aria-label="사진 읽는 중"><div style={card}>{head}
       {photo.preview && <img src={photo.preview} alt="올린 사진" style={css(`max-height: 260px; object-fit: contain; border-radius: 10px; background: #F5F6F8`)} />}
-      <div style={css(`font-size: 15px; font-weight: 800; padding: 12px 0`)}>사진을 읽고 있어요… (10~30초쯤 걸려요)</div>
+      <div style={css(`font-size: 15px; font-weight: 800; padding: 12px 0`)}>사진을 읽고 있어요… {photo.sec ? photo.sec + '초' : ''} <span style={css(`font-weight: 700; color: #59616B`)}>(보통 10~30초, 길면 1분쯤 걸려요)</span></div>
     </div></div>
   );
   if (photo.status === 'error') return (

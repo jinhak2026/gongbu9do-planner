@@ -77,11 +77,15 @@ export default class Planner extends DCLogic {
       const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       const b64 = c.toDataURL('image/jpeg', 0.85).split(',')[1];
-      const r = await api.readPhoto(b64, 'image/jpeg');
+      const t0 = Date.now(); clearInterval(this.photoIv);
+      this.photoIv = setInterval(() => { if (this.state.photo && this.state.photo.status === 'reading') super.setState({ photo: { ...this.state.photo, sec: Math.round((Date.now() - t0) / 1000) } }); }, 1000);
+      const r = await Promise.race([api.readPhoto(b64, 'image/jpeg'),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('사진을 읽는 데 너무 오래 걸려요. 잠시 뒤 다시 해 주세요')), 150000))]).finally(() => clearInterval(this.photoIv));
       api.logActivity('photo');
       const ok = s => SUBJ[s] ? s : 'etc';
       const items = (r.tasks || []).filter(t => (t.text || '').trim()).map(t => ({ on: true, subject: ok(t.subject), text: t.text.trim(), min: Math.max(0, t.minutes | 0), done: !!t.done }));
       const blocks = (r.timetable || []).filter(b => b.hour >= 0 && b.hour <= 23).map(b => ({ hour: b.hour, from_slot: Math.max(0, Math.min(5, b.from_slot | 0)), to_slot: Math.max(0, Math.min(5, Math.max(b.from_slot | 0, b.to_slot | 0))), subject: ok(b.subject) }));
+      if (!items.length && !blocks.length) throw new Error('사진에서 할 일이나 타임테이블을 찾지 못했어요. 플래너 한 쪽이 화면에 꽉 차게, 밝은 곳에서 다시 찍어 주세요');
       super.setState({ photo: { status: 'review', preview, items, blocks, useCells: blocks.length > 0, date: r.date || '', memo: r.memo || '' } });
     } catch (err) {
       super.setState({ photo: { status: 'error', preview, err: err.message || '사진을 읽지 못했어요' } });

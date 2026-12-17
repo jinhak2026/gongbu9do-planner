@@ -77,15 +77,26 @@ Deno.serve(async (req) => {
     if (!key) return json({ error: '서버에 GEMINI_API_KEY 가 설정되지 않았어요' }, 500);
     const { image, mime } = await req.json();
     if (!image || typeof image !== 'string' || image.length > 8_000_000) return json({ error: '사진이 없거나 너무 커요' }, 400);
-    const body = {
+    // 생각(thinking) 단계를 끄거나 줄여서 빠르게 — 옮겨 적기에는 필요 없어요
+    const thinking = (m: string) => /2\.5/.test(m) ? { thinkingBudget: 0 } : /gemini-3/.test(m) ? { thinkingLevel: 'low' } : undefined;
+    const bodyFor = (m: string) => ({
       contents: [{ parts: [{ inline_data: { mime_type: mime || 'image/jpeg', data: image } }, { text: PROMPT }] }],
-      generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0 },
-    };
+      generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0, ...(thinking(m) ? { thinkingConfig: thinking(m) } : {}) },
+    });
     let lastErr = '';
+    const t0 = Date.now();
     for (const model of await pickModels(key)) {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body),
-      });
+      if (Date.now() - t0 > 100_000) break;
+      const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 60_000);
+      let r: Response | null = null;
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(bodyFor(model)), signal: ac.signal,
+        });
+      } catch (e) { lastErr += ` ${model} 시간 초과;`; console.log('read-planner', model, 'timeout', Date.now() - t0); continue; }
+      finally { clearTimeout(tm); }
+      if (!r) continue;
+      console.log('read-planner', model, r.status, Date.now() - t0, 'ms');
       if (!r.ok) {
         lastErr += ` ${model} ${r.status} ${(await r.text()).slice(0, 160)};`;
         if (r.status === 429) return json({ error: '오늘 무료 사용량이 다 찼어요. 잠시 뒤나 내일 다시 해 주세요' }, 429);
@@ -93,7 +104,11 @@ Deno.serve(async (req) => {
       }
       const out = await r.json();
       const text = out?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '';
-      try { return json({ model, ...JSON.parse(text) }); } catch { lastErr += ` ${model} 응답 해석 실패;`; }
+      try {
+        const parsed = JSON.parse(text);
+        console.log('read-planner ok', model, (parsed.tasks || []).length, 'tasks', (parsed.timetable || []).length, 'blocks');
+        return json({ model, ...parsed });
+      } catch { lastErr += ` ${model} 응답 해석 실패;`; }
     }
     return json({ error: '사진을 읽지 못했어요 (' + lastErr + ')' }, 502);
   } catch (e) {
