@@ -72,6 +72,18 @@ function supabaseBackend() {
       if (error) fail(error);
       return data ? data.data : {};
     },
+    async logActivity(k) { try { await sb.rpc('log_activity', { k }); } catch (_) {} },
+    async adminAccounts() { const { data, error } = await sb.rpc('admin_accounts'); if (error) fail(error); return data || []; },
+    async adminActivity(days) { const { data, error } = await sb.rpc('admin_activity', { days }); if (error) fail(error); return data || []; },
+    async adminCodes() { const { data, error } = await sb.rpc('admin_codes'); if (error) fail(error); return data || []; },
+    async adminAddCode(code, note, admin) { const { error } = await sb.rpc('admin_add_code', { code, note, admin }); if (error) fail(error); },
+    async adminDeleteCode(code) { const { error } = await sb.rpc('admin_delete_code', { code }); if (error) fail(error); },
+    async adminUpdateUser(uid, patch) { const { error } = await sb.rpc('admin_update_user', { uid, patch }); if (error) fail(error); },
+    async adminUserAction(action, uid, password) {
+      const { data, error } = await sb.functions.invoke('admin-users', { body: { action, uid, password } });
+      if (error) { let m = error.message; try { const b = await error.context.json(); if (b && b.error) m = b.error; } catch (_) {} throw new Error(m); }
+      if (data && data.error) throw new Error(data.error);
+    },
     async readPhoto(image, mime) {
       const { data, error } = await sb.functions.invoke('read-planner', { body: { image, mime } });
       if (error) { let m = error.message; try { const b = await error.context.json(); if (b && b.error) m = b.error; } catch (_) {} throw new Error(m); }
@@ -142,6 +154,11 @@ function demoBackend() {
     async students() { return Object.values(users()).filter(u => u.coach_id === uid()).map(u => ({ ...pub(u), data: read('g9.planner.' + u.id, {}) })); },
     async profile(id) { const u = users()[id]; if (!u) err('회원을 찾을 수 없어요'); return pub(u); },
     async loadPlanner(sid) { return read('g9.planner.' + sid, {}); },
+    async logActivity() {},
+    async adminAccounts() { err('관리자 페이지는 서버 연결 후에 쓸 수 있어요'); },
+    async adminActivity() { return []; }, async adminCodes() { return []; },
+    async adminAddCode() { err('체험 모드'); }, async adminDeleteCode() { err('체험 모드'); },
+    async adminUpdateUser() { err('체험 모드'); }, async adminUserAction() { err('체험 모드'); },
     async readPhoto() { err('체험 모드에서는 사진 읽기를 쓸 수 없어요'); },
     async patchPlanner(sid, patch) {
       write('g9.planner.' + sid, { ...read('g9.planner.' + sid, {}), ...patch });

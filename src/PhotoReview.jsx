@@ -11,7 +11,7 @@ export default function PhotoReview({ photo, dateLabel, onChange, onApply, onClo
   const card = css(`background: #fff; border-radius: 18px; width: 100%; max-width: 680px; padding: 24px; box-shadow: 0 20px 50px rgba(31,35,40,0.25); display: flex; flex-direction: column; gap: 14px`);
   const head = (
     <div style={css(`display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #1F2328; padding-bottom: 10px`)}>
-      <div style={css(`font-size: 20px; font-weight: 900`)}>종이 플래너 사진 읽기</div>
+      <div style={css(`font-size: 20px; font-weight: 900`)}>종이 플래너로 업데이트</div>
       <div style={css(`font-size: 13px; font-weight: 800; color: #59616B`)}>{dateLabel} 에 넣어요</div>
     </div>
   );

@@ -1,0 +1,279 @@
+// 관리자 페이지: 사용현황 대시보드 · 계정 관리 · 코치ID 관리
+import { useEffect, useMemo, useState } from 'react';
+import { api } from '../backend.js';
+import { css } from '../css.js';
+import { today, shift, parse, studyMin, tasksOn, active, rate, daysSinceActive, hmKo } from '../stats.js';
+
+const C = { ink: '#1F2328', sub: '#59616B', mute: '#8A929C', line: '#E3E6EA', red: '#D6304A', blue: '#7FA7E8', bg: '#F5F6F8' };
+const page = css(`font-family: 'SUIT', system-ui, sans-serif; color: ${C.ink}; background: ${C.bg}; min-height: 100vh; padding: 20px 16px 60px; box-sizing: border-box`);
+const wrap = css(`max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px`);
+const card = css(`background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 24px 24px 20px`);
+const h2 = css(`font-size: 13px; font-weight: 900; letter-spacing: 1px; padding-bottom: 10px; border-bottom: 2px solid ${C.ink}; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap`);
+const small = css(`font-size: 12px; font-weight: 700; color: ${C.sub}`);
+const btn = css(`border: 1px solid ${C.ink}; background: #fff; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 800; min-height: 34px; font-family: inherit; cursor: pointer`);
+const btnDark = css(`border: 1px solid ${C.ink}; background: ${C.ink}; color: #fff; border-radius: 999px; padding: 6px 16px; font-size: 13px; font-weight: 800; min-height: 34px; font-family: inherit; cursor: pointer`);
+const btnText = css(`border: 0; background: transparent; color: ${C.sub}; font-size: 13px; font-weight: 800; padding: 6px 4px; min-height: 34px; font-family: inherit; cursor: pointer`);
+const input = css(`border: 0; border-bottom: 1.5px solid ${C.ink}; padding: 8px 2px; font-size: 14px; font-weight: 600; background: transparent; font-family: inherit; min-width: 0`);
+const th = css(`text-align: left; font-size: 11px; font-weight: 900; color: ${C.sub}; padding: 10px 8px; border-bottom: 1.5px solid ${C.ink}; white-space: nowrap`);
+const td = css(`font-size: 13px; font-weight: 600; padding: 10px 8px; border-bottom: 1px solid ${C.line}; white-space: nowrap`);
+
+const fmtDay = k => { const d = parse(k); return (d.getMonth() + 1) + '.' + d.getDate(); };
+const fmtWhen = iso => {
+  if (!iso) return '—';
+  const d = new Date(iso); const days = Math.floor((Date.now() - d) / 86400000);
+  const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  if (days < 1 && d.getDate() === new Date().getDate()) return '오늘 ' + hm;
+  return (d.getMonth() + 1) + '.' + d.getDate() + (days < 7 ? ' ' + hm : '');
+};
+const ROLE = { student: '학생', coach: '코치' };
+
+export default function Admin({ me }) {
+  const [tab, setTab] = useState('dash');
+  const [accs, setAccs] = useState(null); const [act, setAct] = useState([]); const [codes, setCodes] = useState([]);
+  const [err, setErr] = useState('');
+  const load = async () => {
+    try { const [a, b, c] = await Promise.all([api.adminAccounts(), api.adminActivity(30), api.adminCodes()]); setAccs(a); setAct(b); setCodes(c); setErr(''); }
+    catch (e) { setErr(e.message); setAccs(a => a || []); }
+  };
+  useEffect(() => { load(); const iv = setInterval(load, 60000); return () => clearInterval(iv); }, []);
+
+  const tabBtn = k => css(`border: 0; border-radius: 999px; padding: 8px 18px; font-size: 14px; font-weight: 900; min-height: 38px; font-family: inherit; cursor: pointer; background: ${tab === k ? C.ink : 'transparent'}; color: ${tab === k ? '#fff' : C.ink}`);
+  return (
+    <div style={page}><div style={wrap}>
+      <div style={css(`display: flex; align-items: center; gap: 14px; flex-wrap: wrap`)}>
+        <img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 38px; width: auto`)} />
+        <div style={css(`font-size: 20px; font-weight: 900`)}>관리자</div>
+        <div style={css(`display: flex; gap: 4px; background: #fff; border-radius: 999px; padding: 4px`)} role="tablist">
+          <button style={tabBtn('dash')} onClick={() => setTab('dash')} aria-selected={tab === 'dash'}>사용현황</button>
+          <button style={tabBtn('acc')} onClick={() => setTab('acc')} aria-selected={tab === 'acc'}>계정 관리</button>
+          <button style={tabBtn('code')} onClick={() => setTab('code')} aria-selected={tab === 'code'}>코치ID</button>
+        </div>
+        <div style={css(`flex: 1`)} />
+        {me.role === 'coach' && <a href="#/coach" style={css(`${btn}; text-decoration: none; color: ${C.ink}`)}>코치 화면</a>}
+        <button style={btnText} onClick={() => api.signOut()}>로그아웃</button>
+      </div>
+      {err && <div style={css(`color: ${C.red}; font-weight: 800; font-size: 14px`)} role="alert">{err}</div>}
+      {!accs ? <div style={css(`padding: 60px; text-align: center; color: ${C.sub}; font-weight: 700`)}>불러오는 중…</div>
+        : tab === 'dash' ? <Dashboard accs={accs} act={act} />
+        : tab === 'acc' ? <Accounts me={me} accs={accs} reload={load} />
+        : <Codes codes={codes} reload={load} />}
+    </div></div>
+  );
+}
+
+/* ---------------------------------------------------------------- 사용현황 */
+function Dashboard({ accs, act }) {
+  const T = today();
+  const students = accs.filter(a => a.role === 'student'); const coaches = accs.filter(a => a.role === 'coach');
+  const visitDays = {}; const photoDays = {};
+  act.forEach(r => { const m = r.kind === 'visit' ? visitDays : photoDays; (m[r.day] = m[r.day] || new Set()).add(r.user_id); if (r.kind === 'photo') photoDays[r.day + '#n'] = (photoDays[r.day + '#n'] || 0) + r.n; });
+  const inRange = (from) => { const s = new Set(); Object.entries(visitDays).forEach(([d, set]) => { if (d >= from) set.forEach(u => s.add(u)); }); return s; };
+  const todayV = (visitDays[T] || new Set()).size; const week = inRange(shift(T, -6)); const month = inRange(shift(T, -29));
+  const newWeek = accs.filter(a => a.created_at && a.created_at.slice(0, 10) >= shift(T, -6)).length;
+  let photosWeek = 0; for (let i = 0; i < 7; i++) photosWeek += photoDays[shift(T, -i) + '#n'] || 0;
+
+  // 플래너 사용 (최근 7일)
+  let tasks7 = 0, done7 = 0, min7 = 0, writers7 = 0;
+  students.forEach(s => { let w = false; for (let i = 0; i < 7; i++) { const k = shift(T, -i); const ts = tasksOn(s.data, k); tasks7 += ts.length; done7 += ts.filter(t => t.done).length; min7 += studyMin(s.data, k); if (ts.length || studyMin(s.data, k)) w = true; } if (w) writers7++; });
+  const recToday = students.filter(s => tasksOn(s.data, T).length || studyMin(s.data, T)).length;
+
+  // 14일 막대
+  const days = Array.from({ length: 14 }, (_, i) => shift(T, i - 13));
+  const series = days.map(k => ({ k, v: (visitDays[k] || new Set()).size, rec: students.filter(s => active(s.data, k) || tasksOn(s.data, k).length).length }));
+  const max = Math.max(1, ...series.map(x => Math.max(x.v, x.rec)));
+
+  const idle = students.map(s => ({ s, idle: Math.min(daysSinceActive(s.data), s.created_at ? Math.floor((Date.now() - new Date(s.created_at)) / 86400000) : 99) }))
+    .filter(x => x.idle >= 3).sort((a, b) => b.idle - a.idle);
+  const coachName = id => (accs.find(a => a.id === id) || {}).name || '미연결';
+
+  const tile = (label, value, sub, red) => (
+    <div style={css(`flex: 1 1 150px; border-top: 2px solid ${C.ink}; padding: 12px 2px 4px`)}>
+      <div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1px; color: ${C.sub}`)}>{label}</div>
+      <div style={css(`font-size: 30px; font-weight: 900; letter-spacing: -1px; margin-top: 4px; color: ${red ? C.red : C.ink}; font-variant-numeric: tabular-nums`)}>{value}</div>
+      <div style={small}>{sub}</div>
+    </div>);
+  return (<>
+    <div style={card}>
+      <div style={css(`display: flex; gap: 18px; flex-wrap: wrap`)}>
+        {tile('전체 회원', students.length + coaches.length, `학생 ${students.length} · 코치 ${coaches.length}`)}
+        {tile('오늘 접속', todayV, `최근 7일 ${week.size}명 · 30일 ${month.size}명`, true)}
+        {tile('오늘 플래너 기록', recToday + '명', `학생 ${students.length}명 중`)}
+        {tile('이번 주 새 가입', newWeek, '최근 7일')}
+        {tile('사진 업데이트', photosWeek, '최근 7일 사진 읽기 횟수')}
+      </div>
+    </div>
+
+    <div style={card}>
+      <div style={h2}><span>최근 14일</span><span style={small}><Dot c={C.ink} /> 접속한 사람 &nbsp; <Dot c={C.blue} /> 플래너 기록한 학생</span></div>
+      <div style={css(`display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; align-items: end; height: 170px; padding-top: 16px`)}>
+        {series.map(x => (
+          <div key={x.k} title={`${fmtDay(x.k)} · 접속 ${x.v}명 · 기록 ${x.rec}명`} style={css(`display: flex; gap: 2px; align-items: flex-end; justify-content: center; height: 100%`)}>
+            <Bar h={x.v / max} c={C.ink} n={x.v} /><Bar h={x.rec / max} c={C.blue} n={x.rec} />
+          </div>))}
+      </div>
+      <div style={css(`display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; border-top: 1px solid ${C.ink}; padding-top: 6px`)}>
+        {series.map(x => <div key={x.k} style={css(`text-align: center; font-size: 11px; font-weight: 800; color: ${x.k === T ? C.red : C.sub}`)}>{fmtDay(x.k)}</div>)}
+      </div>
+    </div>
+
+    <div style={css(`display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px`)}>
+      <div style={card}>
+        <div style={h2}><span>최근 7일 플래너 사용</span></div>
+        <Row k="계획한 할 일" v={tasks7 + '개'} /><Row k="완료한 할 일" v={done7 + '개' + (tasks7 ? ` (${Math.round(done7 / tasks7 * 100)}%)` : '')} />
+        <Row k="타임테이블 공부 기록" v={hmKo(min7)} /><Row k="한 번이라도 기록한 학생" v={`${writers7} / ${students.length}명`} />
+      </div>
+      <div style={card}>
+        <div style={h2}><span>3일 넘게 기록 없는 학생</span><span style={small}>{idle.length}명</span></div>
+        {idle.length === 0 ? <div style={css(`${small}; padding: 14px 0`)}>모두 잘 쓰고 있어요</div> :
+          idle.slice(0, 8).map(x => <Row key={x.s.id} k={<span>{x.s.name || x.s.login_id} <span style={small}>· {coachName(x.s.coach_id)} 코치</span></span>} v={<span style={css(`color: ${C.red}`)}>{x.idle >= 60 ? '60일+' : x.idle + '일'}</span>} />)}
+      </div>
+    </div>
+
+    <div style={card}>
+      <div style={h2}><span>코치별 현황</span></div>
+      <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: 560px`)}>
+        <thead><tr><th style={th}>코치</th><th style={th}>코치ID</th><th style={th}>담당 학생</th><th style={th}>이번 주 기록한 학생</th><th style={th}>최근 7일 달성률</th><th style={th}>최근 접속</th></tr></thead>
+        <tbody>{coaches.map(c => { const mine = students.filter(s => s.coach_id === c.id);
+          const w = mine.filter(s => { for (let i = 0; i < 7; i++) { const k = shift(T, -i); if (tasksOn(s.data, k).length || studyMin(s.data, k)) return true; } return false; }).length;
+          const rs = mine.map(s => rate(s.data, shift(T, -7), shift(T, -1))).filter(r => r != null);
+          return <tr key={c.id}><td style={css(`${td}; font-weight: 800`)}>{c.name}</td><td style={td}>{c.invite_code}</td><td style={td}>{mine.length}명</td><td style={td}>{w}명</td>
+            <td style={td}>{rs.length ? Math.round(rs.reduce((a, b) => a + b, 0) / rs.length) + '%' : '—'}</td><td style={td}>{fmtWhen(c.last_seen)}</td></tr>; })}
+          {students.some(s => !s.coach_id) && <tr><td style={css(`${td}; color: ${C.sub}`)}>코치 미연결</td><td style={td}></td><td style={td}>{students.filter(s => !s.coach_id).length}명</td><td style={td}></td><td style={td}></td><td style={td}></td></tr>}
+        </tbody></table></div>
+    </div>
+  </>);
+}
+const Dot = ({ c }) => <span style={css(`display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: ${c}; margin-right: 2px`)} />;
+const Bar = ({ h, c, n }) => (
+  <div style={css(`flex: 0 1 14px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%`)}>
+    {n > 0 && <div style={css(`font-size: 10px; font-weight: 800; color: ${C.sub}`)}>{n}</div>}
+    <div style={css(`width: 100%; height: ${Math.max(n ? 3 : 0, h * 130)}px; background: ${c}; border-radius: 3px 3px 0 0`)} />
+  </div>);
+const Row = ({ k, v }) => (
+  <div style={css(`display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid ${C.line}; font-size: 14px; font-weight: 700`)}><span>{k}</span><span style={css(`font-weight: 900`)}>{v}</span></div>);
+
+/* ---------------------------------------------------------------- 계정 관리 */
+function Accounts({ me, accs, reload }) {
+  const [q, setQ] = useState(''); const [f, setF] = useState('all'); const [selId, setSelId] = useState(null);
+  const coaches = accs.filter(a => a.role === 'coach');
+  const name = id => (accs.find(a => a.id === id) || {}).name || '';
+  const list = useMemo(() => accs.filter(a => (f === 'all' || (f === 'admin' ? a.is_admin : a.role === f)) &&
+    (!q.trim() || [a.name, a.login_id, a.school, a.invite_code].join(' ').toLowerCase().includes(q.trim().toLowerCase())))
+    .sort((a, b) => (a.role === b.role ? 0 : a.role === 'coach' ? -1 : 1) || (a.name || '').localeCompare(b.name || '', 'ko')), [accs, q, f]);
+  const sel = accs.find(a => a.id === selId);
+  const fBtn = k => css(`border: 1px solid ${f === k ? C.ink : C.line}; background: ${f === k ? C.ink : '#fff'}; color: ${f === k ? '#fff' : C.ink}; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 800; min-height: 32px; font-family: inherit; cursor: pointer`);
+  return (
+    <div style={css(`display: grid; grid-template-columns: minmax(0, 1fr) ${sel ? '340px' : '0px'}; gap: 18px; align-items: start`)}>
+      <div style={card}>
+        <div style={css(`display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px`)}>
+          <input aria-label="이름·아이디 검색" placeholder="이름·아이디·학교 검색" value={q} onChange={e => setQ(e.target.value)} style={css(`${input}; flex: 1 1 200px`)} />
+          {[['all', '전체 ' + accs.length], ['student', '학생'], ['coach', '코치'], ['admin', '관리자']].map(([k, l]) => <button key={k} style={fBtn(k)} onClick={() => setF(k)}>{l}</button>)}
+        </div>
+        <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: 720px`)}>
+          <thead><tr><th style={th}>이름</th><th style={th}>아이디</th><th style={th}>구분</th><th style={th}>학교 · 학년</th><th style={th}>담당 코치 / 코치ID</th><th style={th}>가입</th><th style={th}>최근 접속</th></tr></thead>
+          <tbody>{list.map(a => (
+            <tr key={a.id} onClick={() => setSelId(a.id)} style={css(`cursor: pointer; background: ${a.id === selId ? '#F4F5F7' : '#fff'}`)}>
+              <td style={css(`${td}; font-weight: 800`)}>{a.name || '(이름 없음)'}{a.is_admin && <span style={css(`margin-left: 6px; font-size: 10px; font-weight: 900; color: ${C.red}`)}>관리자</span>}</td>
+              <td style={td}>{a.login_id}</td><td style={td}>{ROLE[a.role]}</td><td style={td}>{a.school || '—'}</td>
+              <td style={td}>{a.role === 'coach' ? <b>{a.invite_code}</b> : (name(a.coach_id) || <span style={css(`color: ${C.red}`)}>미연결</span>)}</td>
+              <td style={td}>{a.created_at ? fmtWhen(a.created_at) : '—'}</td><td style={td}>{fmtWhen(a.last_seen)}</td>
+            </tr>))}
+            {!list.length && <tr><td colSpan={7} style={css(`${td}; text-align: center; color: ${C.sub}`)}>맞는 계정이 없어요</td></tr>}
+          </tbody></table></div>
+      </div>
+      {sel && <Editor key={sel.id} a={sel} me={me} coaches={coaches} reload={reload} close={() => setSelId(null)} />}
+    </div>
+  );
+}
+
+function Editor({ a, me, coaches, reload, close }) {
+  const [f, setF] = useState({ name: a.name || '', school: a.school || '', coach_id: a.coach_id || '', pw: '' });
+  const [msg, setMsg] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [delAsk, setDelAsk] = useState(false);
+  const run = async (fn, ok) => { setErr(''); setMsg(''); setBusy(true); try { await fn(); setMsg(ok); await reload(); } catch (e) { setErr(e.message); } setBusy(false); };
+  const save = () => run(() => api.adminUpdateUser(a.id, { name: f.name, school: f.school, ...(a.role === 'student' ? { coach_id: f.coach_id || null } : {}) }), '저장했어요');
+  const lab = css(`font-size: 11px; font-weight: 900; color: ${C.sub}; display: block; margin: 12px 0 2px`);
+  const self = a.id === me.id;
+  return (
+    <div style={css(`${card}; position: sticky; top: 16px; display: flex; flex-direction: column; gap: 4px`)}>
+      <div style={css(`${h2}`)}><span>{ROLE[a.role]} 계정</span><button style={btnText} onClick={close} aria-label="닫기">닫기 ×</button></div>
+      <div style={css(`font-size: 13px; font-weight: 700; color: ${C.sub}; margin-top: 8px`)}>아이디 <b style={css(`color: ${C.ink}`)}>{a.login_id}</b></div>
+      <label style={lab} htmlFor="ae-name">이름</label><input id="ae-name" style={input} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} />
+      {a.role === 'student' && <>
+        <label style={lab} htmlFor="ae-school">학교 · 학년</label><input id="ae-school" style={input} value={f.school} onChange={e => setF({ ...f, school: e.target.value })} />
+        <label style={lab} htmlFor="ae-coach">담당 코치</label>
+        <select id="ae-coach" style={css(`${input}; padding: 8px 0`)} value={f.coach_id} onChange={e => setF({ ...f, coach_id: e.target.value })}>
+          <option value="">연결 안 함</option>{coaches.map(c => <option key={c.id} value={c.id}>{c.name} ({c.invite_code})</option>)}
+        </select></>}
+      {a.role === 'coach' && <div style={css(`font-size: 13px; font-weight: 700; margin-top: 10px`)}>코치ID <b style={css(`color: ${C.red}; letter-spacing: 1px`)}>{a.invite_code}</b></div>}
+      <div style={css(`display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap`)}>
+        <button style={btnDark} disabled={busy} onClick={save}>저장</button>
+        {a.role === 'student' && <a href={'#/planner/' + a.id} style={css(`${btn}; text-decoration: none; color: ${C.ink}`)}>플래너 보기</a>}
+      </div>
+
+      <div style={css(`border-top: 1.5px solid ${C.ink}; margin-top: 16px; padding-top: 12px`)}>
+        <label style={css(`display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; cursor: ${self ? 'default' : 'pointer'}`)}>
+          <input type="checkbox" checked={!!a.is_admin} disabled={busy || self} onChange={e => run(() => api.adminUpdateUser(a.id, { is_admin: e.target.checked }), e.target.checked ? '관리자 권한을 줬어요' : '관리자 권한을 뺐어요')} style={css(`width: 18px; height: 18px`)} />
+          관리자 권한 {self && <span style={small}>(내 계정)</span>}
+        </label>
+      </div>
+
+      <div style={css(`border-top: 1px solid ${C.line}; margin-top: 12px; padding-top: 4px`)}>
+        <label style={lab} htmlFor="ae-pw">새 비밀번호로 바꾸기 (6자 이상)</label>
+        <div style={css(`display: flex; gap: 8px; align-items: flex-end`)}>
+          <input id="ae-pw" type="text" autoComplete="off" style={css(`${input}; flex: 1`)} value={f.pw} onChange={e => setF({ ...f, pw: e.target.value })} />
+          <button style={btn} disabled={busy || f.pw.length < 6} onClick={() => run(() => api.adminUserAction('reset_password', a.id, f.pw), '비밀번호를 바꿨어요. 회원에게 새 비밀번호를 알려 주세요').then(() => setF(x => ({ ...x, pw: '' })))}>바꾸기</button>
+        </div>
+      </div>
+
+      {!self && <div style={css(`border-top: 1px solid ${C.line}; margin-top: 14px; padding-top: 10px`)}>
+        {!delAsk ? <button style={css(`${btnText}; color: ${C.red}`)} onClick={() => setDelAsk(true)}>계정 삭제</button> :
+          <div style={css(`display: flex; flex-direction: column; gap: 8px`)}>
+            <div style={css(`font-size: 13px; font-weight: 700; line-height: 1.5`)}>{a.name} 계정과 {a.role === 'student' ? '플래너 기록 전부가' : '로그인 정보가'} 지워지고 되돌릴 수 없어요.{a.role === 'coach' ? ' 담당 학생들은 코치 미연결 상태가 돼요.' : ''}</div>
+            <div style={css(`display: flex; gap: 8px`)}>
+              <button style={css(`${btnDark}; background: ${C.red}; border-color: ${C.red}`)} disabled={busy} onClick={() => run(() => api.adminUserAction('delete_user', a.id), '삭제했어요').then(close)}>삭제하기</button>
+              <button style={btn} onClick={() => setDelAsk(false)}>취소</button>
+            </div>
+          </div>}
+      </div>}
+      <div style={css(`font-size: 13px; font-weight: 800; color: ${C.red}; min-height: 18px`)} role="alert">{err}</div>
+      <div style={css(`font-size: 13px; font-weight: 800; color: #1F5FBF; min-height: 18px`)}>{msg}</div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- 코치ID */
+function Codes({ codes, reload }) {
+  const [f, setF] = useState({ code: '', note: '', admin: false }); const [err, setErr] = useState(''); const [msg, setMsg] = useState('');
+  const add = async e => { e.preventDefault(); setErr(''); setMsg('');
+    try { await api.adminAddCode(f.code, f.note, f.admin); setMsg(f.code.toUpperCase() + ' 등록했어요'); setF({ code: '', note: '', admin: false }); reload(); } catch (x) { setErr(x.message); } };
+  const del = async c => { setErr(''); setMsg(''); try { await api.adminDeleteCode(c); setMsg(c + ' 지웠어요'); reload(); } catch (x) { setErr(x.message); } };
+  const unused = codes.filter(c => !c.used_by).length;
+  return (
+    <div style={card}>
+      <div style={h2}><span>코치ID 등록</span><span style={small}>등록된 코치ID가 있어야 코치로 가입할 수 있어요 · 가입 후엔 그 코치ID가 학생 추천코드가 돼요</span></div>
+      <form onSubmit={add} style={css(`display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; padding: 14px 0 6px`)}>
+        <div style={css(`flex: 1 1 160px; display: flex; flex-direction: column`)}><label htmlFor="cc-code" style={css(`font-size: 11px; font-weight: 900; color: ${C.sub}`)}>코치ID (영문·숫자)</label>
+          <input id="cc-code" style={css(`${input}; text-transform: uppercase; letter-spacing: 1px`)} value={f.code} onChange={e => setF({ ...f, code: e.target.value })} required /></div>
+        <div style={css(`flex: 2 1 200px; display: flex; flex-direction: column`)}><label htmlFor="cc-note" style={css(`font-size: 11px; font-weight: 900; color: ${C.sub}`)}>메모 (코치 이름 등)</label>
+          <input id="cc-note" style={input} value={f.note} onChange={e => setF({ ...f, note: e.target.value })} /></div>
+        <label style={css(`display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; min-height: 40px`)}><input type="checkbox" checked={f.admin} onChange={e => setF({ ...f, admin: e.target.checked })} style={css(`width: 18px; height: 18px`)} />관리자 권한 포함</label>
+        <button style={btnDark}>등록</button>
+      </form>
+      <div style={css(`font-size: 13px; font-weight: 800; color: ${C.red}; min-height: 18px`)} role="alert">{err}</div>
+      <div style={css(`font-size: 13px; font-weight: 800; color: #1F5FBF; min-height: 18px`)}>{msg}</div>
+      <div style={css(`${small}; margin: 8px 0 4px`)}>전체 {codes.length}개 · 아직 가입 안 함 {unused}개</div>
+      <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: 560px`)}>
+        <thead><tr><th style={th}>코치ID</th><th style={th}>메모</th><th style={th}>상태</th><th style={th}>등록일</th><th style={th}></th></tr></thead>
+        <tbody>{codes.map(c => (
+          <tr key={c.code}>
+            <td style={css(`${td}; font-weight: 900; letter-spacing: 1px`)}>{c.code}{c.is_admin && <span style={css(`margin-left: 6px; font-size: 10px; color: ${C.red}; letter-spacing: 0`)}>관리자</span>}</td>
+            <td style={td}>{c.note || '—'}</td>
+            <td style={td}>{c.used_by ? <span>가입함 · <b>{c.used_name}</b> ({c.used_login})</span> : <span style={css(`color: ${C.sub}`)}>가입 전</span>}</td>
+            <td style={td}>{fmtWhen(c.created_at)}</td>
+            <td style={css(`${td}; text-align: right`)}>{!c.used_by && <button style={css(`${btnText}; color: ${C.red}`)} onClick={() => del(c.code)}>지우기</button>}</td>
+          </tr>))}
+          {!codes.length && <tr><td colSpan={5} style={css(`${td}; text-align: center; color: ${C.sub}`)}>등록된 코치ID가 없어요</td></tr>}
+        </tbody></table></div>
+    </div>
+  );
+}

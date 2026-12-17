@@ -14,6 +14,7 @@ export default function CoachView(v) {
 <div style={css(`font-size: 13px; font-weight: 800; background: #fff; border-radius: 999px; padding: 8px 14px`)}>코치ID <b style={css(`letter-spacing: 2px; color: #D6304A; margin-left: 4px`)}>{v.inviteCode}</b></div>
 <button onClick={v.copyInvite} style={css(`font-size: 13px; font-weight: 800; border: 1px solid #1F2328; background: #fff; border-radius: 999px; padding: 7px 14px; min-height: 36px`)}>{v.copyInviteLabel}</button>
 <span style={css(`font-size: 13px; font-weight: 800`)}>{v.myName} 코치</span>
+{(v.isAdmin) && (<><a href="#/admin" style={css(`font-size: 13px; font-weight: 800; border: 1px solid #1F2328; background: #1F2328; color: #fff; border-radius: 999px; padding: 8px 14px; text-decoration: none`)}>관리자</a></>)}
 <button onClick={v.signOut} style={css(`font-size: 13px; font-weight: 800; border: 0; background: transparent; color: #59616B; padding: 7px 4px; min-height: 36px`)}>로그아웃</button>
 </div>
 </header>

@@ -4,6 +4,7 @@ import { css } from './css.js';
 import Planner from './pages/Planner.jsx';
 import Coach from './pages/Coach.jsx';
 import Report from './pages/Report.jsx';
+import Admin from './pages/Admin.jsx';
 
 const useHash = () => {
   const [h, setH] = useState(location.hash || '#/');
@@ -126,14 +127,17 @@ export default function App() {
   const [me, setMe] = useState(undefined);
   const reload = useCallback(async () => { try { setMe(await api.me()); } catch (_) { setMe(null); } }, []);
   useEffect(() => { reload(); return api.onAuth(() => reload()); }, [reload]);
+  useEffect(() => { if (me && me.id) api.logActivity('visit'); }, [me && me.id]);
 
   let body;
   const parts = hash.replace(/^#\/?/, '').split('/');
   if (me === undefined) body = <div style={centerMsg}>불러오는 중…</div>;
   else if (!me) body = <div style={page}>{parts[0] === 'signup' ? <Signup /> : <Login />}</div>;
-  else if (me.role === 'coach') {
+  else if (me.is_admin && parts[0] === 'admin') body = <Admin me={me} />;
+  else if (me.role === 'coach' || me.is_admin) {
     if (parts[0] === 'planner' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <Planner key={parts[1]} me={me} studentId={parts[1]} student={s.student} initial={s.data} />} />;
     else if (parts[0] === 'report' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <Report key={parts[1]} student={s.student} data={s.data} />} />;
+    else if (me.role !== 'coach') { setTimeout(() => go('#/admin')); body = <div style={centerMsg}>…</div>; }
     else { if (parts[0] !== 'coach') setTimeout(() => go('#/coach')); body = <Coach me={me} />; }
   } else {
     if (parts[0] === 'me') body = <div style={page}><Me me={me} reload={reload} /></div>;

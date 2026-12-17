@@ -21,7 +21,7 @@ const PERSIST = ['tasks', 'cells', 'events', 'ddSet', 'classDays', 'classTime', 
 const DEFAULTS = () => ({ tasks: [], cells: {}, events: {}, ddSet: {}, classDays: [], classTime: '', classMoves: {}, tests: [], feedback: {},
   presets: [
     { id: 1, s: 'eng', text: '영단어 1 Day', min: 30 }, { id: 2, s: 'math', text: '수학 오답노트', min: 40 },
-    { id: 3, s: 'math', text: '쎈 20문제', min: 60 }, { id: 4, s: 'kor', text: '문학 기출 2지문', min: 40 },
+    { id: 3, s: 'math', text: 'EBS특강', min: 60 }, { id: 4, s: 'kor', text: '문학 기출 2지문', min: 40 },
     { id: 5, s: 'etc', text: '학원 숙제', min: 60 }, { id: 6, s: 'etc', text: '독서 30분', min: 30 }
   ] });
 export default class Planner extends DCLogic {
@@ -78,6 +78,7 @@ export default class Planner extends DCLogic {
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       const b64 = c.toDataURL('image/jpeg', 0.85).split(',')[1];
       const r = await api.readPhoto(b64, 'image/jpeg');
+      api.logActivity('photo');
       const ok = s => SUBJ[s] ? s : 'etc';
       const items = (r.tasks || []).filter(t => (t.text || '').trim()).map(t => ({ on: true, subject: ok(t.subject), text: t.text.trim(), min: Math.max(0, t.minutes | 0), done: !!t.done }));
       const blocks = (r.timetable || []).filter(b => b.hour >= 0 && b.hour <= 23).map(b => ({ hour: b.hour, from_slot: Math.max(0, Math.min(5, b.from_slot | 0)), to_slot: Math.max(0, Math.min(5, Math.max(b.from_slot | 0, b.to_slot | 0))), subject: ok(b.subject) }));
