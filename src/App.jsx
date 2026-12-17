@@ -27,7 +27,12 @@ function DemoBanner() {
   return <div style={css(`background: #FFF1C4; color: #1F2328; font-size: 12px; font-weight: 800; text-align: center; padding: 6px 12px`)}>체험 모드 · 서버 연결 전이라 이 브라우저에만 저장돼요 (같은 브라우저의 다른 탭끼리는 실시간으로 맞춰져요)</div>;
 }
 
-function Field({ id, label: l, ...rest }) {
+function Field({ id, label: l, inline, ...rest }) {
+  if (inline) return (
+    <div style={css(`display: flex; align-items: center; gap: 12px; border-bottom: 1.5px solid #1F2328`)}>
+      <label htmlFor={id} style={css(`flex: 0 0 auto; width: 92px; font-size: 14px; font-weight: 900; white-space: nowrap`)}>{l}</label>
+      <input id={id} style={css(`flex: 1; min-width: 0; box-sizing: border-box; border: 0; padding: 12px 2px; font-size: 16px; font-weight: 600; background: transparent; font-family: inherit; outline-offset: 2px`)} {...rest} />
+    </div>);
   return <div><label htmlFor={id} style={label}>{l}</label><input id={id} style={input} {...rest} /></div>;
 }
 
@@ -39,9 +44,9 @@ function Login() {
     <form style={card} onSubmit={submit}>
       <img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 44px; width: auto; align-self: flex-start`)} />
       <div style={css(`font-size: 24px; font-weight: 900; letter-spacing: -0.5px; border-bottom: 2px solid #1F2328; padding-bottom: 12px`)}>로그인</div>
-      <Field id="lid" label="아이디 (코치는 사번 7자리)" autoComplete="username" autoCapitalize="none" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} required />
-      <Field id="lname" label="이름" autoComplete="name" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} required />
-      <Field id="lpw" label="비밀번호" type="password" autoComplete="current-password" value={f.pw} onChange={e => setF({ ...f, pw: e.target.value })} required />
+      <Field inline id="lid" label="아이디" autoComplete="username" autoCapitalize="none" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} required />
+      <Field inline id="lname" label="이름" autoComplete="name" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} required />
+      <Field inline id="lpw" label="비밀번호" type="password" autoComplete="current-password" value={f.pw} onChange={e => setF({ ...f, pw: e.target.value })} required />
       <label style={css(`display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; cursor: pointer; min-height: 32px`)}>
         <input type="checkbox" checked={f.remember} onChange={e => setF({ ...f, remember: e.target.checked })} style={css(`width: 18px; height: 18px`)} />자동 로그인
       </label>
@@ -65,8 +70,8 @@ function ChangePw({ me, reload }) {
       <img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 44px; width: auto; align-self: flex-start`)} />
       <div style={css(`font-size: 24px; font-weight: 900; letter-spacing: -0.5px; border-bottom: 2px solid #1F2328; padding-bottom: 12px`)}>새 비밀번호 만들기</div>
       <div style={css(`font-size: 14px; font-weight: 700; color: #59616B; line-height: 1.6`)}>{me.name}님, 처음 로그인했어요. 앞으로 쓸 비밀번호를 정해 주세요.</div>
-      <Field id="npw" label="새 비밀번호 (6자 이상)" type="password" autoComplete="new-password" value={f.a} onChange={e => setF({ ...f, a: e.target.value })} required minLength={6} />
-      <Field id="npw2" label="새 비밀번호 확인" type="password" autoComplete="new-password" value={f.b} onChange={e => setF({ ...f, b: e.target.value })} required />
+      <Field inline id="npw" label="새 비밀번호" placeholder="6자 이상" type="password" autoComplete="new-password" value={f.a} onChange={e => setF({ ...f, a: e.target.value })} required minLength={6} />
+      <Field inline id="npw2" label="비밀번호 확인" type="password" autoComplete="new-password" value={f.b} onChange={e => setF({ ...f, b: e.target.value })} required />
       <div style={errS} role="alert">{err}</div>
       <button style={primary} disabled={busy}>{busy ? '저장 중…' : '저장하고 시작하기'}</button>
       <button type="button" style={link} onClick={() => api.signOut()}>로그아웃</button>
