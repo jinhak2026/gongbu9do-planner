@@ -42,8 +42,10 @@ function Login() {
     try { await api.signIn(f.id, f.pw, f.name, f.remember); go('#/'); } catch (x) { setErr(x.message); } setBusy(false); };
   return (
     <form style={card} onSubmit={submit}>
-      <img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 44px; width: auto; align-self: flex-start`)} />
-      <div style={css(`font-size: 24px; font-weight: 900; letter-spacing: -0.5px; border-bottom: 2px solid #1F2328; padding-bottom: 12px`)}>로그인</div>
+      <div style={css(`display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-bottom: 2px solid #1F2328; padding-bottom: 12px`)}>
+        <div style={css(`font-size: 24px; font-weight: 900; letter-spacing: -0.5px`)}>로그인</div>
+        <img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 44px; width: auto`)} />
+      </div>
       <div style={css(`display: flex; flex-direction: column; margin-top: -14px`)}>
       <Field inline id="lid" label="아이디" autoComplete="username" autoCapitalize="none" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} required />
       <Field inline id="lname" label="이름" autoComplete="name" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} required />
@@ -69,8 +71,10 @@ function ChangePw({ me, reload }) {
     try { await api.changePassword(f.a); await reload(); } catch (x) { setErr(x.message); } setBusy(false); };
   return (
     <form style={card} onSubmit={submit}>
-      <img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 44px; width: auto; align-self: flex-start`)} />
-      <div style={css(`font-size: 24px; font-weight: 900; letter-spacing: -0.5px; border-bottom: 2px solid #1F2328; padding-bottom: 12px`)}>새 비밀번호 만들기</div>
+      <div style={css(`display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; border-bottom: 2px solid #1F2328; padding-bottom: 12px`)}>
+        <div style={css(`font-size: 24px; font-weight: 900; letter-spacing: -0.5px`)}>새 비밀번호 만들기</div>
+        <img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 44px; width: auto`)} />
+      </div>
       <div style={css(`font-size: 14px; font-weight: 700; color: #59616B; line-height: 1.6`)}>{me.name}님, 처음 로그인했어요. 앞으로 쓸 비밀번호를 정해 주세요.</div>
       <div style={css(`display: flex; flex-direction: column`)}>
       <Field inline id="npw" label="새 비밀번호" placeholder="6자 이상" type="password" autoComplete="new-password" value={f.a} onChange={e => setF({ ...f, a: e.target.value })} required minLength={6} />
