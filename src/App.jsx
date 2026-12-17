@@ -97,8 +97,7 @@ function Me({ me, reload }) {
       <button style={primary}>저장</button>
       <div style={css(`border-top: 1.5px solid #1F2328; padding-top: 14px; margin-top: 6px`)}>
         <div style={css(`font-size: 12px; font-weight: 900`)}>담당 코치</div>
-        <div style={css(`font-size: 16px; font-weight: 800; margin: 6px 0 10px`)}>{me.coach_id ? (me.coach_name || '연결됨') + ' 코치' : '아직 연결 안 됨'}</div>
-        <div style={css(`font-size: 12px; font-weight: 700; color: #59616B`)}>담당 코치 변경은 관리자만 할 수 있어요. 바꾸고 싶으면 선생님께 말씀해 주세요.</div>
+        <div style={css(`font-size: 16px; font-weight: 800; margin: 6px 0 0`)}>{me.coach_id ? (me.coach_name || '연결됨') + ' 코치' : '아직 연결 안 됨'}</div>
       </div>
       <div style={errS} role="alert">{err}</div>
       <div style={css(`font-size: 13px; font-weight: 800; color: #1F5FBF; min-height: 18px`)}>{msg}</div>
