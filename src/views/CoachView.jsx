@@ -51,7 +51,7 @@ export default function CoachView(v) {
 <section style={css(`flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px`)}>
 <div style={css(`border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 18px 2px`)}>
 <div style={css(`display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap`)}>
-<div><div style={css(`font-size: 20px; font-weight: 900`)}>{v.cur.name}</div><div style={css(`font-size: 13px; color: #59616B`)}>{v.cur.school} · 다음 수업 {v.cur.next}</div></div>
+<div><div style={css(`font-size: 20px; font-weight: 900`)}>{v.cur.name}{(v.cur.terminated) && (<span style={css(`margin-left: 8px; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #FBE9EA; color: #B42335; vertical-align: middle`)}>해지</span>)}</div><div style={css(`font-size: 13px; color: #59616B`)}>{v.cur.school} · 다음 수업 {v.cur.next}</div></div>
 <a href={v.cur.plannerHref} style={css(`background: #1F2328; color: #fff; text-decoration: none; border-radius: 10px; padding: 12px 16px; font-size: 14px; font-weight: 800`)}>수업 시작 · 함께 편집</a>
 </div>
 <div style={css(`margin-top: 16px; border-top: 1px solid #E3E6EA; padding-top: 12px`)}>
@@ -88,7 +88,7 @@ export default function CoachView(v) {
 <button disabled title="다음 단계에서 연결돼요" style={css(`flex: 1; border: 1px solid #B7BDC5; background: #fff; color: #8A929C; border-radius: 10px; padding: 14px; font-weight: 800; min-height: 44px; cursor: default`)}>응원 푸시 (준비 중)</button>
 </div>
 <div style={css(`display: flex; justify-content: flex-end`)}>
-<button onClick={v.cur.remove} style={css(`border: 0; background: transparent; color: #8A929C; font-size: 12px; font-weight: 800; padding: 6px 2px; min-height: 32px`)}>{v.cur.removeLabel}</button>
+<button onClick={v.cur.remove} style={css(`border: 0; background: transparent; color: ${v.cur.terminated ? '#B42335' : '#8A929C'}; font-size: 12px; font-weight: 800; padding: 6px 2px; min-height: 32px`)}>{v.cur.removeLabel}</button>
 </div>
 </section>
 </div>

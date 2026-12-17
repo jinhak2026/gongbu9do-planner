@@ -32,54 +32,44 @@ function Field({ id, label: l, ...rest }) {
 }
 
 function Login() {
-  const [f, setF] = useState({ id: '', pw: '' }); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const [f, setF] = useState({ id: '', name: '', pw: '', remember: false }); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async e => { e.preventDefault(); setErr(''); setBusy(true);
-    try { await api.signIn(f.id, f.pw); go('#/'); } catch (x) { setErr(x.message); } setBusy(false); };
+    try { await api.signIn(f.id, f.pw, f.name, f.remember); go('#/'); } catch (x) { setErr(x.message); } setBusy(false); };
   return (
     <form style={card} onSubmit={submit}>
       <img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 44px; width: auto; align-self: flex-start`)} />
       <div style={css(`font-size: 24px; font-weight: 900; letter-spacing: -0.5px; border-bottom: 2px solid #1F2328; padding-bottom: 12px`)}>로그인</div>
-      <Field id="lid" label="아이디 (코치는 코치ID 7자리)" autoComplete="username" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} required />
+      <Field id="lid" label="아이디 (코치는 사번 7자리)" autoComplete="username" autoCapitalize="none" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} required />
+      <Field id="lname" label="이름" autoComplete="name" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} required />
       <Field id="lpw" label="비밀번호" type="password" autoComplete="current-password" value={f.pw} onChange={e => setF({ ...f, pw: e.target.value })} required />
+      <label style={css(`display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; cursor: pointer; min-height: 32px`)}>
+        <input type="checkbox" checked={f.remember} onChange={e => setF({ ...f, remember: e.target.checked })} style={css(`width: 18px; height: 18px`)} />자동 로그인
+      </label>
       <div style={errS} role="alert">{err}</div>
       <button style={primary} disabled={busy}>{busy ? '확인 중…' : '로그인'}</button>
-      <button type="button" style={link} onClick={() => go('#/signup')}>처음이에요 · 회원가입</button>
+      <div style={css(`font-size: 12px; font-weight: 700; color: #59616B; line-height: 1.6; text-align: center`)}>처음 로그인할 때 비밀번호는 아이디와 같아요.<br />로그인이 안 되면 담당 코치나 관리자에게 문의해 주세요.</div>
     </form>
   );
 }
 
-function Signup() {
-  const [f, setF] = useState({ role: 'student', name: '', id: '', pw: '', school: '', invite: '' });
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  const set = k => e => setF({ ...f, [k]: e.target.value });
+function ChangePw({ me, reload }) {
+  const [f, setF] = useState({ a: '', b: '' }); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async e => { e.preventDefault(); setErr('');
-    const coach = f.role === 'coach'; const invite = f.invite.trim();
-    if (coach && !/^\d{7}$/.test(invite)) { setErr('코치ID는 숫자 7자리예요'); return; }
-    if (!coach && !/^[a-zA-Z0-9._-]{3,20}$/.test(f.id)) { setErr('아이디는 영문·숫자 3~20자로 해 주세요'); return; }
-    if (!coach && /^\d{7}$/.test(f.id)) { setErr('숫자 7자리는 코치ID용이라 쓸 수 없어요. 다른 아이디로 해 주세요'); return; }
+    if (f.a.length < 6) { setErr('비밀번호는 6자 이상으로 해 주세요'); return; }
+    if (f.a !== f.b) { setErr('두 비밀번호가 서로 달라요'); return; }
+    if (f.a.toLowerCase() === String(me.login_id || '').toLowerCase()) { setErr('아이디와 다른 비밀번호로 해 주세요'); return; }
     setBusy(true);
-    try { await api.checkCode(invite, f.role);
-      await api.signUp({ loginId: coach ? invite : f.id, password: f.pw, name: f.name.trim(), role: f.role, school: f.role === 'student' ? f.school.trim() : '', invite: f.invite.trim() }); go('#/'); }
-    catch (x) { setErr(x.message); } setBusy(false); };
-  const roleBtn = r => css(`flex: 1; min-height: 44px; border-radius: 10px; font-size: 15px; font-weight: 900; font-family: inherit; cursor: pointer; border: 1.5px solid #1F2328; background: ${f.role === r ? '#1F2328' : '#fff'}; color: ${f.role === r ? '#fff' : '#1F2328'}`);
+    try { await api.changePassword(f.a); await reload(); } catch (x) { setErr(x.message); } setBusy(false); };
   return (
     <form style={card} onSubmit={submit}>
       <img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 44px; width: auto; align-self: flex-start`)} />
-      <div style={css(`font-size: 24px; font-weight: 900; letter-spacing: -0.5px; border-bottom: 2px solid #1F2328; padding-bottom: 12px`)}>회원가입</div>
-      <div style={css(`display: flex; gap: 8px`)} role="group" aria-label="가입 유형">
-        <button type="button" style={roleBtn('student')} aria-pressed={f.role === 'student'} onClick={() => setF({ ...f, role: 'student' })}>학생</button>
-        <button type="button" style={roleBtn('coach')} aria-pressed={f.role === 'coach'} onClick={() => setF({ ...f, role: 'coach' })}>코치</button>
-      </div>
-      <Field id="sname" label="이름" value={f.name} onChange={set('name')} required />
-      {f.role === 'coach'
-        ? <Field id="sinvite" label="코치ID (숫자 7자리) · 로그인 아이디가 돼요" inputMode="numeric" autoComplete="username" maxLength={7} value={f.invite} onChange={set('invite')} required />
-        : <Field id="sid" label="아이디 (영문·숫자)" autoComplete="username" value={f.id} onChange={set('id')} required />}
-      <Field id="spw" label="비밀번호 (6자 이상)" type="password" autoComplete="new-password" value={f.pw} onChange={set('pw')} required minLength={6} />
-      {f.role === 'student' && <Field id="sschool" label="학교 · 학년" placeholder="예: OO고 2학년" value={f.school} onChange={set('school')} />}
-      {f.role === 'student' && <Field id="sinvite" label="담당 선생님 코치ID" inputMode="numeric" value={f.invite} onChange={set('invite')} required />}
+      <div style={css(`font-size: 24px; font-weight: 900; letter-spacing: -0.5px; border-bottom: 2px solid #1F2328; padding-bottom: 12px`)}>새 비밀번호 만들기</div>
+      <div style={css(`font-size: 14px; font-weight: 700; color: #59616B; line-height: 1.6`)}>{me.name}님, 처음 로그인했어요. 앞으로 쓸 비밀번호를 정해 주세요.</div>
+      <Field id="npw" label="새 비밀번호 (6자 이상)" type="password" autoComplete="new-password" value={f.a} onChange={e => setF({ ...f, a: e.target.value })} required minLength={6} />
+      <Field id="npw2" label="새 비밀번호 확인" type="password" autoComplete="new-password" value={f.b} onChange={e => setF({ ...f, b: e.target.value })} required />
       <div style={errS} role="alert">{err}</div>
-      <button style={primary} disabled={busy}>{busy ? '가입 중…' : '가입하기'}</button>
-      <button type="button" style={link} onClick={() => go('#/login')}>이미 계정이 있어요 · 로그인</button>
+      <button style={primary} disabled={busy}>{busy ? '저장 중…' : '저장하고 시작하기'}</button>
+      <button type="button" style={link} onClick={() => api.signOut()}>로그아웃</button>
     </form>
   );
 }
@@ -131,7 +121,8 @@ export default function App() {
   let body;
   const parts = hash.replace(/^#\/?/, '').split('/');
   if (me === undefined) body = <div style={centerMsg}>불러오는 중…</div>;
-  else if (!me) body = <div style={page}>{parts[0] === 'signup' ? <Signup /> : <Login />}</div>;
+  else if (!me) body = <div style={page}><Login /></div>;
+  else if (me.must_change_pw) body = <div style={page}><ChangePw me={me} reload={reload} /></div>;
   else if (me.role === 'admin' && !((parts[0] === 'planner' || parts[0] === 'report') && parts[1])) {
     if (parts[0] !== 'admin') setTimeout(() => go('#/admin'));
     body = <Admin me={me} />;

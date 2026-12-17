@@ -29,10 +29,10 @@ const ROLE = { student: '회원', coach: '코치', admin: '관리자' };
 
 export default function Admin({ me }) {
   const [tab, setTab] = useState('dash');
-  const [accs, setAccs] = useState(null); const [act, setAct] = useState([]); const [codes, setCodes] = useState([]);
+  const [accs, setAccs] = useState(null); const [act, setAct] = useState([]);
   const [err, setErr] = useState('');
   const load = async () => {
-    try { const [a, b, c] = await Promise.all([api.adminAccounts(), api.adminActivity(30), api.adminCodes()]); setAccs(a); setAct(b); setCodes(c); setErr(''); }
+    try { const [a, b] = await Promise.all([api.adminAccounts(), api.adminActivity(30)]); setAccs(a); setAct(b); setErr(''); }
     catch (e) { setErr(e.message); setAccs(a => a || []); }
   };
   useEffect(() => { load(); const iv = setInterval(load, 60000); return () => clearInterval(iv); }, []);
@@ -47,7 +47,7 @@ export default function Admin({ me }) {
           <button style={tabBtn('dash')} onClick={() => setTab('dash')} aria-selected={tab === 'dash'}>사용현황</button>
           <button style={tabBtn('stu')} onClick={() => setTab('stu')} aria-selected={tab === 'stu'}>회원</button>
           <button style={tabBtn('coach')} onClick={() => setTab('coach')} aria-selected={tab === 'coach'}>코치</button>
-          <button style={tabBtn('code')} onClick={() => setTab('code')} aria-selected={tab === 'code'}>코치ID</button>
+          <button style={tabBtn('roster')} onClick={() => setTab('roster')} aria-selected={tab === 'roster'}>명단 올리기</button>
         </div>
         <div style={css(`flex: 1`)} />
         <button style={css(btnText)} onClick={() => api.signOut()}>로그아웃</button>
@@ -57,7 +57,7 @@ export default function Admin({ me }) {
         : tab === 'dash' ? <Dashboard accs={accs} act={act} />
         : tab === 'stu' ? <Accounts key="stu" role="student" me={me} accs={accs} reload={load} />
         : tab === 'coach' ? <Accounts key="coach" role="coach" me={me} accs={accs} reload={load} />
-        : <Codes codes={codes} reload={load} />}
+        : <Roster accs={accs} reload={load} />}
     </div></div>
   );
 }
@@ -65,7 +65,7 @@ export default function Admin({ me }) {
 /* ---------------------------------------------------------------- 사용현황 */
 function Dashboard({ accs, act }) {
   const T = today();
-  const students = accs.filter(a => a.role === 'student'); const coaches = accs.filter(a => a.role === 'coach');
+  const students = accs.filter(a => a.role === 'student' && !a.terminated); const coaches = accs.filter(a => a.role === 'coach');
   const visitDays = {}; const photoDays = {};
   act.forEach(r => { const m = r.kind === 'visit' ? visitDays : photoDays; (m[r.day] = m[r.day] || new Set()).add(r.user_id); if (r.kind === 'photo') photoDays[r.day + '#n'] = (photoDays[r.day + '#n'] || 0) + r.n; });
   const inRange = (from) => { const s = new Set(); Object.entries(visitDays).forEach(([d, set]) => { if (d >= from) set.forEach(u => s.add(u)); }); return s; };
@@ -83,7 +83,7 @@ function Dashboard({ accs, act }) {
   const series = days.map(k => ({ k, v: (visitDays[k] || new Set()).size, rec: students.filter(s => active(s.data, k) || tasksOn(s.data, k).length).length }));
   const max = Math.max(1, ...series.map(x => Math.max(x.v, x.rec)));
 
-  const idle = students.map(s => ({ s, idle: Math.min(daysSinceActive(s.data), s.created_at ? Math.floor((Date.now() - new Date(s.created_at)) / 86400000) : 99) }))
+  const idle = students.filter(s => !s.must_change_pw).map(s => ({ s, idle: Math.min(daysSinceActive(s.data), s.created_at ? Math.floor((Date.now() - new Date(s.created_at)) / 86400000) : 99) }))
     .filter(x => x.idle >= 3).sort((a, b) => b.idle - a.idle);
   const coachName = id => (accs.find(a => a.id === id) || {}).name || '미연결';
 
@@ -174,7 +174,7 @@ function Accounts({ me, accs, reload, role }) {
           <thead><tr>{heads.map(h => <th key={h} style={css(th)}>{h}</th>)}</tr></thead>
           <tbody>{list.map(a => (
             <tr key={a.id} onClick={() => setSelId(a.id)} style={css(`cursor: pointer; background: ${a.id === selId ? '#F4F5F7' : '#fff'}`)}>
-              <td style={css(`${td}; font-weight: 800`)}>{a.name || '(이름 없음)'}</td>
+              <td style={css(`${td}; font-weight: 800`)}>{a.name || '(이름 없음)'}{a.terminated && <span style={css(`margin-left: 6px; font-size: 11px; font-weight: 900; color: ${C.red}`)}>해지</span>}{a.must_change_pw && <span style={css(`margin-left: 6px; font-size: 11px; font-weight: 800; color: ${C.mute}`)}>첫 로그인 전</span>}</td>
               {isCoach ? <>
                 <td style={css(`${td}; font-weight: 900; letter-spacing: 1px`)}>{a.invite_code || a.login_id}</td>
                 <td style={css(td)}>{accs.filter(s => s.role === 'student' && s.coach_id === a.id).length}명</td>
@@ -216,7 +216,8 @@ function Editor({ a, me, coaches, reload, close }) {
         {a.role === 'student' && <a href={'#/planner/' + a.id} style={css(`${btn}; text-decoration: none; color: ${C.ink}`)}>플래너 보기</a>}
       </div>
 
-      <div style={css(`border-top: 1px solid ${C.line}; margin-top: 12px; padding-top: 4px`)}>
+      <div style={css(`border-top: 1px solid ${C.line}; margin-top: 12px; padding-top: 10px`)}>
+        <button style={css(btn)} disabled={busy} onClick={() => run(() => api.adminResetPw(a.id), '비밀번호를 아이디(' + a.login_id + ')로 되돌렸어요. 다음 로그인 때 새로 정해요')}>비밀번호를 아이디로 초기화</button>
         <label style={lab} htmlFor="ae-pw">새 비밀번호로 바꾸기 (6자 이상)</label>
         <div style={css(`display: flex; gap: 8px; align-items: flex-end`)}>
           <input id="ae-pw" type="text" autoComplete="off" style={css(`${input}; flex: 1`)} value={f.pw} onChange={e => setF({ ...f, pw: e.target.value })} />
@@ -240,39 +241,61 @@ function Editor({ a, me, coaches, reload, close }) {
   );
 }
 
-/* ---------------------------------------------------------------- 코치ID */
-function Codes({ codes, reload }) {
-  const [f, setF] = useState({ code: '', note: '' }); const [err, setErr] = useState(''); const [msg, setMsg] = useState('');
-  const add = async e => { e.preventDefault(); setErr(''); setMsg('');
-    if (!/^\d{7}$/.test(f.code.trim())) { setErr('코치ID는 숫자 7자리로 해 주세요'); return; }
-    try { await api.adminAddCode(f.code, f.note, false); setMsg(f.code.trim() + ' 등록했어요'); setF({ code: '', note: '' }); reload(); } catch (x) { setErr(x.message); } };
-  const del = async c => { setErr(''); setMsg(''); try { await api.adminDeleteCode(c); setMsg(c + ' 지웠어요'); reload(); } catch (x) { setErr(x.message); } };
-  const unused = codes.filter(c => !c.used_by).length;
+/* ---------------------------------------------------------------- 명단 올리기 */
+function Roster({ accs, reload }) {
+  const [res, setRes] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const [prog, setProg] = useState(''); const [done, setDone] = useState(null); const [file, setFile] = useState('');
+  const pick = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    setErr(''); setDone(null); setRes(null); setFile(f.name); setBusy(true); setProg('엑셀 읽는 중…');
+    try {
+      const [XLSX, { parseRoster }] = await Promise.all([import('@e965/xlsx'), import('../roster.js')]);
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      const r = parseRoster(wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: '', raw: false })));
+      if (!r.members.length) throw new Error('공부9도 상품 줄을 찾지 못했어요. 상세실적 엑셀(사번·회원아이디·상품 칸)이 맞는지 확인해 주세요');
+      const have = new Set(accs.map(a => a.login_id));
+      setRes({ ...r, newCoaches: r.coaches.filter(c => !have.has(c.id)).length, newMembers: r.members.filter(m => !have.has(m.id)).length });
+    } catch (x) { setErr(x.message); }
+    setBusy(false); setProg('');
+  };
+  const run = async () => {
+    setErr(''); setBusy(true);
+    const all = [...res.coaches.map(c => ({ id: c.id, name: c.name, role: 'coach' })),
+      ...res.members.map(m => ({ id: m.id, name: m.name, role: 'student', coach: m.coach, terminated: m.terminated }))];
+    const sum = { new: 0, updated: 0, skipped: 0 }; const N = 150;
+    try {
+      for (let i = 0; i < all.length; i += N) {
+        setProg(`계정 만드는 중… ${Math.min(i + N, all.length)} / ${all.length}`);
+        const d = await api.adminImport(all.slice(i, i + N));
+        sum.new += d.new; sum.updated += d.updated; sum.skipped += d.skipped;
+      }
+      setDone(sum); setRes(null); await reload();
+    } catch (x) { setErr(x.message + ' (다시 올리면 이어서 처리돼요)'); }
+    setBusy(false); setProg('');
+  };
+  const term = res ? res.members.filter(m => m.terminated).length : 0;
   return (
     <div style={css(card)}>
-      <div style={css(h2)}><span>코치ID 등록</span><span style={css(small)}>코치ID는 숫자 7자리 · 코치는 이 번호로 가입하고 로그인해요 · 학생 가입 때 담당 코치 코드로도 써요</span></div>
-      <form onSubmit={add} style={css(`display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; padding: 14px 0 6px`)}>
-        <div style={css(`flex: 1 1 160px; display: flex; flex-direction: column`)}><label htmlFor="cc-code" style={css(`font-size: 11px; font-weight: 900; color: ${C.sub}`)}>코치ID (숫자 7자리)</label>
-          <input id="cc-code" inputMode="numeric" maxLength={7} style={css(`${input}; letter-spacing: 1px`)} value={f.code} onChange={e => setF({ ...f, code: e.target.value.replace(/\D/g, '') })} required /></div>
-        <div style={css(`flex: 2 1 200px; display: flex; flex-direction: column`)}><label htmlFor="cc-note" style={css(`font-size: 11px; font-weight: 900; color: ${C.sub}`)}>메모 (코치 이름 등)</label>
-          <input id="cc-note" style={css(input)} value={f.note} onChange={e => setF({ ...f, note: e.target.value })} /></div>
-        <button style={css(btnDark)}>등록</button>
-      </form>
-      <div style={css(`font-size: 13px; font-weight: 800; color: ${C.red}; min-height: 18px`)} role="alert">{err}</div>
-      <div style={css(`font-size: 13px; font-weight: 800; color: #1F5FBF; min-height: 18px`)}>{msg}</div>
-      <div style={css(`${small}; margin: 8px 0 4px`)}>전체 {codes.length}개 · 아직 가입 안 함 {unused}개</div>
-      <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: 560px`)}>
-        <thead><tr><th style={css(th)}>코치ID</th><th style={css(th)}>메모</th><th style={css(th)}>상태</th><th style={css(th)}>등록일</th><th style={css(th)}></th></tr></thead>
-        <tbody>{codes.map(c => (
-          <tr key={c.code}>
-            <td style={css(`${td}; font-weight: 900; letter-spacing: 1px`)}>{c.code}</td>
-            <td style={css(td)}>{c.note || '—'}</td>
-            <td style={css(td)}>{c.used_by ? <span>가입함 · <b>{c.used_name}</b> ({c.used_login})</span> : <span style={css(`color: ${C.sub}`)}>가입 전</span>}</td>
-            <td style={css(td)}>{fmtWhen(c.created_at)}</td>
-            <td style={css(`${td}; text-align: right`)}>{!c.used_by && <button style={css(`${btnText}; color: ${C.red}`)} onClick={() => del(c.code)}>지우기</button>}</td>
-          </tr>))}
-          {!codes.length && <tr><td colSpan={5} style={css(`${td}; text-align: center; color: ${C.sub}`)}>등록된 코치ID가 없어요</td></tr>}
-        </tbody></table></div>
+      <div style={css(h2)}><span>명단 올리기</span><span style={css(small)}>상세실적 엑셀에서 '공부9도' 상품 회원과 담당 코치만 골라 계정을 만들어요</span></div>
+      <div style={css(`font-size: 13px; font-weight: 600; color: ${C.sub}; line-height: 1.8; padding: 14px 0 6px`)}>
+        · 코치 아이디는 사번(7자리), 회원 아이디는 회원아이디예요. 처음 비밀번호는 아이디와 같고, 첫 로그인 때 새로 정해요.<br />
+        · 명단에 있는 사람만 로그인할 수 있어요. 이미 있는 계정은 이름·담당 코치·해지 여부만 바뀌고 비밀번호는 그대로예요.<br />
+        · 공부9도 상품이 모두 휴회로 끝난 회원은 '해지'로 표시돼요. 계정과 기록은 남고, 코치 화면에서 목록에서 뺄 수 있어요.<br />
+        · 매달 새 엑셀을 올리면 새 회원은 추가되고, 다시 입회한 회원은 해지 표시가 풀려요.
+      </div>
+      <label style={css(`${btnDark}; display: inline-flex; align-items: center; margin-top: 8px; opacity: ${busy ? 0.5 : 1}`)}>
+        엑셀 파일 고르기<input type="file" accept=".xlsx,.xls" onChange={pick} disabled={busy} style={css(`position: absolute; left: -9999px`)} />
+      </label>
+      {file && <span style={css(`${small}; margin-left: 10px`)}>{file}</span>}
+      {prog && <div style={css(`font-size: 14px; font-weight: 800; margin-top: 14px`)}>{prog}</div>}
+      {res && <div style={css(`margin-top: 16px; border-top: 1.5px solid ${C.ink}`)}>
+        <Row k="코치" v={`${res.coaches.length}명 (새 계정 ${res.newCoaches}명)`} />
+        <Row k="회원" v={`${res.members.length}명 (새 계정 ${res.newMembers}명)`} />
+        <Row k="그중 해지" v={<span style={css(`color: ${C.red}`)}>{term}명</span>} />
+        <button style={css(`${btnDark}; margin-top: 14px; background: ${C.red}; border-color: ${C.red}`)} disabled={busy} onClick={run}>이대로 계정 만들기 · 갱신</button>
+      </div>}
+      {done && <div style={css(`font-size: 14px; font-weight: 800; color: #1F5FBF; margin-top: 14px`)}>끝났어요 · 새 계정 {done.new}개, 갱신 {done.updated}개{done.skipped ? `, 건너뜀 ${done.skipped}개` : ''}</div>}
+      <div style={css(`font-size: 13px; font-weight: 800; color: ${C.red}; min-height: 18px; margin-top: 8px`)} role="alert">{err}</div>
     </div>
   );
 }

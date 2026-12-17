@@ -14,6 +14,7 @@ const KO_ERR = msg => {
   if (/Invalid login credentials/i.test(m)) return '아이디 또는 비밀번호가 맞지 않아요';
   if (/already registered|already exists/i.test(m)) return '이미 쓰고 있는 아이디예요';
   if (/Password should be at least/i.test(m)) return '비밀번호는 6자 이상으로 해 주세요';
+  if (/should be different from the old/i.test(m)) return '지금 비밀번호와 다른 비밀번호로 해 주세요';
   if (/Email not confirmed/i.test(m)) return '이메일 인증이 꺼져 있지 않아요 (Supabase 설정에서 Confirm email 끄기)';
   if (/confirmation email/i.test(m)) return 'Supabase 설정에서 Confirm email 을 꺼 주세요';
   if (/Database error saving new user/i.test(m)) return '코치ID를 다시 확인해 주세요';
@@ -22,7 +23,14 @@ const KO_ERR = msg => {
 
 /* ------------------------------------------------------------------ Supabase */
 function supabaseBackend() {
-  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true } });
+  // 자동 로그인: 켜면 localStorage(창을 닫아도 유지), 끄면 sessionStorage(창을 닫으면 로그아웃)
+  const REM = 'g9.remember';
+  const store = {
+    getItem: k => { try { return localStorage.getItem(k) ?? sessionStorage.getItem(k); } catch (_) { return null; } },
+    setItem: (k, v) => { try { const keep = localStorage.getItem(REM) === '1'; (keep ? localStorage : sessionStorage).setItem(k, v); (keep ? sessionStorage : localStorage).removeItem(k); } catch (_) {} },
+    removeItem: k => { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (_) {} }
+  };
+  const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, storage: store } });
   const fail = e => { throw new Error(KO_ERR(e.message)); };
   return {
     async session() { const { data } = await sb.auth.getSession(); return data.session ? data.session.user.id : null; },
@@ -42,10 +50,23 @@ function supabaseBackend() {
       if (error) fail(error);
       if (data !== 'ok') throw new Error(data);
     },
-    async signIn(loginId, password) {
-      const { error } = await sb.auth.signInWithPassword({ email: toEmail(loginId), password });
+    async signIn(loginId, password, name, remember) {
+      try { if (remember) localStorage.setItem(REM, '1'); else localStorage.removeItem(REM); } catch (_) {}
+      const { data, error } = await sb.auth.signInWithPassword({ email: toEmail(loginId), password });
       if (error) fail(error);
+      const { data: p } = await sb.from('profiles').select('name, role').eq('id', data.user.id).maybeSingle();
+      const norm = x => String(x || '').replace(/\s/g, '');
+      if (!p || (p.role !== 'admin' && norm(p.name) !== norm(name))) {
+        await sb.auth.signOut();
+        throw new Error(!p ? '등록된 명단에 없는 계정이에요' : '아이디와 이름이 맞지 않아요');
+      }
     },
+    async changePassword(pw) {
+      const { error } = await sb.auth.updateUser({ password: pw }); if (error) fail(error);
+      const r = await sb.rpc('finish_pw_change'); if (r.error) fail(r.error);
+    },
+    async adminImport(rows) { const { data, error } = await sb.rpc('admin_import', { rows }); if (error) fail(error); return data; },
+    async adminResetPw(uid) { const { error } = await sb.rpc('admin_reset_pw', { uid }); if (error) fail(error); },
     async signOut() { await sb.auth.signOut(); },
     async me() {
       const { data: u } = await sb.auth.getUser(); if (!u.user) return null;
@@ -142,6 +163,9 @@ function demoBackend() {
       if (!u || u.password !== password) err('아이디 또는 비밀번호가 맞지 않아요');
       setSession(u.id);
     },
+    async changePassword(pw) { const all = users(); Object.assign(all[uid()], { password: pw, must_change_pw: false }); write('g9.users', all); },
+    async adminImport() { err('체험 모드에서는 명단을 올릴 수 없어요'); },
+    async adminResetPw() { err('체험 모드에서는 쓸 수 없어요'); },
     async signOut() { setSession(null); },
     async me() { const u = users()[uid()]; if (!u) return null; const c = u.coach_id && users()[u.coach_id]; return { ...pub(u), coach_name: c ? c.name : '' }; },
     async updateMe(patch) { const all = users(); Object.assign(all[uid()], { name: patch.name ?? all[uid()].name, school: patch.school ?? all[uid()].school }); write('g9.users', all); },

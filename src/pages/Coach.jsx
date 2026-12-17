@@ -19,11 +19,12 @@ export default class Coach extends DCLogic {
   }
   renderVals() {
     const T = today(); const me = this.props.me;
-    const ms = this.state.members;
+    const ms = [...this.state.members].sort((a, b) => (a.terminated ? 1 : 0) - (b.terminated ? 1 : 0));
+    const live = ms.filter(m => !m.terminated);
     const info = ms.map(m => {
       const d = m.data || {};
       const r7 = rate(d, shift(T, -7), shift(T, -1)); const joined = m.created_at ? Math.floor((Date.now() - new Date(m.created_at)) / 86400000) : 99; const idle = Math.min(daysSinceActive(d), joined);
-      const status = idle >= 60 ? '오래 미기록' : idle >= 3 ? idle + '일 미기록' : r7 == null ? '기록 쌓는 중' : r7 >= 70 ? '순항' : r7 >= 50 ? '보통' : '달성률 하락';
+      const status = m.terminated ? '해지' : idle >= 60 ? '오래 미기록' : idle >= 3 ? idle + '일 미기록' : r7 == null ? '기록 쌓는 중' : r7 >= 70 ? '순항' : r7 >= 50 ? '보통' : '달성률 하락';
       return { m, d, r7, status, todayMin: studyMin(d, T), wrote: tasksOn(d, T).length > 0, classToday: isClassDay(d, T) };
     });
     const tag = s => s === '순항' ? ['#EEF0F2', '#1F2328'] : s === '보통' || s === '기록 쌓는 중' ? ['#F1F2F4', '#1F2328'] : ['#FBE9EA', '#B42335'];
@@ -32,8 +33,9 @@ export default class Coach extends DCLogic {
       today: x.todayMin ? hmKo(x.todayMin) : (x.wrote ? '0분' : '미작성'), rate: x.r7 == null ? 0 : x.r7, status: x.status,
       bg: sel === i ? '#F4F5F7' : '#fff', barColor: (x.r7 || 0) >= 70 ? '#59616B' : '#D6304A',
       tagBg: tag(x.status)[0], tagFg: tag(x.status)[1], pick: () => this.setState({ sel: i }) }));
-    const rates = info.map(x => x.r7).filter(r => r != null);
-    const watch = info.filter(x => tag(x.status)[1] === '#B42335').length;
+    const rates = info.filter(x => !x.m.terminated).map(x => x.r7).filter(r => r != null);
+    const watch = info.filter(x => !x.m.terminated && tag(x.status)[1] === '#B42335').length;
+    const liveInfo = info.filter(x => !x.m.terminated);
 
     let cur = { name: '', school: '', next: '', time: '', bars: [], checks: [] }; let dayChips = [];
     const cm = info[sel];
@@ -55,7 +57,8 @@ export default class Coach extends DCLogic {
       cur = { name: cm.m.name, school: cm.m.school || '학교 미입력', next, time,
         bars: mins.map((v, i) => ({ px: Math.max(3, Math.round(v / mx * 70)), bg: i === 13 ? '#D6304A' : '#D5D8DD' })), checks,
         plannerHref: '#/planner/' + cm.m.id, reportHref: '#/report/' + cm.m.id,
-        removeLabel: this.state.confirmRemove === cm.m.id ? '정말 뺄까요? 한 번 더 누르면 빠져요' : '담당 회원에서 빼기',
+        removeLabel: this.state.confirmRemove === cm.m.id ? '정말 뺄까요? 한 번 더 누르면 빠져요' : (cm.m.terminated ? '해지 회원 · 목록에서 삭제' : '담당 회원에서 빼기'),
+        terminated: !!cm.m.terminated,
         remove: async () => {
           if (this.state.confirmRemove !== cm.m.id) { this.setState({ confirmRemove: cm.m.id }); return; }
           await api.removeMember(cm.m.id); this.setState({ confirmRemove: null, sel: 0 }); this.load();
@@ -65,10 +68,10 @@ export default class Coach extends DCLogic {
     const dd = parse(T);
     return { members, cur, dayChips, timeOpts, empty: this.state.loaded && !ms.length, hasMembers: ms.length > 0,
       onTime: e => cm && this.setPlan(cm.m, { classTime: e.target.value }),
-      subtitle: '담당 회원 ' + ms.length + '명 · 오늘 ' + (dd.getMonth() + 1) + '.' + dd.getDate(),
-      kWritten: info.filter(x => x.wrote).length + ' / ' + ms.length + '명',
+      subtitle: '담당 회원 ' + live.length + '명' + (ms.length > live.length ? ' (해지 ' + (ms.length - live.length) + '명)' : '') + ' · 오늘 ' + (dd.getMonth() + 1) + '.' + dd.getDate(),
+      kWritten: liveInfo.filter(x => x.wrote).length + ' / ' + live.length + '명',
       kRate: rates.length ? Math.round(rates.reduce((a, b) => a + b, 0) / rates.length) + '%' : '-',
-      kWatch: watch + '명', kClass: info.filter(x => x.classToday).length + '건',
+      kWatch: watch + '명', kClass: liveInfo.filter(x => x.classToday).length + '건',
       inviteCode: me.invite_code || '-', myName: me.name,
       copyInviteLabel: this.state.copied ? '복사됨' : '코치ID 복사',
       copyInvite: () => { navigator.clipboard && navigator.clipboard.writeText(me.invite_code || ''); this.setState({ copied: true }); },
