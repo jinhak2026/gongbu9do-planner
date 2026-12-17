@@ -25,7 +25,7 @@ const fmtWhen = iso => {
   if (days < 1 && d.getDate() === new Date().getDate()) return '오늘 ' + hm;
   return (d.getMonth() + 1) + '.' + d.getDate() + (days < 7 ? ' ' + hm : '');
 };
-const ROLE = { student: '학생', coach: '코치', admin: '관리자' };
+const ROLE = { student: '회원', coach: '코치', admin: '관리자' };
 
 export default function Admin({ me }) {
   const [tab, setTab] = useState('dash');
@@ -45,7 +45,8 @@ export default function Admin({ me }) {
         <div style={css(`font-size: 20px; font-weight: 900`)}>관리자</div>
         <div style={css(`display: flex; gap: 4px; background: #fff; border-radius: 999px; padding: 4px`)} role="tablist">
           <button style={tabBtn('dash')} onClick={() => setTab('dash')} aria-selected={tab === 'dash'}>사용현황</button>
-          <button style={tabBtn('acc')} onClick={() => setTab('acc')} aria-selected={tab === 'acc'}>계정 관리</button>
+          <button style={tabBtn('stu')} onClick={() => setTab('stu')} aria-selected={tab === 'stu'}>회원</button>
+          <button style={tabBtn('coach')} onClick={() => setTab('coach')} aria-selected={tab === 'coach'}>코치</button>
           <button style={tabBtn('code')} onClick={() => setTab('code')} aria-selected={tab === 'code'}>코치ID</button>
         </div>
         <div style={css(`flex: 1`)} />
@@ -54,7 +55,8 @@ export default function Admin({ me }) {
       {err && <div style={css(`color: ${C.red}; font-weight: 800; font-size: 14px`)} role="alert">{err}</div>}
       {!accs ? <div style={css(`padding: 60px; text-align: center; color: ${C.sub}; font-weight: 700`)}>불러오는 중…</div>
         : tab === 'dash' ? <Dashboard accs={accs} act={act} />
-        : tab === 'acc' ? <Accounts me={me} accs={accs} reload={load} />
+        : tab === 'stu' ? <Accounts key="stu" role="student" me={me} accs={accs} reload={load} />
+        : tab === 'coach' ? <Accounts key="coach" role="coach" me={me} accs={accs} reload={load} />
         : <Codes codes={codes} reload={load} />}
     </div></div>
   );
@@ -151,33 +153,40 @@ const Bar = ({ h, c, n }) => (
 const Row = ({ k, v }) => (
   <div style={css(`display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid ${C.line}; font-size: 14px; font-weight: 700`)}><span>{k}</span><span style={css(`font-weight: 900`)}>{v}</span></div>);
 
-/* ---------------------------------------------------------------- 계정 관리 */
-function Accounts({ me, accs, reload }) {
-  const [q, setQ] = useState(''); const [f, setF] = useState('all'); const [selId, setSelId] = useState(null);
+/* ---------------------------------------------------------------- 회원 · 코치 관리 */
+function Accounts({ me, accs, reload, role }) {
+  const [q, setQ] = useState(''); const [selId, setSelId] = useState(null);
   const coaches = accs.filter(a => a.role === 'coach');
   const name = id => (accs.find(a => a.id === id) || {}).name || '';
-  const list = useMemo(() => accs.filter(a => (f === 'all' || a.role === f) &&
+  const isCoach = role === 'coach';
+  const list = useMemo(() => accs.filter(a => a.role === role &&
     (!q.trim() || [a.name, a.login_id, a.school, a.invite_code].join(' ').toLowerCase().includes(q.trim().toLowerCase())))
-    .sort((a, b) => (a.role === b.role ? 0 : a.role === 'coach' ? -1 : 1) || (a.name || '').localeCompare(b.name || '', 'ko')), [accs, q, f]);
-  const sel = accs.find(a => a.id === selId);
-  const fBtn = k => css(`border: 1px solid ${f === k ? C.ink : C.line}; background: ${f === k ? C.ink : '#fff'}; color: ${f === k ? '#fff' : C.ink}; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 800; min-height: 32px; font-family: inherit; cursor: pointer`);
+    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko')), [accs, q, role]);
+  const total = accs.filter(a => a.role === role).length;
+  const sel = accs.find(a => a.id === selId && a.role === role);
+  const heads = isCoach ? ['이름', '코치ID (아이디)', '담당 학생', '가입', '최근 접속'] : ['이름', '아이디', '학교 · 학년', '담당 코치', '가입', '최근 접속'];
   return (
     <div style={css(`display: grid; grid-template-columns: minmax(0, 1fr) ${sel ? '340px' : '0px'}; gap: 18px; align-items: start`)}>
       <div style={css(card)}>
-        <div style={css(`display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px`)}>
-          <input aria-label="이름·아이디 검색" placeholder="이름·아이디·학교 검색" value={q} onChange={e => setQ(e.target.value)} style={css(`${input}; flex: 1 1 200px`)} />
-          {[['all', '전체 ' + accs.length], ['student', '학생'], ['coach', '코치']].map(([k, l]) => <button key={k} style={fBtn(k)} onClick={() => setF(k)}>{l}</button>)}
+        <div style={css(`display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px`)}>
+          <input aria-label="검색" placeholder={isCoach ? '이름·코치ID 검색' : '이름·아이디·학교 검색'} value={q} onChange={e => setQ(e.target.value)} style={css(`${input}; flex: 1 1 200px`)} />
+          <span style={css(small)}>{isCoach ? '코치' : '회원'} {total}명</span>
         </div>
-        <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: 720px`)}>
-          <thead><tr><th style={css(th)}>이름</th><th style={css(th)}>아이디</th><th style={css(th)}>구분</th><th style={css(th)}>학교 · 학년</th><th style={css(th)}>담당 코치 / 코치ID</th><th style={css(th)}>가입</th><th style={css(th)}>최근 접속</th></tr></thead>
+        <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: ${isCoach ? 560 : 680}px`)}>
+          <thead><tr>{heads.map(h => <th key={h} style={css(th)}>{h}</th>)}</tr></thead>
           <tbody>{list.map(a => (
             <tr key={a.id} onClick={() => setSelId(a.id)} style={css(`cursor: pointer; background: ${a.id === selId ? '#F4F5F7' : '#fff'}`)}>
-              <td style={css(`${td}; font-weight: 800`)}>{a.name || '(이름 없음)'}{a.role === 'admin' && <span style={css(`margin-left: 6px; font-size: 10px; font-weight: 900; color: ${C.red}`)}>관리자</span>}</td>
-              <td style={css(td)}>{a.login_id}</td><td style={css(td)}>{ROLE[a.role]}</td><td style={css(td)}>{a.school || '—'}</td>
-              <td style={css(td)}>{a.role === 'coach' ? <b>{a.invite_code}</b> : (name(a.coach_id) || <span style={css(`color: ${C.red}`)}>미연결</span>)}</td>
+              <td style={css(`${td}; font-weight: 800`)}>{a.name || '(이름 없음)'}</td>
+              {isCoach ? <>
+                <td style={css(`${td}; font-weight: 900; letter-spacing: 1px`)}>{a.invite_code || a.login_id}</td>
+                <td style={css(td)}>{accs.filter(s => s.role === 'student' && s.coach_id === a.id).length}명</td>
+              </> : <>
+                <td style={css(td)}>{a.login_id}</td><td style={css(td)}>{a.school || '—'}</td>
+                <td style={css(td)}>{name(a.coach_id) || <span style={css(`color: ${C.red}`)}>미연결</span>}</td>
+              </>}
               <td style={css(td)}>{a.created_at ? fmtWhen(a.created_at) : '—'}</td><td style={css(td)}>{fmtWhen(a.last_seen)}</td>
             </tr>))}
-            {!list.length && <tr><td colSpan={7} style={css(`${td}; text-align: center; color: ${C.sub}`)}>맞는 계정이 없어요</td></tr>}
+            {!list.length && <tr><td colSpan={heads.length} style={css(`${td}; text-align: center; color: ${C.sub}`)}>{q.trim() ? '맞는 계정이 없어요' : (isCoach ? '가입한 코치가 없어요' : '가입한 회원이 없어요')}</td></tr>}
           </tbody></table></div>
       </div>
       {sel && <Editor key={sel.id} a={sel} me={me} coaches={coaches} reload={reload} close={() => setSelId(null)} />}
