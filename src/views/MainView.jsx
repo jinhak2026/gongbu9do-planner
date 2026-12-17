@@ -315,7 +315,33 @@ export default function MainView(v) {
 </div>
 
 <div>
-<div style={css(`font-size: 13px; font-weight: 900; border-bottom: 1.5px solid #1F2328; padding-bottom: 8px`)}>기록장</div>
+<div style={css(`font-size: 13px; font-weight: 900; border-bottom: 1.5px solid #1F2328; padding-bottom: 8px`)}>기록장 <span style={css(`font-size: 12px; font-weight: 700; color: #59616B`)}>· 최근에 본 시험을 적고 + 를 눌러요</span></div>
+<div style={css(`overflow-x: auto`)}>
+<div style={css(`min-width: 760px`)}>
+<div style={css(`display: grid; grid-template-columns: 64px 70px 1.6fr 1fr 110px 60px 36px; gap: 8px; padding: 8px 0; font-size: 12px; font-weight: 900; color: #59616B; border-bottom: 1px solid #E3E6EA`)}>
+<div>날짜</div><div>과목</div><div>시험 이름</div><div>종류</div><div>점수</div><div>등급</div><div></div>
+</div>
+<div style={css(`display: grid; grid-template-columns: 64px 70px 1.6fr 1fr 110px 60px 36px; gap: 8px; align-items: center; padding: 10px 0`)}>
+<input aria-label="날짜" value={v.nt.date} onChange={v.nt.onDate} placeholder="12.15" style={css(`min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px 6px; font-size: 13px`)} />
+<select aria-label="과목" value={v.nt.subj} onChange={v.nt.onSubj} style={css(`font-family: inherit; min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px 4px; font-size: 13px; background: #fff`)}>{(v.subjOpts || []).map((o, _i0) => (<Fragment key={_i0}><option value={o.v}>{o.l}</option></Fragment>))}</select>
+<input aria-label="시험 이름" value={v.nt.name} onChange={v.nt.onName} placeholder="예: 학원 주간테스트 5회" style={css(`min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px; font-size: 13px`)} />
+<select aria-label="종류" value={v.nt.type} onChange={v.nt.onType} style={css(`font-family: inherit; min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px 4px; font-size: 13px; background: #fff`)}>{(v.typeOpts || []).map((o, _i0) => (<Fragment key={_i0}><option value={o}>{o}</option></Fragment>))}</select>
+<div style={css(`display: flex; align-items: center; gap: 4px; min-width: 0`)}>
+<input aria-label="점수" value={v.nt.score} onChange={v.nt.onScore} inputMode="decimal" placeholder="점수" style={css(`width: 100%; min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px 4px; font-size: 13px; text-align: center`)} />
+<span style={css(`font-size: 12px; color: #59616B`)}>/</span>
+<input aria-label="만점" value={v.nt.max} onChange={v.nt.onMax} inputMode="decimal" style={css(`width: 100%; min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px 4px; font-size: 13px; text-align: center`)} />
+</div>
+<input aria-label="등급 (선택)" value={v.nt.grade} onChange={v.nt.onGrade} placeholder="선택" style={css(`min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px 4px; font-size: 13px; text-align: center`)} />
+<button onClick={v.addTest} aria-label="기록 추가" style={css(`border: 0; background: #1F2328; color: #fff; border-radius: 8px; height: 38px; font-weight: 900`)}>+</button>
+</div>
+</div>
+</div>
+{(v.testAdded) && (<><div role="status" style={css(`font-size: 13px; font-weight: 800; color: #1F5FBF; padding: 2px 2px 0`)}>기록했어요 · 아래 '지금까지 기록한 시험'에서 볼 수 있어요</div></>)}
+{(v.testCount > 0) && (<>
+<button onClick={v.toggleHist} aria-expanded={v.histOpen} style={css(`display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 14px; border: 0; border-top: 1.5px solid #1F2328; border-bottom: 1px solid #E3E6EA; background: transparent; padding: 12px 2px; min-height: 48px; font-size: 13px; font-weight: 900; text-align: left`)}>
+<span>지금까지 기록한 시험 <span style={css(`color: #59616B; font-weight: 700`)}>{v.testCount}개</span></span><span style={css(`font-size: 12px; font-weight: 800; color: #59616B`)}>{v.histLabel}</span>
+</button>
+{(v.histOpen) && (<>
 <div style={css(`overflow-x: auto`)}>
 <div style={css(`min-width: 760px`)}>
 <div style={css(`display: grid; grid-template-columns: 64px 70px 1.6fr 1fr 110px 60px 36px; gap: 8px; padding: 8px 0; font-size: 12px; font-weight: 900; color: #59616B; border-bottom: 1px solid #E3E6EA`)}>
@@ -332,21 +358,10 @@ export default function MainView(v) {
 <button className="del" aria-label="기록 삭제" onClick={r.remove} style={css(`border: 0; background: transparent; color: #8A929C; font-size: 18px; font-weight: 700; height: 40px`)}>×</button>
 </div>
 </Fragment>))}
-<div style={css(`display: grid; grid-template-columns: 64px 70px 1.6fr 1fr 110px 60px 36px; gap: 8px; align-items: center; padding: 10px 0`)}>
-<input aria-label="날짜" value={v.nt.date} onChange={v.nt.onDate} placeholder="12.15" style={css(`min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px 6px; font-size: 13px`)} />
-<select aria-label="과목" value={v.nt.subj} onChange={v.nt.onSubj} style={css(`font-family: inherit; min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px 4px; font-size: 13px; background: #fff`)}>{(v.subjOpts || []).map((o, _i0) => (<Fragment key={_i0}><option value={o.v}>{o.l}</option></Fragment>))}</select>
-<input aria-label="시험 이름" value={v.nt.name} onChange={v.nt.onName} placeholder="예: 학원 주간테스트 5회" style={css(`min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px; font-size: 13px`)} />
-<select aria-label="종류" value={v.nt.type} onChange={v.nt.onType} style={css(`font-family: inherit; min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px 4px; font-size: 13px; background: #fff`)}>{(v.typeOpts || []).map((o, _i0) => (<Fragment key={_i0}><option value={o}>{o}</option></Fragment>))}</select>
-<div style={css(`display: flex; align-items: center; gap: 4px; min-width: 0`)}>
-<input aria-label="점수" value={v.nt.score} onChange={v.nt.onScore} inputMode="decimal" placeholder="점수" style={css(`width: 100%; min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px 4px; font-size: 13px; text-align: center`)} />
-<span style={css(`font-size: 12px; color: #59616B`)}>/</span>
-<input aria-label="만점" value={v.nt.max} onChange={v.nt.onMax} inputMode="decimal" style={css(`width: 100%; min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px 4px; font-size: 13px; text-align: center`)} />
-</div>
-<input aria-label="등급 (선택)" value={v.nt.grade} onChange={v.nt.onGrade} placeholder="선택" style={css(`min-width: 0; border: 1px solid #D5D8DD; border-radius: 8px; padding: 8px 4px; font-size: 13px; text-align: center`)} />
-<button onClick={v.addTest} aria-label="기록 추가" style={css(`border: 0; background: #1F2328; color: #fff; border-radius: 8px; height: 38px; font-weight: 900`)}>+</button>
 </div>
 </div>
-</div>
+</>)}
+</>)}
 </div>
 </div>
 </>)}

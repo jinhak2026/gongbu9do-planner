@@ -147,12 +147,15 @@ export default class Planner extends DCLogic {
       typeFilters: ['전체', ...TYPES].map(l => ({ l, bg: st.typeFilter === l ? '#1F2328' : 'transparent', fg: st.typeFilter === l ? '#fff' : '#1F2328', pick: () => this.setState({ typeFilter: l }) })),
       testRows: list.slice().reverse().map(t => ({ date: t.date, subj: SUBJ[t.s].name, color: SUBJ[t.s].color, name: t.name, type: t.type, score: t.score, max: t.max, grade: t.grade ? t.grade + '등급' : '',
         remove: () => this.setState({ tests: this.state.tests.filter(x => x.id !== t.id) }) })),
+      testAdded: !!st.testAdded, testCount: list.length, histOpen: !!st.histOpen, histLabel: st.histOpen ? '접기 ▴' : '펼치기 ▾',
+      toggleHist: () => super.setState({ histOpen: !this.state.histOpen }),
       subjOpts: Object.keys(SUBJ).map(k => ({ v: k, l: SUBJ[k].name })), typeOpts: TYPES,
       nt: { ...nt, onDate: e => setN('date', e.target.value), onSubj: e => setN('subj', e.target.value), onName: e => setN('name', e.target.value),
         onType: e => setN('type', e.target.value), onScore: e => setN('score', e.target.value), onMax: e => setN('max', e.target.value), onGrade: e => setN('grade', e.target.value) },
       addTest: () => { const sc = parseFloat(nt.score), mx = parseFloat(nt.max); if (!nt.name.trim() || isNaN(sc) || !(mx > 0)) return;
         this.setState({ tests: [...st.tests, { id: Date.now(), date: nt.date || ((NOW.getMonth() + 1) + '.' + NOW.getDate()), s: nt.subj, name: nt.name.trim(), type: nt.type, score: sc, max: mx, grade: nt.grade.trim() }],
-          nt: { ...nt, name: '', score: '', grade: '' } }); }
+          nt: { ...nt, name: '', score: '', grade: '' } });
+        clearTimeout(this.addedT); super.setState({ testAdded: true }); this.addedT = setTimeout(() => super.setState({ testAdded: false }), 2500); }
     };
   }
   removeTask(id) { this.setState({ tasks: this.state.tasks.filter(x => x.id !== id) }); }
