@@ -162,6 +162,14 @@ export default class Planner extends DCLogic {
         clearTimeout(this.addedT); super.setState({ testAdded: true }); this.addedT = setTimeout(() => super.setState({ testAdded: false }), 2500); }
     };
   }
+  editVals(t) {
+    const st = this.state; const editing = st.editId === t.id;
+    const commit = () => { const v = (this.state.editText || '').trim(); const id = this.state.editId; super.setState({ editId: null });
+      if (v && id != null) this.setState({ tasks: this.state.tasks.map(x => x.id === id ? { ...x, text: v } : x) }); };
+    return { editing, editText: editing ? st.editText : '', startEdit: () => super.setState({ editId: t.id, editText: t.text }),
+      onEdit: e => super.setState({ editText: e.target.value }), commitEdit: commit,
+      editKey: e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } else if (e.key === 'Escape') super.setState({ editId: null }); } };
+  }
   removeTask(id) { this.setState({ tasks: this.state.tasks.filter(x => x.id !== id) }); }
   isClassDay(k) {
     const st = this.state; const mv = st.classMoves;
@@ -211,7 +219,7 @@ export default class Planner extends DCLogic {
   }
   addTo(k) {
     const t = this.state.newText.trim(); if (!t) { this.nudgeInput(); return; }
-    this.setState({ newText: '', newMin: 0, tasks: [...this.state.tasks, { id: Date.now(), date: k, s: this.state.sel, text: t, min: this.state.newMin, done: false }] });
+    this.setState({ tasks: [...this.state.tasks, { id: Date.now(), date: k, s: this.state.sel, text: t, min: this.state.newMin, done: false }] });
   }
   toggleTimer() {
     if (this.state.running) {
@@ -234,8 +242,8 @@ export default class Planner extends DCLogic {
     const open = k => () => this.setState({ tab: 'day', date: k });
     const tabs = [['week', '주간'], ['day', '일간'], ['month', '월간'], ['stats', '누적']].map(([k, l]) => ({ label: l,
       bg: st.tab === k ? '#1F2328' : 'transparent', fg: st.tab === k ? '#fff' : '#1F2328', pick: () => this.setState({ tab: k }) }));
-    const palette = Object.keys(SUBJ).map(k => ({ name: SUBJ[k].name, color: SUBJ[k].color, ring: st.sel === k ? '#1F2328' : '#E3E6EA', pick: () => this.setState({ sel: k }) }));
-    const mini = t => ({ ...this.dragHandlers(t), subj: SUBJ[t.s].ab, color: SUBJ[t.s].color, text: t.text, box: t.done ? '#1F2328' : '#fff', mark: t.done ? '✓' : '', toggle: () => this.toggleTask(t.id) });
+    const palette = Object.keys(SUBJ).map(k => ({ name: SUBJ[k].name, color: SUBJ[k].color, ring: st.sel === k ? '#1F2328' : '#E3E6EA', pick: () => this.setState(k === this.state.sel ? { sel: k } : { sel: k, newText: '', newMin: 0 }) }));
+    const mini = t => ({ ...this.dragHandlers(t), ...this.editVals(t), subj: SUBJ[t.s].ab, color: SUBJ[t.s].color, text: t.text, box: t.done ? '#1F2328' : '#fff', mark: t.done ? '✓' : '', toggle: () => this.toggleTask(t.id) });
 
     const mon = monday(st.date);
     const wk = [0,1,2,3,4,5,6].map(i => shift(mon, i));
@@ -255,7 +263,7 @@ export default class Planner extends DCLogic {
     const weekNo = Math.ceil((parse(wk[3]).getDate() + ((new Date(parse(wk[3]).getFullYear(), parse(wk[3]).getMonth(), 1).getDay() + 6) % 7)) / 7);
 
     const dTasks = of(st.date); const dDone = dTasks.filter(t => t.done).length;
-    const dayTasks = dTasks.map((t, i) => ({ ...this.dragHandlers(t), real: true, drag: 'true', cursor: 'grab', subjCol: i > 0 && dTasks[i - 1].s === t.s ? '' : SUBJ[t.s].ab, text: t.text, min: t.min ? t.min + '분' : '',
+    const dayTasks = dTasks.map((t, i) => ({ ...this.dragHandlers(t), ...this.editVals(t), real: true, drag: 'true', cursor: 'grab', subjCol: i > 0 && dTasks[i - 1].s === t.s ? '' : SUBJ[t.s].ab, text: t.text, min: t.min ? t.min + '분' : '',
       hl: t.done ? SUBJ[t.s].color : 'transparent', box: t.done ? '#1F2328' : '#fff', mark: t.done ? '✓' : '', toggle: () => this.toggleTask(t.id) }));
     const dayBlanks = []; while (dayTasks.length + dayBlanks.length < 9) dayBlanks.push({ real: false, drag: 'false', cursor: 'default', dropLine: '0', op: 1, subjCol: '', text: '', min: '', hl: 'transparent', over: e => e.preventDefault(), drop: e => { e.preventDefault(); this.moveTask(st.dragId, st.date, null); } });
     const cells = st.cells[st.date] || {};
@@ -351,7 +359,8 @@ export default class Planner extends DCLogic {
       savePreset: () => { const t = st.newText.trim(); if (!t) { this.nudgeInput(); return; } this.setState({ newText: '', presets: [...st.presets, { id: Date.now(), s: st.sel, text: t, min: st.newMin }] }); },
       newMin: String(st.newMin), onMin: e => this.setState({ newMin: Number(e.target.value) }),
       minOpts: [0, 10, 20, 30, 40, 50, 60, 90, 120].map(v => ({ v: String(v), l: v ? (v < 60 ? v + '분' : Math.floor(v / 60) + '시간' + (v % 60 ? ' ' + v % 60 + '분' : '')) : '시간 없음' })),
-      nudge: !!st.nudge, newText: st.newText, onNew: e => this.setState({ newText: e.target.value })
+      nudge: !!st.nudge, newText: st.newText, onNew: e => this.setState({ newText: e.target.value }), hasNew: !!st.newText,
+      clearNew: () => { this.setState({ newText: '' }); const el = document.getElementById('newtask'); if (el) el.focus(); }
     };
   }
 }
