@@ -70,7 +70,7 @@ export default class Coach extends DCLogic {
       kRate: rates.length ? Math.round(rates.reduce((a, b) => a + b, 0) / rates.length) + '%' : '-',
       kWatch: watch + '명', kClass: info.filter(x => x.classToday).length + '건',
       inviteCode: me.invite_code || '-', myName: me.name,
-      copyInviteLabel: this.state.copied ? '복사됨' : '코드 복사',
+      copyInviteLabel: this.state.copied ? '복사됨' : '코치ID 복사',
       copyInvite: () => { navigator.clipboard && navigator.clipboard.writeText(me.invite_code || ''); this.setState({ copied: true }); },
       signOut: () => api.signOut() };
   }

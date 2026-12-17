@@ -54,7 +54,8 @@ function Signup() {
   const submit = async e => { e.preventDefault(); setErr('');
     if (!/^[a-zA-Z0-9._-]{3,20}$/.test(f.id)) { setErr('아이디는 영문·숫자 3~20자로 해 주세요'); return; }
     setBusy(true);
-    try { await api.signUp({ loginId: f.id, password: f.pw, name: f.name.trim(), role: f.role, school: f.school.trim(), invite: f.role === 'student' ? f.invite : '' }); go('#/'); }
+    try { await api.checkCode(f.invite, f.role);
+      await api.signUp({ loginId: f.id, password: f.pw, name: f.name.trim(), role: f.role, school: f.role === 'student' ? f.school.trim() : '', invite: f.invite.trim() }); go('#/'); }
     catch (x) { setErr(x.message); } setBusy(false); };
   const roleBtn = r => css(`flex: 1; min-height: 44px; border-radius: 10px; font-size: 15px; font-weight: 900; font-family: inherit; cursor: pointer; border: 1.5px solid #1F2328; background: ${f.role === r ? '#1F2328' : '#fff'}; color: ${f.role === r ? '#fff' : '#1F2328'}`);
   return (
@@ -68,10 +69,8 @@ function Signup() {
       <Field id="sname" label="이름" value={f.name} onChange={set('name')} required />
       <Field id="sid" label="아이디 (영문·숫자)" autoComplete="username" value={f.id} onChange={set('id')} required />
       <Field id="spw" label="비밀번호 (6자 이상)" type="password" autoComplete="new-password" value={f.pw} onChange={set('pw')} required minLength={6} />
-      {f.role === 'student' && <>
-        <Field id="sschool" label="학교 · 학년" placeholder="예: OO고 2학년" value={f.school} onChange={set('school')} />
-        <Field id="sinvite" label="코치 초대 코드 (선생님께 받은 코드)" placeholder="예: 7F3A2C" value={f.invite} onChange={set('invite')} />
-      </>}
+      {f.role === 'student' && <Field id="sschool" label="학교 · 학년" placeholder="예: OO고 2학년" value={f.school} onChange={set('school')} />}
+      <Field id="sinvite" label={f.role === 'coach' ? '내 코치ID' : '담당 선생님 코치ID'} value={f.invite} onChange={set('invite')} required />
       <div style={errS} role="alert">{err}</div>
       <button style={primary} disabled={busy}>{busy ? '가입 중…' : '가입하기'}</button>
       <button type="button" style={link} onClick={() => go('#/login')}>이미 계정이 있어요 · 로그인</button>
@@ -101,7 +100,7 @@ function Me({ me, reload }) {
         <div style={css(`font-size: 12px; font-weight: 900`)}>담당 코치</div>
         <div style={css(`font-size: 16px; font-weight: 800; margin: 6px 0 10px`)}>{me.coach_id ? (me.coach_name || '연결됨') + ' 코치' : '아직 연결 안 됨'}</div>
         <div style={css(`display: flex; gap: 8px; align-items: flex-end`)}>
-          <div style={css(`flex: 1`)}><Field id="mcode" label={me.coach_id ? '다른 코치로 바꾸기 · 초대 코드' : '초대 코드 넣기'} value={f.code} onChange={e => setF({ ...f, code: e.target.value })} /></div>
+          <div style={css(`flex: 1`)}><Field id="mcode" label={me.coach_id ? '다른 코치로 바꾸기 · 코치ID' : '담당 선생님 코치ID 넣기'} value={f.code} onChange={e => setF({ ...f, code: e.target.value })} /></div>
           <button type="button" onClick={join} style={css(`border: 1.5px solid #1F2328; background: #fff; border-radius: 10px; min-height: 44px; padding: 0 16px; font-weight: 800; font-family: inherit; cursor: pointer`)}>연결</button>
         </div>
       </div>

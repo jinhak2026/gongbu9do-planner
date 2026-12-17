@@ -16,6 +16,7 @@ const KO_ERR = msg => {
   if (/Password should be at least/i.test(m)) return '비밀번호는 6자 이상으로 해 주세요';
   if (/Email not confirmed/i.test(m)) return '이메일 인증이 꺼져 있지 않아요 (Supabase 설정에서 Confirm email 끄기)';
   if (/confirmation email/i.test(m)) return 'Supabase 설정에서 Confirm email 을 꺼 주세요';
+  if (/Database error saving new user/i.test(m)) return '코치ID를 다시 확인해 주세요';
   return m;
 };
 
@@ -35,6 +36,11 @@ function supabaseBackend() {
         const r = await sb.auth.signInWithPassword({ email: toEmail(loginId), password });
         if (r.error) fail(r.error);
       }
+    },
+    async checkCode(code, role) {
+      const { data, error } = await sb.rpc('check_code', { code, as_role: role });
+      if (error) fail(error);
+      if (data !== 'ok') throw new Error(data);
     },
     async signIn(loginId, password) {
       const { error } = await sb.auth.signInWithPassword({ email: toEmail(loginId), password });
@@ -92,7 +98,6 @@ function demoBackend() {
   const authCbs = new Set();
   const uid = () => SS.getItem('g9.session');
   const setSession = id => { if (id) SS.setItem('g9.session', id); else SS.removeItem('g9.session'); authCbs.forEach(cb => cb(id)); };
-  const code = () => Math.random().toString(36).slice(2, 8).toUpperCase();
   const pub = u => { const { password, ...rest } = u; return rest; };
   const err = m => { throw new Error(m); };
   return {
@@ -105,8 +110,14 @@ function demoBackend() {
       const id = 'u' + Date.now().toString(36);
       const coach = invite ? Object.values(all).find(u => u.role === 'coach' && u.invite_code === invite.trim().toUpperCase()) : null;
       all[id] = { id, login_id: lid, password, name, role, school: school || '', coach_id: role === 'student' && coach ? coach.id : null,
-        invite_code: role === 'coach' ? code() : null, created_at: new Date().toISOString() };
+        invite_code: role === 'coach' ? invite.trim().toUpperCase() : null, created_at: new Date().toISOString() };
       write('g9.users', all); setSession(id);
+    },
+    async checkCode(c, role) {
+      const code = (c || '').trim().toUpperCase(); if (!code) err('코치ID를 넣어 주세요');
+      const coaches = Object.values(users()).filter(u => u.role === 'coach');
+      if (role === 'coach' && coaches.some(u => u.invite_code === code)) err('이미 가입에 쓰인 코치ID예요');
+      if (role !== 'coach' && !coaches.some(u => u.invite_code === code)) err('코치ID를 찾을 수 없어요. 담당 선생님께 확인해 주세요');
     },
     async signIn(loginId, password) {
       const u = Object.values(users()).find(x => x.login_id === loginId.trim().toLowerCase());

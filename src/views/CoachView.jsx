@@ -11,7 +11,7 @@ export default function CoachView(v) {
 <div style={css(`font-size: 14px; color: #59616B`)}>{v.subtitle}</div>
 </div>
 <div style={css(`display: flex; align-items: center; gap: 10px; flex-wrap: wrap`)}>
-<div style={css(`font-size: 13px; font-weight: 800; background: #fff; border-radius: 999px; padding: 8px 14px`)}>초대 코드 <b style={css(`letter-spacing: 2px; color: #D6304A; margin-left: 4px`)}>{v.inviteCode}</b></div>
+<div style={css(`font-size: 13px; font-weight: 800; background: #fff; border-radius: 999px; padding: 8px 14px`)}>코치ID <b style={css(`letter-spacing: 2px; color: #D6304A; margin-left: 4px`)}>{v.inviteCode}</b></div>
 <button onClick={v.copyInvite} style={css(`font-size: 13px; font-weight: 800; border: 1px solid #1F2328; background: #fff; border-radius: 999px; padding: 7px 14px; min-height: 36px`)}>{v.copyInviteLabel}</button>
 <span style={css(`font-size: 13px; font-weight: 800`)}>{v.myName} 코치</span>
 <button onClick={v.signOut} style={css(`font-size: 13px; font-weight: 800; border: 0; background: transparent; color: #59616B; padding: 7px 4px; min-height: 36px`)}>로그아웃</button>
@@ -28,7 +28,7 @@ export default function CoachView(v) {
 {(v.empty) && (<>
 <div style={css(`border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 40px 2px; text-align: center`)}>
 <div style={css(`font-size: 18px; font-weight: 900`)}>아직 담당 회원이 없어요</div>
-<p style={css(`font-size: 14px; color: #59616B; line-height: 1.7; margin: 10px 0 0`)}>학생이 가입할 때 초대 코드 <b style={css(`color: #D6304A; letter-spacing: 2px`)}>{v.inviteCode}</b> 를 넣으면 여기에 나타나요.<br />이미 가입한 학생은 '내 정보'에서 코드를 넣으면 연결돼요.</p>
+<p style={css(`font-size: 14px; color: #59616B; line-height: 1.7; margin: 10px 0 0`)}>학생이 가입할 때 코치ID <b style={css(`color: #D6304A; letter-spacing: 2px`)}>{v.inviteCode}</b> 를 넣으면 여기에 나타나요.<br />이미 가입한 학생은 '내 정보'에서 코치ID를 넣으면 연결돼요.</p>
 </div>
 </>)}
 {(v.hasMembers) && (<>
