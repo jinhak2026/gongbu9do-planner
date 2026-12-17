@@ -299,7 +299,7 @@ export default class Planner extends DCLogic {
       isCoach, isStudent: !isCoach, studentName: this.props.student.name, myName: viewer.name,
       backToCoach: () => { location.hash = '#/coach'; }, openReport: () => { location.hash = '#/report/' + this.props.studentId; },
       openMe: () => { location.hash = '#/me'; }, signOut: () => api.signOut(),
-      fbText: fb, fbEmpty: !isCoach && !fb, fbShow: !!fb, onFb: e => this.setState({ feedback: { ...this.state.feedback, [this.state.date]: e.target.value } }),
+      fbText: fb, onFb: e => this.setState({ feedback: { ...this.state.feedback, [this.state.date]: e.target.value } }),
       pickScore: () => this.setState({ tab: 'score' }), scoreTabBg: st.tab === 'score' ? '#1F2328' : '#fff', scoreTabFg: st.tab === 'score' ? '#fff' : '#1F2328',
       isScore: st.tab === 'score', showInput: st.tab === 'week',
       tabs, palette, isWeek: st.tab === 'week', isDay: st.tab === 'day', isMonth: st.tab === 'month', isStats: st.tab === 'stats',

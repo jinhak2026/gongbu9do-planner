@@ -205,16 +205,8 @@ export default function MainView(v) {
 </div>
 </div>
 <div style={css(`border-top: 2px solid #1F2328; padding: 12px 2px`)}>
-<label htmlFor="fb" style={css(`display: block; font-size: 11px; font-weight: 900; letter-spacing: 1.5px`)}>FEEDBACK · 코치</label>
-{(v.isCoach) && (<>
-<textarea id="fb" value={v.fbText} onChange={v.onFb} rows={2} placeholder="오늘 플래너에 남길 한마디" style={css(`width: 100%; box-sizing: border-box; margin-top: 8px; border: 0; border-bottom: 1px dashed #D5D8DD; resize: vertical; font-family: inherit; font-size: 15px; line-height: 1.6; color: #1F5FBF; font-weight: 600; padding: 4px 0; background: transparent`)} />
-</>)}
-{(v.isStudent && v.fbShow) && (<>
-<p style={css(`margin: 8px 0 0; font-size: 15px; line-height: 1.6; color: #1F5FBF; font-weight: 600; white-space: pre-line`)}>{v.fbText}</p>
-</>)}
-{(v.fbEmpty) && (<>
-<p style={css(`margin: 8px 0 0; font-size: 14px; color: #8A929C; font-weight: 600`)}>코치 선생님이 남긴 한마디가 여기에 보여요</p>
-</>)}
+<label htmlFor="fb" style={css(`display: block; font-size: 11px; font-weight: 900; letter-spacing: 1.5px`)}>MEMO</label>
+<textarea id="fb" value={v.fbText} onChange={v.onFb} rows={2} placeholder="오늘 기억할 것, 다음 수업에 이야기할 것 등을 자유롭게 적어요" style={css(`width: 100%; box-sizing: border-box; margin-top: 8px; border: 0; border-bottom: 1px dashed #D5D8DD; resize: vertical; font-family: inherit; font-size: 15px; line-height: 1.6; font-weight: 600; padding: 4px 0; background: transparent`)} />
 </div>
 </div>
 </>)}
