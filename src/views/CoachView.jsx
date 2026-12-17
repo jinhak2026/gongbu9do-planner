@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { css } from '../css.js';
+import { U } from '../units.jsx';
 
 export default function CoachView(v) {
   return (<>
@@ -19,7 +20,7 @@ export default function CoachView(v) {
 
 <div style={css(`display: flex; flex-wrap: wrap; gap: 12px`)}>
 <div style={css(`flex: 1 1 180px; border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 14px 2px`)}><div style={css(`font-size: 12px; color: #59616B; font-weight: 800`)}>오늘 플래너 작성</div><div style={css(`font-size: 26px; font-weight: 900`)}>{v.kWritten}</div></div>
-<div style={css(`flex: 1 1 180px; border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 14px 2px`)}><div style={css(`font-size: 12px; color: #59616B; font-weight: 800`)}>평균 달성률 (지난 7일)</div><div style={css(`font-size: 26px; font-weight: 900`)}>{v.kRate}</div></div>
+<div style={css(`flex: 1 1 180px; border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 14px 2px`)}><div style={css(`font-size: 12px; color: #59616B; font-weight: 800`)}>평균 달성률 (지난 7일)</div><div style={css(`font-size: 26px; font-weight: 900`)}><U t={v.kRate} w={900} /></div></div>
 <div style={css(`flex: 1 1 180px; border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 14px 2px`)}><div style={css(`font-size: 12px; color: #B42335; font-weight: 800`)}>살펴볼 회원</div><div style={css(`font-size: 26px; font-weight: 900; color: #B42335`)}>{v.kWatch}</div></div>
 <div style={css(`flex: 1 1 180px; border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 14px 2px`)}><div style={css(`font-size: 12px; color: #59616B; font-weight: 800`)}>오늘 수업</div><div style={css(`font-size: 26px; font-weight: 900`)}>{v.kClass}</div></div>
 </div>

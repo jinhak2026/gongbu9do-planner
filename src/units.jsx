@@ -1,7 +1,7 @@
-// 시간 단위(H·M·h·m)를 숫자보다 한 단계 가늘고 두 단계 작게 표시
+// 단위(H·M·h·m·개·%)를 숫자보다 한 단계 가늘고 두 단계 작게 표시
 import { Fragment } from 'react';
 export function U({ t, w = 800 }) {
-  const parts = String(t ?? '').split(/(\d)([HMhm])(?![a-zA-Z])/);
+  const parts = String(t ?? '').split(/(\d)([HMhm%개])(?![a-zA-Z])/);
   if (parts.length === 1) return t;
   const out = [];
   for (let i = 0; i < parts.length; i++) {

@@ -62,8 +62,8 @@ export default function MainView(v) {
 <button aria-label="다음 주" onClick={v.nextWeek} style={css(`border: 0; background: transparent; width: 36px; height: 44px; font-size: 22px; font-weight: 700; color: #59616B; padding: 0`)}>&gt;</button>
 </div>
 <div style={css(`display: flex; gap: 20px; flex-wrap: wrap`)}>
-<div><div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #59616B`)}>이번 주 계획</div><div style={css(`font-size: 22px; font-weight: 900`)}>{v.wkTotal}개</div></div>
-<div><div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #59616B`)}>완료</div><div style={css(`font-size: 22px; font-weight: 900; color: #D6304A`)}>{v.wkPct}%</div></div>
+<div><div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #59616B`)}>이번 주 계획</div><div style={css(`font-size: 22px; font-weight: 900`)}><U t={v.wkTotal + '개'} w={900} /></div></div>
+<div><div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #59616B`)}>완료</div><div style={css(`font-size: 22px; font-weight: 900; color: #D6304A`)}><U t={v.wkPct + '%'} w={900} /></div></div>
 <div><div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1px; color: #59616B`)}>계획 시간</div><div style={css(`font-size: 22px; font-weight: 900`)}><U t={v.wkPlan} w={900} /></div></div>
 </div>
 </div>
@@ -142,7 +142,7 @@ export default function MainView(v) {
 <div style={css(`flex: 1 1 220px; border-top: 2px solid #1F2328; padding: 12px 2px`)}>
 <div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1.5px`)}>TOTAL</div>
 <div style={css(`font-size: 40px; font-weight: 900; letter-spacing: -1px; margin-top: 4px; font-variant-numeric: tabular-nums`)}>{v.totalH}<span style={css(`font-size: 0.72em; font-weight: 800; margin-left: 1px`)}>H</span> {v.totalM}<span style={css(`font-size: 0.72em; font-weight: 800; margin-left: 1px`)}>M</span></div>
-<div style={css(`font-size: 12px; font-weight: 700; color: #59616B`)}>계획 <U t={v.planH} w={700} /> · 달성 {v.pct}%</div>
+<div style={css(`font-size: 12px; font-weight: 700; color: #59616B`)}>계획 <U t={v.planH} w={700} /> · 달성 <U t={v.pct + '%'} w={700} /></div>
 </div>
 </div>
 <div style={css(`display: flex; align-items: center; gap: 12px; border-top: 1.5px solid #1F2328; border-bottom: 1px solid #D5D8DD; padding: 10px 0`)}>
@@ -220,7 +220,7 @@ export default function MainView(v) {
 <div style={css(`font-size: 28px; font-weight: 900; letter-spacing: -1px`)}>{v.monthTitle}</div>
 <button aria-label="다음 달" onClick={v.nextMonth} style={css(`border: 0; background: transparent; width: 36px; height: 44px; font-size: 22px; font-weight: 700; color: #59616B; padding: 0`)}>&gt;</button>
 </div>
-<div style={css(`font-size: 13px; font-weight: 700; color: #59616B`)}>이번 달 계획 {v.moTotal}개 · 완료 {v.moPct}% · 빨간 글씨 = 학교 일정</div>
+<div style={css(`font-size: 13px; font-weight: 700; color: #59616B`)}>이번 달 계획 <U t={v.moTotal + '개'} w={700} /> · 완료 <U t={v.moPct + '%'} w={700} /> · 빨간 글씨 = 학교 일정</div>
 </div>
 <div style={css(`overflow-x: auto`)}>
 <div style={css(`display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-width: 760px`)}>
@@ -263,7 +263,7 @@ export default function MainView(v) {
 <div style={css(`font-size: 11px; font-weight: 800`)}><U t={mo.h} w={800} /></div>
 <div style={css(`width: 100%; max-width: 40px; height: ${mo.px}px; background: ${mo.bg}; border-radius: 4px`)}></div>
 <div style={css(`font-size: 11px; font-weight: 700; color: #59616B`)}>{mo.m}</div>
-<div style={css(`font-size: 11px; font-weight: 900; color: #D6304A`)}>{mo.r}</div>
+<div style={css(`font-size: 11px; font-weight: 900; color: #D6304A`)}><U t={mo.r} w={900} /></div>
 </div>
 </Fragment>))}
 </div>
@@ -340,7 +340,7 @@ export default function MainView(v) {
 {(v.testAdded) && (<><div role="status" style={css(`font-size: 13px; font-weight: 800; color: #1F5FBF; padding: 2px 2px 0`)}>기록했어요 · 아래 '지금까지 기록한 시험'에서 볼 수 있어요</div></>)}
 {(v.testCount > 0) && (<>
 <button onClick={v.toggleHist} aria-expanded={v.histOpen} style={css(`display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 14px; border: 0; border-top: 1.5px solid #1F2328; border-bottom: 1px solid #E3E6EA; background: transparent; padding: 12px 2px; min-height: 48px; font-size: 13px; font-weight: 900; text-align: left`)}>
-<span>지금까지 기록한 시험 <span style={css(`color: #59616B; font-weight: 700`)}>{v.testCount}개</span></span><span style={css(`font-size: 12px; font-weight: 800; color: #59616B`)}>{v.histLabel}</span>
+<span>지금까지 기록한 시험 <span style={css(`color: #59616B; font-weight: 700`)}><U t={v.testCount + '개'} w={700} /></span></span><span style={css(`font-size: 12px; font-weight: 800; color: #59616B`)}>{v.histLabel}</span>
 </button>
 {(v.histOpen) && (<>
 <div style={css(`overflow-x: auto`)}>
