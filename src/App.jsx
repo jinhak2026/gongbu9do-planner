@@ -58,7 +58,7 @@ function Login() {
       </label>
       <div style={errS} role="alert">{err}</div>
       <button style={primary} disabled={busy}>{busy ? '확인 중…' : '로그인'}</button>
-      <div style={css(`font-size: 12px; font-weight: 700; color: #59616B; line-height: 1.6; text-align: center`)}>처음 로그인할 때 비밀번호는 아이디와 같아요.<br />로그인이 안 되면 담당 코치나 관리자에게 문의해 주세요.</div>
+      <div style={css(`font-size: 12px; font-weight: 700; color: #59616B; line-height: 1.6; text-align: center`)}><span style={css(`color: #D6304A; font-weight: 900; font-size: 13px`)}>처음 로그인할 때 비밀번호는 아이디와 같아요.</span><br />로그인이 안 되면 담당 코치나 관리자에게 문의해 주세요.</div>
     </form>
   );
 }
