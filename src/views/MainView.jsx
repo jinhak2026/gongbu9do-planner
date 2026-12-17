@@ -42,7 +42,7 @@ export default function MainView(v) {
 {(v.palette || []).map((p, _i0) => (<Fragment key={_i0}>
 <button onClick={p.pick} style={css(`display: flex; align-items: center; gap: 5px; border: 1.5px solid ${p.ring}; background: #fff; border-radius: 999px; padding: 4px 10px 4px 6px; font-size: 12px; font-weight: 800; min-height: 32px`)}><span style={css(`width: 14px; height: 14px; border-radius: 999px; background: ${p.color}`)}></span>{p.name}</button>
 </Fragment>))}
-<input id="newtask" value={v.newText} onChange={v.onNew} placeholder="예: EBS특강 p.48–52" style={css(`flex: 1 1 220px; min-width: 0; border: 1px solid #D5D8DD; border-radius: 10px; padding: 9px 12px; font-size: 14px`)} />
+<input id="newtask" value={v.newText} onChange={v.onNew} placeholder="예: 문제집 p.48–52" style={css(`flex: 1 1 220px; min-width: 0; border: 1px solid #D5D8DD; border-radius: 10px; padding: 9px 12px; font-size: 14px`)} />
 <label htmlFor="newmin" style={css(`position: absolute; left: -9999px`)}>예상 시간</label>
 <select id="newmin" value={v.newMin} onChange={v.onMin} style={css(`font-family: inherit; border: 1px solid #D5D8DD; border-radius: 10px; padding: 9px 8px; font-size: 14px; background: #fff; min-height: 40px`)}>
 {(v.minOpts || []).map((o, _i0) => (<Fragment key={_i0}><option value={o.v}>{o.l}</option></Fragment>))}

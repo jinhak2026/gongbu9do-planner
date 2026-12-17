@@ -21,7 +21,7 @@ const PERSIST = ['tasks', 'cells', 'events', 'ddSet', 'classDays', 'classTime', 
 const DEFAULTS = () => ({ tasks: [], cells: {}, events: {}, ddSet: {}, classDays: [], classTime: '', classMoves: {}, tests: [], feedback: {},
   presets: [
     { id: 1, s: 'eng', text: '영단어 1 Day', min: 30 }, { id: 2, s: 'math', text: '수학 오답노트', min: 40 },
-    { id: 3, s: 'math', text: 'EBS특강', min: 60 }, { id: 4, s: 'kor', text: '문학 기출 2지문', min: 40 },
+    { id: 3, s: 'math', text: '수학 문제집', min: 60 }, { id: 4, s: 'kor', text: '문학 기출 2지문', min: 40 },
     { id: 5, s: 'etc', text: '학원 숙제', min: 60 }, { id: 6, s: 'etc', text: '독서 30분', min: 30 }
   ] });
 export default class Planner extends DCLogic {
