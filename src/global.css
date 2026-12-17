@@ -11,3 +11,4 @@ button:disabled{cursor:default}
 [draggable="true"]:active{cursor:url('/cursor-move-active.svg') 14 14, move !important}
 .task[draggable="true"]:hover{background:#F5F6F8 !important}
 @media (hover: none){.task .del{opacity:1}}
+#fb::placeholder{color:#C9CED5;opacity:1}
