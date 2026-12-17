@@ -197,8 +197,13 @@ export default class Planner extends DCLogic {
     };
   }
   toggleTask(id) { this.setState({ tasks: this.state.tasks.map(x => x.id === id ? { ...x, done: !x.done } : x) }); }
+  nudgeInput() {
+    clearTimeout(this.nudgeT); super.setState({ nudge: true });
+    const el = document.getElementById('newtask'); if (el) { el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    this.nudgeT = setTimeout(() => super.setState({ nudge: false }), 1600);
+  }
   addTo(k) {
-    const t = this.state.newText.trim(); if (!t) return;
+    const t = this.state.newText.trim(); if (!t) { this.nudgeInput(); return; }
     this.setState({ newText: '', newMin: 0, tasks: [...this.state.tasks, { id: Date.now(), date: k, s: this.state.sel, text: t, min: this.state.newMin, done: false }] });
   }
   toggleTimer() {
@@ -336,10 +341,10 @@ export default class Planner extends DCLogic {
       qBtnBg: st.pickPreset ? '#1F2328' : '#fff', qBtnFg: st.pickPreset ? '#fff' : '#8A929C',
       fillWeekdays: () => { const p = st.presets.find(x => x.id === st.pickPreset); if (p) this.addPreset(p, wk.slice(0, 5)); },
       fillWeek: () => { const p = st.presets.find(x => x.id === st.pickPreset); if (p) this.addPreset(p, wk); },
-      savePreset: () => { const t = st.newText.trim(); if (!t) return; this.setState({ newText: '', presets: [...st.presets, { id: Date.now(), s: st.sel, text: t, min: st.newMin }] }); },
+      savePreset: () => { const t = st.newText.trim(); if (!t) { this.nudgeInput(); return; } this.setState({ newText: '', presets: [...st.presets, { id: Date.now(), s: st.sel, text: t, min: st.newMin }] }); },
       newMin: String(st.newMin), onMin: e => this.setState({ newMin: Number(e.target.value) }),
       minOpts: [0, 10, 20, 30, 40, 50, 60, 90, 120].map(v => ({ v: String(v), l: v ? (v < 60 ? v + '분' : Math.floor(v / 60) + '시간' + (v % 60 ? ' ' + v % 60 + '분' : '')) : '시간 없음' })),
-      newText: st.newText, onNew: e => this.setState({ newText: e.target.value })
+      nudge: !!st.nudge, newText: st.newText, onNew: e => this.setState({ newText: e.target.value })
     };
   }
 }

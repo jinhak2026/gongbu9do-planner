@@ -37,8 +37,9 @@ export default function MainView(v) {
 </div>
 
 {(v.showInput) && (<>
-<div style={css(`display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #fff; border-radius: 14px; padding: 10px 12px`)}>
+<div style={css(`display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: ${v.nudge ? '#FFF4E5' : '#fff'}; border-radius: 14px; padding: 10px 12px; box-shadow: ${v.nudge ? '0 0 0 3px #EC912D' : 'none'}; transition: box-shadow .2s, background .2s; position: relative`)}>
 <label htmlFor="newtask" style={css(`font-size: 12px; font-weight: 900; flex: 0 0 auto`)}>할 일 쓰기</label>
+{(v.nudge) && (<><span role="status" style={css(`position: absolute; left: 12px; top: -30px; background: #EC912D; color: #fff; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 5px 12px; white-space: nowrap`)}>먼저 여기에 할 일을 쓰고 날짜의 + 추가를 눌러 주세요</span></>)}
 {(v.palette || []).map((p, _i0) => (<Fragment key={_i0}>
 <button onClick={p.pick} style={css(`display: flex; align-items: center; gap: 5px; border: 1.5px solid ${p.ring}; background: #fff; border-radius: 999px; padding: 4px 10px 4px 6px; font-size: 12px; font-weight: 800; min-height: 32px`)}><span style={css(`width: 14px; height: 14px; border-radius: 999px; background: ${p.color}`)}></span>{p.name}</button>
 </Fragment>))}
