@@ -134,10 +134,9 @@ export default function App() {
   if (me === undefined) body = <div style={centerMsg}>불러오는 중…</div>;
   else if (!me) body = <div style={page}>{parts[0] === 'signup' ? <Signup /> : <Login />}</div>;
   else if (me.is_admin && parts[0] === 'admin') body = <Admin me={me} />;
-  else if (me.role === 'coach' || me.is_admin) {
+  else if (me.role === 'coach' || (me.is_admin && (parts[0] === 'planner' || parts[0] === 'report') && parts[1] && parts[1] !== me.id)) {
     if (parts[0] === 'planner' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <Planner key={parts[1]} me={me} studentId={parts[1]} student={s.student} initial={s.data} />} />;
     else if (parts[0] === 'report' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <Report key={parts[1]} student={s.student} data={s.data} />} />;
-    else if (me.role !== 'coach') { setTimeout(() => go('#/admin')); body = <div style={centerMsg}>…</div>; }
     else { if (parts[0] !== 'coach') setTimeout(() => go('#/coach')); body = <Coach me={me} />; }
   } else {
     if (parts[0] === 'me') body = <div style={page}><Me me={me} reload={reload} /></div>;
