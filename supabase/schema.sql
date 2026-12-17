@@ -1,8 +1,6 @@
 -- 공부9도 플래너 · Supabase 스키마
 -- Supabase 대시보드 > SQL Editor 에 통째로 붙여 넣고 Run 하면 됩니다. (여러 번 실행해도 괜찮아요)
 
-create extension if not exists pgcrypto;
-
 -- 회원 정보 (학생/코치)
 create table if not exists public.profiles (
   id uuid primary key references auth.users on delete cascade,
@@ -35,6 +33,10 @@ create or replace function public.is_my_coach(cid uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from profiles where id = auth.uid() and coach_id = cid);
 $$;
+
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles to authenticated;
+grant select, insert, update on public.planners to authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.planners enable row level security;
@@ -82,7 +84,7 @@ begin
     nullif(new.raw_user_meta_data->>'login_id', ''),
     coalesce(new.raw_user_meta_data->>'school', ''),
     case when r = 'student' then cid end,
-    case when r = 'coach' then upper(substr(encode(gen_random_bytes(4), 'hex'), 1, 6)) end
+    case when r = 'coach' then upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6)) end
   );
   if r = 'student' then
     insert into planners (student_id) values (new.id) on conflict do nothing;

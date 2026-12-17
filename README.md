@@ -14,7 +14,7 @@
 1. supabase.com 에서 새 프로젝트 만들기 (무료)
 2. SQL Editor 에 `supabase/schema.sql` 전체를 붙여 넣고 Run
 3. Authentication > Sign In / Providers > Email 에서 **Confirm email 끄기** (아이디 가입이라 메일 인증을 안 씀)
-4. Project Settings > API 의 Project URL, anon public key 를 GitHub 저장소 Settings > Secrets and variables > Actions > **Variables** 에 `SUPABASE_URL`, `SUPABASE_ANON_KEY` 로 넣고 Actions 를 다시 실행
+4. Project Settings > API Keys 의 Project URL, publishable key 를 `src/config.js` 에 넣기 (또는 저장소 Actions Variables `SUPABASE_URL`, `SUPABASE_ANON_KEY`)
 
 ## 개발
 ```
