@@ -1,0 +1,84 @@
+// 종이 플래너 사진을 읽어 할 일·완료 체크·타임테이블을 JSON으로 돌려주는 함수.
+// 비밀값: GEMINI_API_KEY (Supabase > Edge Functions > Secrets). 선택: GEMINI_MODEL
+const MODELS = [Deno.env.get('GEMINI_MODEL') || 'gemini-3.8-flash', 'gemini-2.5-flash'];
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+const SUBJ = ['kor', 'math', 'eng', 'sci', 'soc', 'etc'];
+const schema = {
+  type: 'OBJECT',
+  properties: {
+    date: { type: 'STRING', description: '플래너에 적힌 날짜를 M.D 형식으로 (예: 12.17). 안 보이면 빈 문자열' },
+    tasks: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          subject: { type: 'STRING', enum: SUBJ },
+          text: { type: 'STRING' },
+          minutes: { type: 'INTEGER' },
+          done: { type: 'BOOLEAN' },
+        },
+        required: ['subject', 'text', 'minutes', 'done'],
+      },
+    },
+    timetable: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          hour: { type: 'INTEGER', description: '0~23시' },
+          from_slot: { type: 'INTEGER', description: '0~5 (10분 칸, 0 = 00~10분)' },
+          to_slot: { type: 'INTEGER', description: '0~5, from_slot 이상' },
+          subject: { type: 'STRING', enum: SUBJ },
+        },
+        required: ['hour', 'from_slot', 'to_slot', 'subject'],
+      },
+    },
+    memo: { type: 'STRING', description: '피드백·메모 칸에 적힌 글, 없으면 빈 문자열' },
+  },
+  required: ['date', 'tasks', 'timetable', 'memo'],
+};
+
+const PROMPT = `이 사진은 한국 학생이 손으로 쓴 종이 공부 플래너야. 보이는 그대로만 옮겨 적어 줘. 없는 내용을 지어내지 마.
+- tasks: 할 일 목록(TASKS 칸)의 각 줄. text는 적힌 그대로. subject는 과목 표시(국/수/영/과/사, 국어/수학/영어/과학/사회/한국사 등)를 보고 kor, math, eng, sci, soc 중 하나, 모르겠으면 etc.
+  minutes는 적힌 예상 시간(분), 없으면 0. done은 체크(✓, O, 줄 긋기, 색칠 등) 표시가 있으면 true.
+- timetable: 오른쪽 10분 단위 시간표(TIME TABLE)에서 색칠되거나 칠해진 칸. 한 시간 줄에서 이어서 칠해진 구간마다 하나씩. 칸은 한 시간에 6칸(10분씩), 왼쪽부터 from_slot 0~5. 색으로 과목을 알 수 있으면 넣고 모르면 etc. 시간표가 없거나 비어 있으면 빈 배열.
+- date: 날짜가 적혀 있으면 M.D 형식.
+- memo: 메모·피드백 칸의 글.`;
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  try {
+    const key = Deno.env.get('GEMINI_API_KEY');
+    if (!key) return json({ error: '서버에 GEMINI_API_KEY 가 설정되지 않았어요' }, 500);
+    const { image, mime } = await req.json();
+    if (!image || typeof image !== 'string' || image.length > 8_000_000) return json({ error: '사진이 없거나 너무 커요' }, 400);
+    const body = {
+      contents: [{ parts: [{ inline_data: { mime_type: mime || 'image/jpeg', data: image } }, { text: PROMPT }] }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0 },
+    };
+    let lastErr = '';
+    for (const model of MODELS) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body),
+      });
+      if (!r.ok) {
+        lastErr = `${model} ${r.status}`;
+        if (r.status === 429) return json({ error: '오늘 무료 사용량이 다 찼어요. 잠시 뒤나 내일 다시 해 주세요' }, 429);
+        continue;
+      }
+      const out = await r.json();
+      const text = out?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '';
+      try { return json({ model, ...JSON.parse(text) }); } catch { lastErr = `${model} 응답 해석 실패`; }
+    }
+    return json({ error: '사진을 읽지 못했어요 (' + lastErr + ')' }, 502);
+  } catch (e) {
+    return json({ error: String(e?.message || e) }, 500);
+  }
+});

@@ -1,6 +1,7 @@
 import { DCLogic } from '../dc.js';
 import MainView from '../views/MainView.jsx';
 import { api } from '../backend.js';
+import PhotoReview from '../PhotoReview.jsx';
 
 const SUBJ = {
   kor: { name: '국어', ab: '국', color: '#FFD9DE' }, math: { name: '수학', ab: '수', color: '#D6E8FF' },
@@ -54,6 +55,48 @@ export default class Planner extends DCLogic {
     super.setState({ saving: true });
     try { await api.patchPlanner(this.props.studentId, patch); super.setState({ saving: false, saveError: '' }); }
     catch (e) { Object.keys(patch).forEach(k => this.dirty.add(k)); super.setState({ saving: false, saveError: e.message || '저장 실패' }); this.saveT = setTimeout(() => this.flush(), 3000); }
+  }
+  render() {
+    const st = this.state; const d = parse(st.date);
+    return (<>
+      {super.render()}
+      <input ref={el => { this.fileEl = el; }} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => this.onPhoto(e)} />
+      {st.photo && <PhotoReview photo={st.photo} dateLabel={(d.getMonth() + 1) + '.' + d.getDate()}
+        onChange={p => super.setState({ photo: { ...this.state.photo, ...p } })}
+        onApply={() => this.applyPhoto()} onClose={() => super.setState({ photo: null })} />}
+    </>);
+  }
+  async onPhoto(e) {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    const preview = URL.createObjectURL(f);
+    super.setState({ photo: { status: 'reading', preview } });
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('사진을 열 수 없어요')); i.src = preview; });
+      const sc = Math.min(1, 1800 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const b64 = c.toDataURL('image/jpeg', 0.85).split(',')[1];
+      const r = await api.readPhoto(b64, 'image/jpeg');
+      const ok = s => SUBJ[s] ? s : 'etc';
+      const items = (r.tasks || []).filter(t => (t.text || '').trim()).map(t => ({ on: true, subject: ok(t.subject), text: t.text.trim(), min: Math.max(0, t.minutes | 0), done: !!t.done }));
+      const blocks = (r.timetable || []).filter(b => b.hour >= 0 && b.hour <= 23).map(b => ({ hour: b.hour, from_slot: Math.max(0, Math.min(5, b.from_slot | 0)), to_slot: Math.max(0, Math.min(5, Math.max(b.from_slot | 0, b.to_slot | 0))), subject: ok(b.subject) }));
+      super.setState({ photo: { status: 'review', preview, items, blocks, useCells: blocks.length > 0, date: r.date || '', memo: r.memo || '' } });
+    } catch (err) {
+      super.setState({ photo: { status: 'error', preview, err: err.message || '사진을 읽지 못했어요' } });
+    }
+  }
+  applyPhoto() {
+    const st = this.state; const p = st.photo; const k = st.date;
+    let id = Date.now();
+    const add = p.items.filter(x => x.on && x.text.trim()).map(x => ({ id: id++, date: k, s: x.subject, text: x.text.trim(), min: x.min || 0, done: x.done }));
+    const upd = { tasks: [...st.tasks, ...add], photo: null };
+    if (p.useCells && p.blocks.length) {
+      const c = { ...(st.cells[k] || {}) };
+      p.blocks.forEach(b => { for (let i = b.from_slot; i <= b.to_slot; i++) c[b.hour + '-' + i] = b.subject; });
+      upd.cells = { ...st.cells, [k]: c };
+    }
+    this.setState(upd);
   }
   componentDidMount() {
     this.unsub = api.subscribePlanner(this.props.studentId, this.props.me,
@@ -243,6 +286,7 @@ export default class Planner extends DCLogic {
     const fb = st.feedback[st.date] || '';
     return {
       ...this.scoreVals(),
+      openPhoto: () => this.fileEl && this.fileEl.click(),
       presence: isCoach ? (peerStudent ? '학생과 함께 편집 중' : '') : (peerCoach ? '코치와 함께 편집 중' : ''),
       saveText: st.saveError ? '저장 안 됨 · 다시 시도 중' : st.saving ? '저장 중…' : '',
       saveColor: st.saveError ? '#D6304A' : '#8A929C',

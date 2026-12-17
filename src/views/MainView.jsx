@@ -152,7 +152,10 @@ export default function MainView(v) {
 <div style={css(`flex: 1 1 420px; min-width: 0`)}>
 <div style={css(`display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #1F2328; padding-bottom: 8px`)}>
 <div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1.5px`)}>TASKS</div>
+<div style={css(`display: flex; align-items: center; gap: 10px`)}>
 <div style={css(`font-size: 12px; font-weight: 700; color: #59616B`)}>{v.dDoneTxt}</div>
+<button onClick={v.openPhoto} style={css(`border: 1px solid #1F2328; background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 800; min-height: 30px`)}>종이 플래너 사진으로 넣기</button>
+</div>
 </div>
 {(v.dayTasks || []).map((k, _i0) => (<Fragment key={_i0}>
 <div className="task" draggable={k.drag} onDragStart={k.dragStart} onDragEnd={k.dragEnd} onDragOver={k.over} onDrop={k.drop} style={css(`display: flex; align-items: center; border-bottom: 1px solid #E3E6EA; border-top: ${k.dropLine}; min-height: 44px; cursor: ${k.cursor}; opacity: ${k.op}`)}>
