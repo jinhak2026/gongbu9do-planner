@@ -195,7 +195,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sj.on{border-color:#1F2328}
 .inp{flex:1 1 220px;border:1px solid #D5D8DD;border-radius:10px;padding:9px 12px;font-size:14px;min-height:40px;background:#fff}
 .inp .ph{color:#B7BDC5}
-.clr{width:36px;height:36px;border-radius:99px;background:#F1F2F4;color:#59616B;font-size:18px;font-weight:800;display:grid;place-items:center;margin-left:-4px}
+.inp{position:relative;padding-right:40px!important}
+.clr{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:99px;background:#E3E6EA;color:#59616B;font-size:16px;font-weight:800;display:grid;place-items:center}
 .wk{background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(31,35,40,.08);padding:20px 24px;margin-top:14px}
 .wk-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.5px solid #1F2328;padding-bottom:12px}
 .wk-h b{font-size:26px;font-weight:900;letter-spacing:-1px}
@@ -366,7 +367,7 @@ const SCR={
   return `<div class="pg"><div style="max-width:1240px;margin:0 auto">
    ${hdr('week')}
    <div class="inbar" data-k="inbar"><label>할 일 쓰기</label>${Object.entries(SUBJ).map(([k,[n,c]])=>`<span class="sj${s.subj===k?' on':''}" data-k="sj-${k}"><i style="background:${c}"></i>${n}</span>`).join('')}
-    <span class="inp" data-k="text">${s.text?'수학 문제집 p.48-52':'<span class="ph">예: 문제집 p.48–52</span>'}</span>${s.text?'<span class="clr" data-k="clr">×</span>':''}<span class="tsel" style="margin:0">30분 ▾</span><span style="font-size:12px;color:#59616B;font-weight:700">→ 아래 날짜의 + 를 누르면 그날에 들어가요</span></div>
+    <span class="inp" data-k="text">${s.text?'수학 문제집 p.48-52':'<span class="ph">예: 문제집 p.48–52</span>'}${s.text?'<span class="clr" data-k="clr">×</span>':''}</span><span class="tsel" style="margin:0">30분 ▾</span><span style="font-size:12px;color:#59616B;font-weight:700">→ 아래 날짜의 + 를 누르면 그날에 들어가요</span></div>
    <div class="wk"><div class="wk-h"><div><b>12월 3주</b><small>12.15 – 12.21</small></div><small>· 계획 달성률 <b style="color:#D6304A;font-size:16px">63<u class="un">%</u></b></small></div>
     <div class="grid7">${DOW.map((d,i)=>`<div class="dcol"><div class="dh"><span style="${i>4?'color:#D6304A':''}">${d} ${15+i}</span>${cls.includes(i)?`<img src="${MARK}" alt="수업일">`:''}</div>
      ${base[i].map((t,j)=>`<div class="tk${t.d?' done':''}${t.n?' new':''}"${t.n?' data-k="newtask"':''}><i style="background:${SUBJ[t.s][1]}"></i>${t.t}</div>`).join('')}<span class="plus" data-k="plus${i}">+</span></div>`).join('')}</div></div>
