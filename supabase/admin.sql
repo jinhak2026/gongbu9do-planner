@@ -144,3 +144,6 @@ grant execute on function public.admin_accounts(), public.admin_activity(int), p
 
 -- 테스트용 관리자: testcoach2
 update public.profiles set is_admin = true where login_id = 'testcoach2';
+
+-- 권한: 관리자 > 코치 > 회원. 회원은 스스로 담당 코치를 바꿀 수 없음 (관리자 페이지에서만)
+revoke execute on function public.join_coach(text) from public, anon, authenticated;

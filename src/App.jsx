@@ -84,8 +84,6 @@ function Me({ me, reload }) {
   const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
   const save = async e => { e.preventDefault(); setErr(''); setMsg('');
     try { await api.updateMe({ name: f.name.trim(), school: f.school.trim() }); setMsg('저장했어요'); reload(); } catch (x) { setErr(x.message); } };
-  const join = async () => { setErr(''); setMsg('');
-    try { const n = await api.joinCoach(f.code); setMsg(n + ' 코치님과 연결됐어요'); setF({ ...f, code: '' }); reload(); } catch (x) { setErr(x.message); } };
   return (
     <form style={card} onSubmit={save}>
       <div style={css(`display: flex; justify-content: space-between; align-items: center`)}>
@@ -100,10 +98,7 @@ function Me({ me, reload }) {
       <div style={css(`border-top: 1.5px solid #1F2328; padding-top: 14px; margin-top: 6px`)}>
         <div style={css(`font-size: 12px; font-weight: 900`)}>담당 코치</div>
         <div style={css(`font-size: 16px; font-weight: 800; margin: 6px 0 10px`)}>{me.coach_id ? (me.coach_name || '연결됨') + ' 코치' : '아직 연결 안 됨'}</div>
-        <div style={css(`display: flex; gap: 8px; align-items: flex-end`)}>
-          <div style={css(`flex: 1`)}><Field id="mcode" label={me.coach_id ? '다른 코치로 바꾸기 · 코치ID' : '담당 선생님 코치ID 넣기'} value={f.code} onChange={e => setF({ ...f, code: e.target.value })} /></div>
-          <button type="button" onClick={join} style={css(`border: 1.5px solid #1F2328; background: #fff; border-radius: 10px; min-height: 44px; padding: 0 16px; font-weight: 800; font-family: inherit; cursor: pointer`)}>연결</button>
-        </div>
+        <div style={css(`font-size: 12px; font-weight: 700; color: #59616B`)}>담당 코치 변경은 관리자만 할 수 있어요. 바꾸고 싶으면 선생님께 말씀해 주세요.</div>
       </div>
       <div style={errS} role="alert">{err}</div>
       <div style={css(`font-size: 13px; font-weight: 800; color: #1F5FBF; min-height: 18px`)}>{msg}</div>
