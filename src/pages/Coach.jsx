@@ -57,7 +57,7 @@ export default class Coach extends DCLogic {
       cur = { name: cm.m.name, school: cm.m.school || '학교 미입력', next, time,
         bars: mins.map((v, i) => ({ px: Math.max(3, Math.round(v / mx * 70)), bg: i === 13 ? '#D6304A' : '#D5D8DD' })), checks,
         plannerHref: '#/planner/' + cm.m.id, reportHref: '#/report/' + cm.m.id,
-        removeLabel: this.state.confirmRemove === cm.m.id ? '정말 뺄까요? 한 번 더 누르면 빠져요' : (cm.m.terminated ? '해지 회원 · 목록에서 삭제' : '담당 회원에서 빼기'),
+        removeLabel: this.state.confirmRemove === cm.m.id ? cm.m.name + ' 회원을 정말 뺄까요? 한 번 더 누르면 이 회원만 빠져요' : (cm.m.terminated ? cm.m.name + ' 회원만 목록에서 삭제' : cm.m.name + ' 회원을 담당에서 빼기'),
         terminated: !!cm.m.terminated,
         remove: async () => {
           if (this.state.confirmRemove !== cm.m.id) { this.setState({ confirmRemove: cm.m.id }); return; }
