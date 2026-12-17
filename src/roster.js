@@ -32,7 +32,8 @@ export function parseRoster(sheets) {
     }
     const terminated = live.length === 0;
     const src = latest(live) || latest(rs.filter(r => TERM.test(r.evt))) || latest(rs);
-    members.push({ id: mid, name: rs[0].name, coach: src.sabun, terminated, coaches: new Set(live.map(r => r.sabun)).size });
+    const coaches = [src.sabun, ...[...live].sort((x, y) => (y.date > x.date ? 1 : -1)).map(r => r.sabun)].filter((v, i, a) => a.indexOf(v) === i);
+    members.push({ id: mid, name: rs[0].name, coach: src.sabun, coaches: terminated ? [src.sabun] : coaches, terminated });
   }
   return { coaches: [...coaches].map(([id, name]) => ({ id, name })), members, rows: rows.length };
 }

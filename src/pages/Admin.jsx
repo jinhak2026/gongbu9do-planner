@@ -26,6 +26,7 @@ const fmtWhen = iso => {
   return (d.getMonth() + 1) + '.' + d.getDate() + (days < 7 ? ' ' + hm : '');
 };
 const ROLE = { student: '회원', coach: '코치', admin: '관리자' };
+const coachIds = s => [s.coach_id, ...(s.coaches || [])].filter((v, i, a) => v && a.indexOf(v) === i);
 
 export default function Admin({ me }) {
   const [tab, setTab] = useState('dash');
@@ -126,7 +127,7 @@ function Dashboard({ accs, act }) {
       <div style={css(card)}>
         <div style={css(h2)}><span>3일 넘게 기록 없는 학생</span><span style={css(small)}>{idle.length}명</span></div>
         {idle.length === 0 ? <div style={css(`${small}; padding: 14px 0`)}>모두 잘 쓰고 있어요</div> :
-          idle.slice(0, 8).map(x => <Row key={x.s.id} k={<span>{x.s.name || x.s.login_id} <span style={css(small)}>· {coachName(x.s.coach_id)} 코치</span></span>} v={<span style={css(`color: ${C.red}`)}>{x.idle >= 60 ? '60일+' : x.idle + '일'}</span>} />)}
+          idle.slice(0, 8).map(x => <Row key={x.s.id} k={<span>{x.s.name || x.s.login_id} <span style={css(small)}>· {coachIds(x.s).map(coachName).join(', ') || '미연결'} 코치</span></span>} v={<span style={css(`color: ${C.red}`)}>{x.idle >= 60 ? '60일+' : x.idle + '일'}</span>} />)}
       </div>
     </div>
 
@@ -134,12 +135,12 @@ function Dashboard({ accs, act }) {
       <div style={css(h2)}><span>코치별 현황</span></div>
       <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: 560px`)}>
         <thead><tr><th style={css(th)}>코치</th><th style={css(th)}>코치ID</th><th style={css(th)}>담당 학생</th><th style={css(th)}>이번 주 기록한 학생</th><th style={css(th)}>최근 7일 달성률</th><th style={css(th)}>최근 접속</th></tr></thead>
-        <tbody>{coaches.map(c => { const mine = students.filter(s => s.coach_id === c.id);
+        <tbody>{coaches.map(c => { const mine = students.filter(s => coachIds(s).includes(c.id));
           const w = mine.filter(s => { for (let i = 0; i < 7; i++) { const k = shift(T, -i); if (tasksOn(s.data, k).length || studyMin(s.data, k)) return true; } return false; }).length;
           const rs = mine.map(s => rate(s.data, shift(T, -7), shift(T, -1))).filter(r => r != null);
           return <tr key={c.id}><td style={css(`${td}; font-weight: 800`)}>{c.name}</td><td style={css(td)}>{c.invite_code}</td><td style={css(td)}>{mine.length}명</td><td style={css(td)}>{w}명</td>
             <td style={css(td)}>{rs.length ? Math.round(rs.reduce((a, b) => a + b, 0) / rs.length) + '%' : '—'}</td><td style={css(td)}>{fmtWhen(c.last_seen)}</td></tr>; })}
-          {students.some(s => !s.coach_id) && <tr><td style={css(`${td}; color: ${C.sub}`)}>코치 미연결</td><td style={css(td)}></td><td style={css(td)}>{students.filter(s => !s.coach_id).length}명</td><td style={css(td)}></td><td style={css(td)}></td><td style={css(td)}></td></tr>}
+          {students.some(s => !coachIds(s).length) && <tr><td style={css(`${td}; color: ${C.sub}`)}>코치 미연결</td><td style={css(td)}></td><td style={css(td)}>{students.filter(s => !coachIds(s).length).length}명</td><td style={css(td)}></td><td style={css(td)}></td><td style={css(td)}></td></tr>}
         </tbody></table></div>
     </div>
   </>);
@@ -177,10 +178,10 @@ function Accounts({ me, accs, reload, role }) {
               <td style={css(`${td}; font-weight: 800`)}>{a.name || '(이름 없음)'}{a.terminated && <span style={css(`margin-left: 6px; font-size: 11px; font-weight: 900; color: ${C.red}`)}>해지</span>}{a.must_change_pw && <span style={css(`margin-left: 6px; font-size: 11px; font-weight: 800; color: ${C.mute}`)}>첫 로그인 전</span>}</td>
               {isCoach ? <>
                 <td style={css(`${td}; font-weight: 900; letter-spacing: 1px`)}>{a.invite_code || a.login_id}</td>
-                <td style={css(td)}>{accs.filter(s => s.role === 'student' && s.coach_id === a.id).length}명</td>
+                <td style={css(td)}>{accs.filter(s => s.role === 'student' && !s.terminated && coachIds(s).includes(a.id)).length}명</td>
               </> : <>
                 <td style={css(td)}>{a.login_id}</td><td style={css(td)}>{a.school || '—'}</td>
-                <td style={css(td)}>{name(a.coach_id) || <span style={css(`color: ${C.red}`)}>미연결</span>}</td>
+                <td style={css(td)}>{coachIds(a).map(name).filter(Boolean).join(', ') || <span style={css(`color: ${C.red}`)}>미연결</span>}</td>
               </>}
               <td style={css(td)}>{a.created_at ? fmtWhen(a.created_at) : '—'}</td><td style={css(td)}>{fmtWhen(a.last_seen)}</td>
             </tr>))}
@@ -254,20 +255,20 @@ function Roster({ accs, reload }) {
       const r = parseRoster(wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: '', raw: false })));
       if (!r.members.length) throw new Error('공부9도 상품 줄을 찾지 못했어요. 상세실적 엑셀(사번·회원아이디·상품 칸)이 맞는지 확인해 주세요');
       const have = new Set(accs.map(a => a.login_id));
-      setRes({ ...r, newCoaches: r.coaches.filter(c => !have.has(c.id)).length, newMembers: r.members.filter(m => !have.has(m.id)).length });
+      setRes({ ...r, newCoaches: r.coaches.filter(c => !have.has(c.id)).length, newMembers: r.members.filter(m => !m.terminated && !have.has(m.id)).length, termNew: r.members.filter(m => m.terminated && !have.has(m.id)).length, multi: r.members.filter(m => !m.terminated && m.coaches.length > 1).length });
     } catch (x) { setErr(x.message); }
     setBusy(false); setProg('');
   };
   const run = async () => {
     setErr(''); setBusy(true);
     const all = [...res.coaches.map(c => ({ id: c.id, name: c.name, role: 'coach' })),
-      ...res.members.map(m => ({ id: m.id, name: m.name, role: 'student', coach: m.coach, terminated: m.terminated }))];
-    const sum = { new: 0, updated: 0, skipped: 0 }; const N = 150;
+      ...res.members.map(m => ({ id: m.id, name: m.name, role: 'student', coach: m.coach, coaches: m.coaches, terminated: m.terminated }))];
+    const sum = { new: 0, updated: 0, skipped: 0, terminated_skipped: 0 }; const N = 150;
     try {
       for (let i = 0; i < all.length; i += N) {
         setProg(`계정 만드는 중… ${Math.min(i + N, all.length)} / ${all.length}`);
         const d = await api.adminImport(all.slice(i, i + N));
-        sum.new += d.new; sum.updated += d.updated; sum.skipped += d.skipped;
+        sum.new += d.new; sum.updated += d.updated; sum.skipped += d.skipped; sum.terminated_skipped += d.terminated_skipped || 0;
       }
       setDone(sum); setRes(null); await reload();
     } catch (x) { setErr(x.message + ' (다시 올리면 이어서 처리돼요)'); }
@@ -280,7 +281,8 @@ function Roster({ accs, reload }) {
       <div style={css(`font-size: 13px; font-weight: 600; color: ${C.sub}; line-height: 1.8; padding: 14px 0 6px`)}>
         · 코치 아이디는 사번(7자리), 회원 아이디는 회원아이디예요. 처음 비밀번호는 아이디와 같고, 첫 로그인 때 새로 정해요.<br />
         · 명단에 있는 사람만 로그인할 수 있어요. 이미 있는 계정은 이름·담당 코치·해지 여부만 바뀌고 비밀번호는 그대로예요.<br />
-        · 공부9도 상품이 모두 휴회로 끝난 회원은 '해지'로 표시돼요. 계정과 기록은 남고, 코치 화면에서 목록에서 뺄 수 있어요.<br />
+        · 공부9도 상품이 모두 휴회로 끝난 회원은 해지예요. 이미 해지 상태인 회원은 계정을 만들지 않아요. 계정이 있던 회원이 해지되면 계정과 기록은 남고 코치 화면에 '해지'로 표시돼요.<br />
+        · 상품마다 담당 코치가 다르면 그 코치들이 모두 함께 관리해요.<br />
         · 매달 새 엑셀을 올리면 새 회원은 추가되고, 다시 입회한 회원은 해지 표시가 풀려요.
       </div>
       <label style={css(`${btnDark}; display: inline-flex; align-items: center; margin-top: 8px; opacity: ${busy ? 0.5 : 1}`)}>
@@ -291,10 +293,11 @@ function Roster({ accs, reload }) {
       {res && <div style={css(`margin-top: 16px; border-top: 1.5px solid ${C.ink}`)}>
         <Row k="코치" v={`${res.coaches.length}명 (새 계정 ${res.newCoaches}명)`} />
         <Row k="회원" v={`${res.members.length}명 (새 계정 ${res.newMembers}명)`} />
-        <Row k="그중 해지" v={<span style={css(`color: ${C.red}`)}>{term}명</span>} />
+        <Row k="그중 해지" v={<span style={css(`color: ${C.red}`)}>{term}명 (계정 없는 {res.termNew}명은 만들지 않음)</span>} />
+        <Row k="코치 여러 명이 함께 관리" v={`${res.multi}명`} />
         <button style={css(`${btnDark}; margin-top: 14px; background: ${C.red}; border-color: ${C.red}`)} disabled={busy} onClick={run}>이대로 계정 만들기 · 갱신</button>
       </div>}
-      {done && <div style={css(`font-size: 14px; font-weight: 800; color: #1F5FBF; margin-top: 14px`)}>끝났어요 · 새 계정 {done.new}개, 갱신 {done.updated}개{done.skipped ? `, 건너뜀 ${done.skipped}개` : ''}</div>}
+      {done && <div style={css(`font-size: 14px; font-weight: 800; color: #1F5FBF; margin-top: 14px`)}>끝났어요 · 새 계정 {done.new}개, 갱신 {done.updated}개{done.terminated_skipped ? `, 해지라 안 만듦 ${done.terminated_skipped}명` : ''}{done.skipped ? `, 건너뜀 ${done.skipped}개` : ''}</div>}
       <div style={css(`font-size: 13px; font-weight: 800; color: ${C.red}; min-height: 18px; margin-top: 8px`)} role="alert">{err}</div>
     </div>
   );

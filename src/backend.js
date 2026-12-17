@@ -83,7 +83,10 @@ function supabaseBackend() {
     async removeMember(sid) { const { error } = await sb.rpc('remove_member', { sid }); if (error) fail(error); },
     async students() {
       const { data: u } = await sb.auth.getUser();
-      const { data, error } = await sb.from('profiles').select('*, planners(data, updated_at)').eq('coach_id', u.user.id).order('created_at');
+      const { data: links } = await sb.from('coach_links').select('student_id').eq('coach_id', u.user.id);
+      const ids = (links || []).map(l => l.student_id);
+      const { data, error } = await sb.from('profiles').select('*, planners(data, updated_at)')
+        .or('coach_id.eq.' + u.user.id + (ids.length ? ',id.in.(' + ids.join(',') + ')' : '')).eq('role', 'student').order('created_at');
       if (error) fail(error);
       return data.map(p => ({ ...p, data: (Array.isArray(p.planners) ? p.planners[0] : p.planners)?.data || {} }));
     },
