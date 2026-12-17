@@ -168,10 +168,8 @@ function Accounts({ me, accs, reload, role }) {
   return (
     <div style={css(`display: grid; grid-template-columns: minmax(0, 1fr) ${sel ? '340px' : '0px'}; gap: 18px; align-items: start`)}>
       <div style={css(card)}>
-        <div style={css(`display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px`)}>
-          <input aria-label="검색" placeholder={isCoach ? '이름·코치ID 검색' : '이름·아이디·학교 검색'} value={q} onChange={e => setQ(e.target.value)} style={css(`${input}; flex: 1 1 200px`)} />
-          <span style={css(small)}>{isCoach ? '코치' : '회원'} {total}명</span>
-        </div>
+        <div style={css(`${small}; margin-bottom: 4px`)}>{isCoach ? '코치' : '회원'} {total}명</div>
+        <input aria-label="검색" placeholder={isCoach ? '이름·코치ID 검색' : '이름·아이디·학교 검색'} value={q} onChange={e => setQ(e.target.value)} style={css(`${input}; width: 100%; box-sizing: border-box; margin-bottom: 12px`)} />
         <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: ${isCoach ? 560 : 680}px`)}>
           <thead><tr>{heads.map(h => <th key={h} style={css(th)}>{h}</th>)}</tr></thead>
           <tbody>{list.map(a => (
