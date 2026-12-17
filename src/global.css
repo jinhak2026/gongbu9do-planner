@@ -12,3 +12,4 @@ button:disabled{cursor:default}
 .task[draggable="true"]:hover{background:#F5F6F8 !important}
 @media (hover: none){.task .del{opacity:1}}
 #fb::placeholder{color:#C9CED5;opacity:1}
+.lgin:focus,.lgin:focus-visible{outline:none;background:#F7F8FA}

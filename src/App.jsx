@@ -33,7 +33,7 @@ function Field({ id, label: l, inline, ...rest }) {
   if (inline) return (
     <div style={css(`display: flex; align-items: stretch; border-bottom: 1.5px solid #1F2328`)}>
       <label htmlFor={id} style={css(`flex: 0 0 auto; width: 104px; box-sizing: border-box; display: flex; align-items: center; font-size: 14px; font-weight: 900; white-space: nowrap; border-right: 1px dashed #C9CED5; cursor: text`)}>{l}</label>
-      <input id={id} style={css(`flex: 1; min-width: 0; box-sizing: border-box; border: 0; padding: 14px 12px; font-size: 16px; font-weight: 600; background: transparent; font-family: inherit; outline-offset: -2px`)} {...rest} />
+      <input id={id} className="lgin" style={css(`flex: 1; min-width: 0; box-sizing: border-box; border: 0; padding: 14px 12px; font-size: 16px; font-weight: 600; background: transparent; font-family: inherit`)} {...rest} />
     </div>);
   return <div><label htmlFor={id} style={label}>{l}</label><input id={id} style={input} {...rest} /></div>;
 }
