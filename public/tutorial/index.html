@@ -195,6 +195,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sj.on{border-color:#1F2328}
 .inp{flex:1 1 220px;border:1px solid #D5D8DD;border-radius:10px;padding:9px 12px;font-size:14px;min-height:40px;background:#fff}
 .inp .ph{color:#B7BDC5}
+.clr{width:36px;height:36px;border-radius:99px;background:#F1F2F4;color:#59616B;font-size:18px;font-weight:800;display:grid;place-items:center;margin-left:-4px}
 .wk{background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(31,35,40,.08);padding:20px 24px;margin-top:14px}
 .wk-h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.5px solid #1F2328;padding-bottom:12px}
 .wk-h b{font-size:26px;font-weight:900;letter-spacing:-1px}
@@ -365,7 +366,7 @@ const SCR={
   return `<div class="pg"><div style="max-width:1240px;margin:0 auto">
    ${hdr('week')}
    <div class="inbar" data-k="inbar"><label>할 일 쓰기</label>${Object.entries(SUBJ).map(([k,[n,c]])=>`<span class="sj${s.subj===k?' on':''}" data-k="sj-${k}"><i style="background:${c}"></i>${n}</span>`).join('')}
-    <span class="inp" data-k="text">${s.text?'수학 문제집 p.48-52':'<span class="ph">예: 문제집 p.48–52</span>'}</span><span class="tsel" style="margin:0">30분 ▾</span><span style="font-size:12px;color:#59616B;font-weight:700">→ 아래 날짜의 + 를 누르면 그날에 들어가요</span></div>
+    <span class="inp" data-k="text">${s.text?'수학 문제집 p.48-52':'<span class="ph">예: 문제집 p.48–52</span>'}</span>${s.text?'<span class="clr" data-k="clr">×</span>':''}<span class="tsel" style="margin:0">30분 ▾</span><span style="font-size:12px;color:#59616B;font-weight:700">→ 아래 날짜의 + 를 누르면 그날에 들어가요</span></div>
    <div class="wk"><div class="wk-h"><div><b>12월 3주</b><small>12.15 – 12.21</small></div><small>· 계획 달성률 <b style="color:#D6304A;font-size:16px">63<u class="un">%</u></b></small></div>
     <div class="grid7">${DOW.map((d,i)=>`<div class="dcol"><div class="dh"><span style="${i>4?'color:#D6304A':''}">${d} ${15+i}</span>${cls.includes(i)?`<img src="${MARK}" alt="수업일">`:''}</div>
      ${base[i].map((t,j)=>`<div class="tk${t.d?' done':''}${t.n?' new':''}"${t.n?' data-k="newtask"':''}><i style="background:${SUBJ[t.s][1]}"></i>${t.t}</div>`).join('')}<span class="plus" data-k="plus${i}">+</span></div>`).join('')}</div></div>
@@ -440,7 +441,7 @@ const STEPS=[
  {ch:3,scr:'planner',s:{},hot:'sj-math',t:'할 일 쓰기 · 과목 수학을 고르세요',cap:'<p>할 일을 넣으려면 먼저 <b>과목</b>을 골라요. 과목마다 색이 달라요.</p>'},
  {ch:3,scr:'planner',s:{subj:'math'},hot:'text',t:'할 일을 입력하세요',cap:'<p>할 일을 <b>구체적으로</b> 써요. 교재와 쪽수까지 쓰면 학생이 바로 시작할 수 있어요.</p><p class="ex">예시 · 수학 문제집 p.48-52</p>'},
  {ch:3,scr:'planner',s:{subj:'math',text:1},hot:'plus3',t:'목요일의 +를 클릭하세요',cap:'<p>할 일을 넣을 <b>날짜의 +</b>를 누르면 그날에 들어가요.</p><p>날짜 옆 <b>주황색 표시</b>가 수업일이에요.</p>'},
- {ch:3,scr:'planner',s:{subj:'math',text:1,added:1},mark:'newtask',t:'할 일이 들어갔어요',cap:'<p>학생 화면에도 <b>바로</b> 나타나요. 학생이 다 하고 체크하면 줄이 그어지고, 달성률에 반영돼요.</p>'},
+ {ch:3,scr:'planner',s:{subj:'math',text:1,added:1},mark:'newtask',t:'할 일이 들어갔어요',cap:'<p>학생 화면에도 <b>바로</b> 나타나요. 학생이 다 하고 체크하면 줄이 그어지고, 달성률에 반영돼요.</p>'+ul(['쓴 내용은 <b>그대로 남아요</b>. 다른 날의 +를 누르면 같은 할 일을 또 넣을 수 있어요.','과목을 바꾸거나 오른쪽 <b>×</b>를 누르면 한 번에 지워져요.','이미 넣은 할 일은 <b>글자를 누르면 고칠 수</b> 있어요. Enter로 저장해요.'])},
  {ch:3,scr:'planner',s:{added:1},hot:'tab-day',t:'일간 탭을 클릭하세요',cap:'<p>위쪽 탭에서 <b>일간</b>을 누르면 하루 화면이 나와요.</p>'},
  {ch:3,scr:'day',s:{},mark:'tt',t:'일간 · TIME TABLE',cap:'<p>하루를 <b>10분 칸</b>으로 나눈 타임테이블이에요. 과목 색으로 칠해져 있어 언제 무엇을 공부했는지 한눈에 보여요.</p><p>칸을 눌러 <b>직접 칠하거나</b>, 오른쪽 위 <b>타이머</b>를 켜고 끄면 공부한 시간만큼 칠해져요.</p>'},
  {ch:3,scr:'day',s:{},hot:'memo',t:'MEMO 칸에 적어 보세요',cap:'<p><b>MEMO</b>는 학생과 코치가 <b>함께 쓰고 함께 보는</b> 메모 칸이에요. 날짜마다 따로 저장돼요.</p><p class="ex">예시 · 목요일 수업 때 수학 2단원 서술형 같이 보기</p>'},
