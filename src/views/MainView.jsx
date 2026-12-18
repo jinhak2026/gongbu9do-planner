@@ -112,7 +112,7 @@ export default function MainView(v) {
 <div style={css(`display: flex; flex-direction: column; flex: 1`)}>
 {(d.tasks || []).map((k, _i2) => (<Fragment key={_i2}>
 <div className="task" draggable={k.editing ? 'false' : 'true'} onDragStart={k.dragStart} onDragEnd={k.dragEnd} onDragOver={k.over} onDrop={k.drop} style={css(`display: flex; gap: 4px; align-items: flex-start; border-bottom: 1px solid #E3E6EA; border-top: ${k.dropLine}; padding: 4px 2px 4px 4px; cursor: grab; opacity: ${k.op}`)}>
-<button aria-label="완료 표시" onClick={k.toggle} style={css(`flex: 0 0 28px; height: 32px; border: 0; background: transparent; padding: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 6px`)}><span style={css(`width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid #1F2328; background: ${k.box}; color: #fff; font-size: 11px; font-weight: 900; line-height: 14px; text-align: center`)}>{k.mark}</span></button>
+<button aria-label="완료 표시" onClick={k.toggle} style={css(`flex: 0 0 24px; height: 32px; border: 0; background: transparent; padding: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 9px`)}><span style={css(`width: 11px; height: 11px; border-radius: 3px; border: 1.2px solid #1F2328; background: ${k.box}; color: #fff; font-size: 8px; font-weight: 900; line-height: 10px; text-align: center; box-sizing: border-box`)}>{k.mark}</span></button>
 {(k.editing) ? (<input autoFocus aria-label="할 일 고치기" value={k.editText} onChange={k.onEdit} onBlur={k.commitEdit} onKeyDown={k.editKey} style={css(`flex: 1; min-width: 0; font-size: 13px; font-weight: 600; font-family: inherit; border: 1.5px solid #1F2328; border-radius: 6px; padding: 4px 6px; margin-top: 2px`)} />) : (<span onClick={k.startEdit} title="눌러서 고치기" style={css(`flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; font-weight: 600; padding-top: 5px; cursor: text`)}><span style={css(`display: inline-block; font-size: 10.5px; font-weight: 900; line-height: 16px; padding: 0 5px; border-radius: 4px; background: ${k.color}; color: #1F2328; margin-right: 5px; vertical-align: 1px; white-space: nowrap`)}>{k.subjName}</span>{k.text}</span>)}
 <button className="del" aria-label="삭제" onClick={k.remove} style={css(`flex: 0 0 26px; height: 32px; border: 0; background: transparent; color: #8A929C; font-size: 16px; font-weight: 700; padding: 0`)}>×</button>
 </div>
@@ -172,7 +172,7 @@ export default function MainView(v) {
 <div style={css(`flex: 0 0 auto; font-size: 12px; color: #59616B; padding-right: 8px`)}>{k.min}</div>
 {(k.real) && (<>
 <button aria-label="완료 표시" onClick={k.toggle} style={css(`flex: 0 0 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center`)}>
-<span style={css(`width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid #1F2328; background: ${k.box}; color: #fff; font-size: 14px; font-weight: 900; line-height: 20px; text-align: center`)}>{k.mark}</span>
+<span style={css(`width: 15px; height: 15px; border-radius: 4px; border: 1.3px solid #1F2328; background: ${k.box}; color: #fff; font-size: 10px; font-weight: 900; line-height: 13px; text-align: center; box-sizing: border-box`)}>{k.mark}</span>
 </button>
 <button className="del" aria-label="삭제" onClick={k.remove} style={css(`flex: 0 0 36px; height: 44px; border: 0; background: transparent; color: #8A929C; font-size: 18px; font-weight: 700`)}>×</button>
 </>)}
