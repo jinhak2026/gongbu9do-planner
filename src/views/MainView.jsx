@@ -321,13 +321,16 @@ export default function MainView(v) {
 <div style={css(`position: absolute; top: 278px; left: ${xl.x}px; width: 44px; margin-left: -22px; text-align: center; font-size: 11px; font-weight: 700; color: #59616B; line-height: 1.3`)}>{xl.l}{(xl.sub) && (<div style={css(`font-size: 10px; color: #D6304A; font-weight: 800`)}>{xl.sub}</div>)}</div>
 </Fragment>))}
 {(v.chart.segs || []).map((sg, _i0) => (<Fragment key={_i0}>
-<div style={css(`position: absolute; left: ${sg.x}px; top: ${sg.y}px; width: ${sg.w}px; height: ${sg.h}px; margin-top: ${sg.mt}px; background: ${sg.c}; opacity: ${sg.op}; transform: rotate(${sg.a}deg); transform-origin: 0 50%; border-radius: 2px`)}></div>
+<div style={css(`position: absolute; left: ${sg.x}px; top: ${sg.y}px; width: ${sg.w}px; height: 0; margin-top: ${sg.mt}px; border-top: ${sg.h}px dashed ${sg.c}; opacity: ${sg.op}; transform: rotate(${sg.a}deg); transform-origin: 0 50%`)}></div>
 </Fragment>))}
 {(v.chart.dots || []).map((dt, _i0) => (<Fragment key={_i0}>
-<div title={dt.tip} style={css(`position: absolute; left: ${dt.x}px; top: ${dt.y}px; width: ${dt.r}px; height: ${dt.r}px; margin: ${dt.m}px 0 0 ${dt.m}px; border-radius: 999px; background: ${dt.c}; border: 2px solid #fff; box-sizing: border-box; opacity: ${dt.op}`)}></div>
+<div title={dt.tip} style={css(`position: absolute; left: ${dt.x}px; top: ${dt.y}px; width: ${dt.r}px; height: ${dt.r}px; margin: ${dt.m}px 0 0 ${dt.m}px; box-sizing: border-box; opacity: ${dt.op}; ${dt.look}`)}></div>
 </Fragment>))}
 </div>
 </div>
+{(v.chart.shapeKey || []).length > 0 && (<div style={css(`display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 2px 0 0 40px; font-size: 11px; font-weight: 800; color: #59616B`)}>
+{v.chart.shapeKey.map(sk => (<span key={sk.l} style={css(`color: #8A929C; font-weight: 700`)}>{sk.l}</span>))}
+</div>)}
 </div>
 <div style={css(`flex: 0 1 260px; min-width: 220px; display: flex; flex-direction: column`)}>
 <div style={css(`font-size: 12px; font-weight: 900; color: #59616B; padding-bottom: 6px`)}>과목을 누르면 그 과목만 강조돼요</div>
@@ -339,7 +342,7 @@ export default function MainView(v) {
 <span style={css(`width: 44px; text-align: right; font-size: 12px; font-weight: 800; color: ${lg.deltaColor}`)}>{lg.delta}</span>
 </button>
 </Fragment>))}
-<div style={css(`font-size: 11px; color: #59616B; font-weight: 700; border-top: 1px solid #E3E6EA; padding-top: 8px`)}>최근 점수 · 직전 대비, 100점 환산</div>
+<div style={css(`font-size: 11px; color: #59616B; font-weight: 700; border-top: 1px solid #E3E6EA; padding-top: 8px`)}>최근 점수 · 추세(한 달에 몇 점씩), 100점 환산</div>
 </div>
 </div>
 
@@ -399,3 +402,4 @@ export default function MainView(v) {
 </div>
   </>);
 }
+

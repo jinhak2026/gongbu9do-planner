@@ -138,18 +138,36 @@ export default class Planner extends DCLogic {
     const xOfDay = d => L + (d - start) / view.span * pw;
     const yOf = p => BOT - (Math.max(YMIN, p) - YMIN) / (100 - YMIN) * (BOT - TOP);
     const segs = [], dots = [], legend = [];
+    // 과목별 색으로 점을 찍고, 점끼리 잇는 대신 과목마다 추세선(최소제곱 직선) 하나
+    const pctOf = t => t.score / t.max * 100;
+    const trend = xs => {  // xs: [{day, p}] → { a, b } (p = a + b*day), 날짜가 2개 이상 다를 때만
+      if (xs.length < 2 || new Set(xs.map(q => q.day)).size < 2) return null;
+      const n = xs.length, mx = xs.reduce((s, q) => s + q.day, 0) / n, my = xs.reduce((s, q) => s + q.p, 0) / n;
+      let sxy = 0, sxx = 0; xs.forEach(q => { sxy += (q.day - mx) * (q.p - my); sxx += (q.day - mx) ** 2; });
+      const b = sxy / sxx; return { a: my - b * mx, b };
+    };
+    // 같은 날 시험이 여러 개면 옆으로 살짝 벌려 겹치지 않게
+    const sameDay = {}; list.forEach(x => { (sameDay[x.day] = sameDay[x.day] || []).push(x); });
+    const offX = new Map(); Object.values(sameDay).forEach(g => g.forEach((x, i) => offX.set(x, (i - (g.length - 1) / 2) * 9)));
     Object.keys(SUBJ).forEach(k => {
       const ts = list.filter(x => x.t.s === k); if (!ts.length) return;
-      const on = !st.focusSubj || st.focusSubj === k; const op = on ? 1 : 0.15;
-      const pts = ts.map(({ t, day }) => ({ x: xOfDay(day), y: yOf(t.score / t.max * 100), p: Math.round(t.score / t.max * 100), t }));
-      for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; if (b.x < L - 2000 || a.x > W + 2000) continue; const dx = b.x - a.x, dy = b.y - a.y; const h = st.focusSubj === k ? 2.5 : 1.5;
-        segs.push({ x: a.x, y: a.y, w: Math.sqrt(dx * dx + dy * dy), h, mt: -h / 2, a: Math.atan2(dy, dx) * 180 / Math.PI, c: LC[k], op }); }
-      pts.forEach(pt => { if (pt.x < L - 10 || pt.x > W + 10) return; const r = st.focusSubj === k ? 12 : 10; dots.push({ x: pt.x, y: pt.y, r, m: -r / 2, c: LC[k], op, tip: SUBJ[k].name + ' · ' + pt.t.name + ' ' + pt.t.score + '/' + pt.t.max + ' (' + pt.t.date + ')' }); });
+      const on = !st.focusSubj || st.focusSubj === k; const op = on ? 1 : 0.15; const big = st.focusSubj === k;
+      const tr = trend(ts.map(x => ({ day: x.day, p: pctOf(x.t) })));
+      if (tr) {
+        const d0 = ts[0].day, d1 = ts[ts.length - 1].day;
+        const ax = xOfDay(d0), ay = yOf(tr.a + tr.b * d0), bx = xOfDay(d1), by = yOf(tr.a + tr.b * d1);
+        const dx = bx - ax, dy = by - ay; const h = big ? 2.5 : 2;
+        segs.push({ x: ax, y: ay, w: Math.sqrt(dx * dx + dy * dy), h, mt: -h / 2, a: Math.atan2(dy, dx) * 180 / Math.PI, c: LC[k], op: op * 0.6 });
+      }
+      ts.forEach(x => { const X = xOfDay(x.day) + offX.get(x); if (X < L - 10 || X > W + 10) return; const r = big ? 12 : 10;
+        dots.push({ x: X, y: yOf(pctOf(x.t)), r, m: -r / 2, c: LC[k], op, look: `border-radius: 999px; background: ${LC[k]}; border: 2px solid #fff`,
+          tip: SUBJ[k].name + ' · ' + x.t.name + ' ' + x.t.score + '/' + x.t.max + ' (' + x.t.date + ')' }); });
       let delta = '', deltaColor = '#59616B';
-      if (ts.length > 1) { const d = pts[pts.length - 1].p - pts[pts.length - 2].p; delta = d === 0 ? '유지' : (d > 0 ? '+' + d : String(d)); deltaColor = d > 0 ? '#1F5FBF' : d < 0 ? '#D6304A' : '#59616B'; }
-      legend.push({ name: SUBJ[k].name, count: ts.length + '회', last: pts[pts.length - 1].p, delta, deltaColor, c: LC[k], op: on ? 1 : 0.45,
-        bg: st.focusSubj === k ? '#F5F6F8' : 'transparent', pick: () => this.setState({ focusSubj: this.state.focusSubj === k ? null : k }) });
+      if (tr) { const m = Math.round(tr.b * 30 * 10) / 10; delta = Math.abs(m) < 0.5 ? '유지' : (m > 0 ? '▲' + Math.abs(m) : '▼' + Math.abs(m)); deltaColor = Math.abs(m) < 0.5 ? '#59616B' : m > 0 ? '#1F5FBF' : '#D6304A'; }
+      legend.push({ name: SUBJ[k].name, count: ts.length + '회', last: Math.round(pctOf(ts[ts.length - 1].t)), delta, deltaColor, c: LC[k], op: on ? 1 : 0.45,
+        bg: big ? '#F5F6F8' : 'transparent', pick: () => this.setState({ focusSubj: this.state.focusSubj === k ? null : k }) });
     });
+    const shapeKey = segs.length ? [{ l: '점선은 과목별 추세선이에요 · 시험 종류와 상관없이 전체 흐름을 보여 줘요', c: '' }] : [];
     const grid = [40, 50, 60, 70, 80, 90, 100].map(v => ({ v, y: yOf(v), ty: yOf(v) - 7, style: v === 40 ? 'solid' : 'dashed' }));
     // 눈금: 넓게 보면 월, 좁게 보면 주
     const sd = new Date(start * 864e5), cols = [], xs = [];
@@ -163,7 +181,7 @@ export default class Planner extends DCLogic {
     if (xs.length && !xs.some(x => x.sub)) xs[0].sub = String(xs[0].yy);
     const fmt = d => { const x = new Date(d * 864e5); return x.getUTCFullYear() + '.' + (x.getUTCMonth() + 1); };
     const isDef = !st.cv || (Math.abs(view.end - defView.end) < 1 && Math.abs(view.span - defView.span) < 1);
-    const chart = { grid, xs, segs, dots, cols, range: fmt(start) + ' – ' + fmt(view.end - 1), isDef, cursor: st.dragging ? 'grabbing' : 'grab',
+    const chart = { grid, xs, segs, dots, cols, shapeKey, range: fmt(start) + ' – ' + fmt(view.end - 1), isDef, cursor: st.dragging ? 'grabbing' : 'grab',
       zoomIn: () => this.zoomAt(0.7, 0.5), zoomOut: () => this.zoomAt(1 / 0.7, 0.5),
       prev: () => this.setView({ span: view.span, end: view.end - view.span / 2 }), next: () => this.setView({ span: view.span, end: view.end + view.span / 2 }),
       reset: () => super.setState({ cv: null }),
