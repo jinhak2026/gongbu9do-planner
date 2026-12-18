@@ -159,10 +159,8 @@ export default function MainView(v) {
 <div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1.5px`)}>TASKS</div>
 <div style={css(`display: flex; align-items: center; gap: 10px`)}>
 <div style={css(`font-size: 12px; font-weight: 700; color: #59616B`)}>{v.dDoneTxt}</div>
-<button onClick={v.openPhoto} disabled={v.photoBusy} style={css(`border: 1px solid #1F2328; background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 800; min-height: 30px`)}>{v.photoLabel}</button>
 </div>
 </div>
-{(v.photoErr) && (<><div role="alert" style={css(`font-size: 13px; font-weight: 800; color: #D6304A; padding: 8px 2px 0`)}>{v.photoErr}</div></>)}
 {(v.dayTasks || []).map((k, _i0) => (<Fragment key={_i0}>
 <div className="task" draggable={k.editing ? 'false' : k.drag} onDragStart={k.dragStart} onDragEnd={k.dragEnd} onDragOver={k.over} onDrop={k.drop} style={css(`display: flex; align-items: center; border-bottom: 1px solid #E3E6EA; border-top: ${k.dropLine}; min-height: 44px; cursor: ${k.cursor}; opacity: ${k.op}`)}>
 <div style={css(`flex: 0 0 32px; font-size: 13px; font-weight: 900; border-right: 1px solid #E3E6EA; align-self: stretch; display: flex; align-items: center; justify-content: center`)}>{k.subjCol}</div>
@@ -212,19 +210,7 @@ export default function MainView(v) {
 <div style={css(`border-top: 2px solid #1F2328; padding: 12px 2px`)}>
 <label htmlFor="fb" style={css(`display: block; font-size: 11px; font-weight: 900; letter-spacing: 1.5px`)}>MEMO</label>
 <textarea id="fb" value={v.fbText} onChange={v.onFb} rows={2} placeholder="오늘 기억할 것, 다음 수업에 이야기할 것 등을 자유롭게 적어요" style={css(`width: 100%; box-sizing: border-box; margin-top: 8px; border: 0; border-bottom: 1px dashed #D5D8DD; resize: vertical; font-family: inherit; font-size: 15px; line-height: 1.6; font-weight: 600; padding: 4px 0; background: transparent`)} />
-{((v.dayPhotos || []).length > 0) && (<>
-<div style={css(`display: flex; gap: 10px; flex-wrap: wrap; padding: 10px 0 4px`)}>
-{(v.dayPhotos || []).map((ph, _ip) => (<Fragment key={_ip}>
-<div style={css(`position: relative; width: 96px`)}>
-<button type="button" onClick={ph.open} aria-label="종이 플래너 사진 크게 보기" style={css(`display: block; width: 96px; height: 120px; padding: 0; border: 1px solid #E3E6EA; border-radius: 10px; overflow: hidden; background: #F5F6F8; cursor: zoom-in`)}>
-{(ph.url) ? (<img src={ph.url} alt="" style={css(`width: 100%; height: 100%; object-fit: cover; display: block`)} />) : (<span style={css(`font-size: 11px; color: #8A929C`)}>불러오는 중</span>)}
-</button>
-<div style={css(`font-size: 11px; font-weight: 700; color: #59616B; margin-top: 3px`)}>종이 플래너 · {ph.time}</div>
-<button type="button" onClick={ph.del} aria-label="사진 지우기" title="사진 지우기" style={css(`position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 999px; border: 0; background: #1F2328; color: #fff; font-size: 14px; font-weight: 800; padding: 0; line-height: 1`)}>×</button>
-</div>
-</Fragment>))}
-</div>
-</>)}
+
 </div>
 </div>
 </>)}

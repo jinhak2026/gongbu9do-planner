@@ -101,7 +101,6 @@ function Dashboard({ accs, act }) {
         {tile('오늘 접속', todayV, `최근 7일 ${week.size}명 · 30일 ${month.size}명`, true)}
         {tile('오늘 플래너 기록', recToday + '명', `학생 ${students.length}명 중`)}
         {tile('이번 주 새 가입', newWeek, '최근 7일')}
-        {tile('사진 업데이트', photosWeek, '최근 7일 종이 플래너 사진 올린 횟수')}
       </div>
     </div>
 

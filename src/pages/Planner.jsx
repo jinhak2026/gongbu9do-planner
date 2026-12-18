@@ -16,7 +16,7 @@ const shift = (k, n) => { const d = parse(k); d.setDate(d.getDate() + n); return
 const monday = k => { const d = parse(k); const w = (d.getDay() + 6) % 7; return shift(k, -w); };
 const TODAY = key(new Date());
 const NOW = new Date();
-const PERSIST = ['tasks', 'cells', 'events', 'ddSet', 'classDays', 'classTime', 'classMoves', 'tests', 'presets', 'feedback', 'photos'];
+const PERSIST = ['tasks', 'cells', 'events', 'ddSet', 'classDays', 'classTime', 'classMoves', 'tests', 'presets', 'feedback'];
 const DEFAULTS = () => ({ tasks: [], cells: {}, events: {}, ddSet: {}, classDays: [], classTime: '', classMoves: {}, tests: [], feedback: {},
   presets: [
     { id: 1, s: 'eng', text: '영단어 1 Day', min: 30 }, { id: 2, s: 'math', text: '수학 오답노트', min: 40 },
@@ -59,47 +59,8 @@ export default class Planner extends DCLogic {
     const st = this.state; const d = parse(st.date);
     return (<>
       {super.render()}
-      <input ref={el => { this.fileEl = el; }} type="file" accept="image/*" style={{ display: 'none' }} onChange={e => this.onPhoto(e)} />
-      {st.viewPhoto && <div role="dialog" aria-modal="true" aria-label="종이 플래너 사진" onClick={() => super.setState({ viewPhoto: null })}
-        style={{ position: 'fixed', inset: 0, zIndex: 90, background: 'rgba(17,20,26,.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, cursor: 'zoom-out' }}>
-        <img src={st.viewPhoto} alt="종이 플래너 사진" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', borderRadius: 8 }} />
-        <button type="button" aria-label="닫기" style={{ position: 'absolute', top: 14, right: 14, width: 44, height: 44, borderRadius: 999, border: 0, background: '#fff', fontSize: 22, fontWeight: 800 }}>×</button>
-      </div>}
     </>);
   }
-  async onPhoto(e) {
-    const f = e.target.files && e.target.files[0]; e.target.value = '';
-    if (!f) return;
-    const k = this.state.date; const sid = this.props.studentId;
-    super.setState({ photoBusy: true, photoErr: '' });
-    try {
-      const src = URL.createObjectURL(f);
-      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('사진을 열 수 없어요')); i.src = src; });
-      const sc = Math.min(1, 1600 / Math.max(img.width, img.height));
-      const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(src);
-      const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85));
-      const path = await api.uploadPhoto(sid, k, blob);
-      api.logActivity('photo');
-      const ph = this.state.photos || {};
-      this.setState({ photos: { ...ph, [k]: [...(ph[k] || []), { p: path, at: Date.now(), by: this.props.me.role }] } });
-      super.setState({ photoBusy: false });
-    } catch (err) { super.setState({ photoBusy: false, photoErr: err.message || '사진을 올리지 못했어요' }); }
-  }
-  removePhoto(k, path) {
-    const ph = this.state.photos || {};
-    this.setState({ photos: { ...ph, [k]: (ph[k] || []).filter(x => x.p !== path) } });
-    api.removePhoto(path).catch(() => {});
-  }
-  async loadPhotoUrls() {
-    const have = this.state.photoUrls || {}; const want = [];
-    Object.values(this.state.photos || {}).forEach(a => (a || []).forEach(x => { if (!have[x.p] && !(this.askedUrls || (this.askedUrls = new Set())).has(x.p)) want.push(x.p); }));
-    if (!want.length) return;
-    want.forEach(p => this.askedUrls.add(p));
-    const urls = await api.photoUrls(want);
-    super.setState({ photoUrls: { ...(this.state.photoUrls || {}), ...urls } });
-  }
-  componentDidUpdate() { this.loadPhotoUrls(); }
   componentDidMount() {
     this.unsub = api.subscribePlanner(this.props.studentId, this.props.me,
       remote => {
@@ -304,11 +265,6 @@ export default class Planner extends DCLogic {
     const fb = st.feedback[st.date] || '';
     return {
       ...this.scoreVals(),
-      openPhoto: () => this.fileEl && this.fileEl.click(),
-      photoBusy: !!st.photoBusy, photoErr: st.photoErr || '', photoLabel: st.photoBusy ? '올리는 중…' : '사진 올리기',
-      dayPhotos: ((st.photos || {})[st.date] || []).map(x => ({ url: (st.photoUrls || {})[x.p] || '', time: new Date(x.at).toTimeString().slice(0, 5),
-        open: () => { const u = (this.state.photoUrls || {})[x.p]; if (u) super.setState({ viewPhoto: u }); },
-        del: () => this.removePhoto(st.date, x.p) })),
       presence: isCoach ? (peerStudent ? '학생과 함께 편집 중' : '') : (peerCoach ? '코치와 함께 편집 중' : ''),
       saveText: st.saveError ? '저장 안 됨 · 다시 시도 중' : st.saving ? '저장 중…' : '',
       saveColor: st.saveError ? '#D6304A' : '#8A929C',

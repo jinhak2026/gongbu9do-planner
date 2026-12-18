@@ -108,19 +108,6 @@ function supabaseBackend() {
       if (error) { let m = error.message; try { const b = await error.context.json(); if (b && b.error) m = b.error; } catch (_) {} throw new Error(m); }
       if (data && data.error) throw new Error(data.error);
     },
-    async uploadPhoto(sid, date, blob) {
-      const path = sid + '/' + date + '-' + Date.now() + '.jpg';
-      const { error } = await sb.storage.from('planner-photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
-      if (error) throw new Error(/bucket/i.test(error.message) ? '사진 저장소가 아직 준비되지 않았어요. 관리자에게 알려 주세요' : '사진을 올리지 못했어요. 잠시 뒤 다시 해 주세요');
-      return path;
-    },
-    async photoUrls(paths) {
-      if (!paths.length) return {};
-      const { data, error } = await sb.storage.from('planner-photos').createSignedUrls(paths, 3600);
-      if (error) return {};
-      const out = {}; (data || []).forEach(x => { if (x.signedUrl) out[x.path] = x.signedUrl; }); return out;
-    },
-    async removePhoto(path) { await sb.storage.from('planner-photos').remove([path]); },
     async patchPlanner(sid, patch) { const { error } = await sb.rpc('patch_planner', { sid, patch, cid: clientId }); if (error) fail(error); },
     subscribePlanner(sid, me, onRemote, onPresence) {
       const ch = sb.channel('planner-' + sid, { config: { presence: { key: me.id + ':' + clientId } } });
@@ -193,12 +180,6 @@ function demoBackend() {
     async adminActivity() { return []; }, async adminCodes() { return []; },
     async adminAddCode() { err('체험 모드'); }, async adminDeleteCode() { err('체험 모드'); },
     async adminUpdateUser() { err('체험 모드'); }, async adminUserAction() { err('체험 모드'); },
-    async uploadPhoto(sid, date, blob) {
-      const url = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
-      const path = sid + '/' + date + '-' + Date.now() + '.jpg'; try { localStorage.setItem('g9.photo.' + path, url); } catch (_) { err('체험 모드 저장 공간이 모자라요'); } return path;
-    },
-    async photoUrls(paths) { const o = {}; paths.forEach(p => { const u = localStorage.getItem('g9.photo.' + p); if (u) o[p] = u; }); return o; },
-    async removePhoto(path) { localStorage.removeItem('g9.photo.' + path); },
     async patchPlanner(sid, patch) {
       write('g9.planner.' + sid, { ...read('g9.planner.' + sid, {}), ...patch });
       if (bc) bc.postMessage({ t: 'planner', sid, cid: clientId, patch });
