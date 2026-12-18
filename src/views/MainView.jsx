@@ -120,11 +120,7 @@ export default function MainView(v) {
 {(k.open && !k.editing) && (<div style={css(`display: flex; margin-top: 7px; border-top: 1px solid #E3E6EA; padding-top: 5px`)}>
 <button className="tka" onClick={k.toggle} aria-label={k.done ? '완료 취소' : '완료'} title={k.done ? '완료 취소' : '완료'} style={css(`color: ${k.done ? '#59616B' : '#17804F'}`)}>{k.done ? (<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>) : (<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" /></svg>)}</button>
 <button className="tka" onClick={k.edit} aria-label="수정" title="수정"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg></button>
-<button className="tka" onClick={k.move} aria-label="다른 날로 이동" title="이동" aria-pressed={k.moving} style={css(`background: ${k.moving ? '#E3E6EA' : 'transparent'}`)}><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18" /><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" /></svg></button>
 <button className="tka" onClick={k.del} aria-label={k.delArmed ? '한 번 더 눌러 삭제' : '삭제'} title={k.delArmed ? '한 번 더 눌러 삭제' : '삭제'} style={css(`color: ${k.delArmed ? '#fff' : '#59616B'}; background: ${k.delArmed ? '#D6304A' : 'transparent'}`)}><svg viewBox="0 0 24 24"><path d="M4 7h16" /><path d="M10 11v6M14 11v6" /><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" /><path d="M9 7V4h6v3" /></svg></button>
-</div>)}
-{(k.moving) && (<div style={css(`display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 5px`)}>
-{(k.moveDays || []).map((m, _i3) => (<Fragment key={_i3}><button onClick={m.go} disabled={m.cur} aria-label={m.n + '일로 이동'} style={css(`min-width: 0; height: 30px; border: 0; border-radius: 6px; padding: 0; background: ${m.cur ? 'transparent' : '#fff'}; color: ${m.cur ? '#B7BDC5' : '#1F2328'}; font-family: inherit; font-size: 11px; font-weight: 800; line-height: 1.15; cursor: ${m.cur ? 'default' : 'pointer'}`)}>{m.l}<br />{m.n}</button></Fragment>))}
 </div>)}
 {(k.delArmed) && (<div style={css(`margin-top: 4px; text-align: right; font-size: 11px; font-weight: 800; color: #D6304A`)}>한 번 더 누르면 삭제돼요</div>)}
 </div>
@@ -136,7 +132,7 @@ export default function MainView(v) {
 </Fragment>))}
 </div>
 </div>
-<div style={css(`font-size: 12px; color: #59616B; font-weight: 700`)}>할 일을 누르면 완료 · 수정 · 이동 · 삭제를 할 수 있어요. 끌어서 다른 날짜나 순서로 옮길 수도 있어요. 날짜를 누르면 그날의 일간 플래너로 이동하고, 여기서 바꾼 것은 일간·월간에도 바로 반영돼요.</div>
+<div style={css(`font-size: 12px; color: #59616B; font-weight: 700`)}>할 일을 누르면 완료 · 수정 · 삭제를 할 수 있어요. 할 일을 끌어서 다른 날짜나 순서로 옮겨요. 날짜를 누르면 그날의 일간 플래너로 이동하고, 여기서 바꾼 것은 일간·월간에도 바로 반영돼요.</div>
 </div>
 </>)}
 

@@ -271,14 +271,11 @@ export default class Planner extends DCLogic {
       return { ...this.dragHandlers(t), ...ev, subj: SUBJ[t.s].ab, subjName: SUBJ[t.s].name, color: SUBJ[t.s].color, text: t.text, done: !!t.done, open,
         pick: e => { e.stopPropagation(); if (ev.editing) return; super.setState({ openTask: open ? null : t.id, moveTaskId: null, delTask: null, editId: null }); },
         toggle: e => { e.stopPropagation(); this.toggleTask(t.id); close(); },
-        edit: e => { e.stopPropagation(); super.setState({ moveTaskId: null, delTask: null }); ev.startEdit(); },
+        edit: e => { e.stopPropagation(); super.setState({ delTask: null }); ev.startEdit(); },
         commitEdit: () => { ev.commitEdit(); close(); },
         editKey: e => { ev.editKey(e); if (e.key === 'Enter' || e.key === 'Escape') close(); },
-        moving: st.moveTaskId === t.id, move: e => { e.stopPropagation(); super.setState({ moveTaskId: st.moveTaskId === t.id ? null : t.id, delTask: null }); },
         delArmed: st.delTask === t.id,
-        del: e => { e.stopPropagation(); if (st.delTask === t.id) { this.removeTask(t.id); close(); } else super.setState({ delTask: t.id, moveTaskId: null }); },
-        moveDays: (this._wk || []).map(k => { const dd = parse(k); return { l: '일월화수목금토'[dd.getDay()], n: dd.getDate(), cur: k === t.date,
-          go: e => { e.stopPropagation(); if (k !== t.date) this.moveTask(t.id, k); close(); } }; }) }; };
+        del: e => { e.stopPropagation(); if (st.delTask === t.id) { this.removeTask(t.id); close(); } else super.setState({ delTask: t.id }); } }; };
 
     const mon = monday(st.date);
     const wk = [0,1,2,3,4,5,6].map(i => shift(mon, i)); this._wk = wk;
