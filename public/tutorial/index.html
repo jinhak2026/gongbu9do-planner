@@ -159,6 +159,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bar em{font-style:normal;font-size:12px;font-weight:800}
 .st{font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap}
 .side{flex:1;display:flex;flex-direction:column;gap:16px}
+.sjt{display:inline-block;font-style:normal;font-size:10.5px;font-weight:900;line-height:16px;padding:0 5px;border-radius:4px;color:#1F2328;margin-right:5px;white-space:nowrap}
 .scg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.scg div{background:#F5F6F8;border-radius:8px;padding:8px 6px;text-align:center}.scg small{display:block;font-size:11px;font-weight:800;color:#59616B}.scg b{font-size:17px;font-weight:900}
 .scbtn{margin-top:12px;text-align:center;border:1.5px solid #1F2328;border-radius:10px;padding:11px;font-size:14px;font-weight:800}
 .scw{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
@@ -322,6 +323,7 @@ const MEM=[
 const TAG={'순항':['#EEF0F2','#1F2328'],'보통':['#F1F2F4','#1F2328'],'기록 쌓는 중':['#F1F2F4','#1F2328']};
 const tag=s=>TAG[s]||['#FBE9EA','#B42335'];
 const CURX=[["스터디","기본/응용공부법","기본 공부법, 응용 공부법"],["해빗","맞춤 플랜","나에게 맞는 계획 세우기"],["스터디","국어 기본/최상위 공부법","국어 기본 공부법, 최상위 공부법"],["스터디","영어 기본/최상위 공부법","영어 기본 공부법, 최상위 공부법"],["해빗","생활 균형","심신, 관계, 학습의 균형"],["스터디","독서 관리 기본","독서 관리 기본편"],["해빗","실천","실행력 키우기"],["스터디","수학 기본/최상위 공부법","수학 기본 공부법, 최상위 공부법"],["스터디","과학/사회 공부법","과학과 사회 기본공부법"],["스터디","수행평가 관리 및 학교 연계 활동","수행평가 관리 및 학교 연계 활동"],["스터디+","방학 기간 학습 관리","방학 기간 학습 관리"],["스터디+","독서 관리 심화","독서 관리 심화편"]];
+const PASTEL={kor:'#FFD9DE',math:'#D6E8FF',eng:'#D5F3E1',sci:'#E8E0FF',soc:'#FFF1C4',etc:'#FFE4D1'};
 const TRK={'커리어':['#FDECEF','#B42335'],'해빗':['#EAF1FB','#1D4ED8'],'스터디':['#ECF6F0','#17804F'],'스터디+':['#F3EEFB','#6B3FB8']};
 const SCX={type:'학습환경 부족유형',areas:['자기만족도','자기통제력','학습환경','진로이해'],sc:[66,64,52,62],cur:CURX};
 const DOW=['월','화','수','목','금','토','일'];
@@ -386,7 +388,7 @@ const SCR={
     <span class="inp" data-k="text">${s.text?'수학 문제집 p.48-52':'<span class="ph">예: 문제집 p.48–52</span>'}${s.text?'<span class="clr" data-k="clr">×</span>':''}</span><span class="tsel" style="margin:0">30분 ▾</span><span style="font-size:12px;color:#59616B;font-weight:700">→ 아래 날짜의 + 를 누르면 그날에 들어가요</span></div>
    <div class="wk"><div class="wk-h"><div><b>12월 3주</b><small>12.15 – 12.21</small></div><small>· 계획 달성률 <b style="color:#D6304A;font-size:16px">63<u class="un">%</u></b></small></div>
     <div class="grid7">${DOW.map((d,i)=>`<div class="dcol"><div class="dh"><span style="${i>4?'color:#D6304A':''}">${d} ${15+i}</span>${cls.includes(i)?`<img src="${MARK}" alt="수업일">`:''}</div>
-     ${base[i].map((t,j)=>`<div class="tk${t.d?' done':''}${t.n?' new':''}"${t.n?' data-k="newtask"':''}><i style="background:${SUBJ[t.s][1]}"></i>${t.t}</div>`).join('')}<span class="plus" data-k="plus${i}">+</span></div>`).join('')}</div></div>
+     ${base[i].map((t,j)=>`<div class="tk${t.d?' done':''}${t.n?' new':''}"${t.n?' data-k="newtask"':''}><em class="sjt" style="background:${PASTEL[t.s]}">${SUBJ[t.s][0]}</em>${t.t}</div>`).join('')}<span class="plus" data-k="plus${i}">+</span></div>`).join('')}</div></div>
   </div></div>`;},
  day:s=>{
   const tasks=[{s:'math',t:'오답 정리',d:1},{s:'sci',t:'교과서 2단원 읽기',d:0},{s:'math',t:'수학 문제집 p.48-52',d:0}];

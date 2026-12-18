@@ -264,7 +264,7 @@ export default class Planner extends DCLogic {
     const tabs = [['week', '주간'], ['day', '일간'], ['month', '월간'], ['stats', '누적']].map(([k, l]) => ({ label: l,
       bg: st.tab === k ? '#1F2328' : 'transparent', fg: st.tab === k ? '#fff' : '#1F2328', pick: () => this.setState({ tab: k }) }));
     const palette = Object.keys(SUBJ).map(k => ({ name: SUBJ[k].name, color: SUBJ[k].color, ring: st.sel === k ? '#1F2328' : '#E3E6EA', pick: () => this.setState(k === this.state.sel ? { sel: k } : { sel: k, newText: '', newMin: 0 }) }));
-    const mini = t => ({ ...this.dragHandlers(t), ...this.editVals(t), subj: SUBJ[t.s].ab, color: SUBJ[t.s].color, text: t.text, box: t.done ? '#1F2328' : '#fff', mark: t.done ? '✓' : '', toggle: () => this.toggleTask(t.id) });
+    const mini = t => ({ ...this.dragHandlers(t), ...this.editVals(t), subj: SUBJ[t.s].ab, subjName: SUBJ[t.s].name, color: SUBJ[t.s].color, text: t.text, box: t.done ? '#1F2328' : '#fff', mark: t.done ? '✓' : '', toggle: () => this.toggleTask(t.id) });
 
     const mon = monday(st.date);
     const wk = [0,1,2,3,4,5,6].map(i => shift(mon, i));
