@@ -1,8 +1,8 @@
 // 관리자 페이지: 사용현황 대시보드 · 계정 관리 · 코치ID 관리
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../backend.js';
 import { css } from '../css.js';
-import { today, shift, parse, studyMin, tasksOn, active, rate, daysSinceActive, hmKo } from '../stats.js';
+import { today, parse } from '../stats.js';
 
 const C = { ink: '#1F2328', sub: '#59616B', mute: '#8A929C', line: '#E3E6EA', red: '#D6304A', blue: '#7FA7E8', bg: '#F5F6F8' };
 const page = `font-family: 'SUIT', system-ui, sans-serif; color: ${C.ink}; background: ${C.bg}; min-height: 100vh; padding: 20px 16px 60px; box-sizing: border-box`;
@@ -26,21 +26,14 @@ const fmtWhen = iso => {
   return (d.getMonth() + 1) + '.' + d.getDate() + (days < 7 ? ' ' + hm : '');
 };
 const ROLE = { student: '회원', coach: '코치', admin: '관리자' };
-const coachIds = s => [s.coach_id, ...(s.coaches || [])].filter((v, i, a) => v && a.indexOf(v) === i);
 
 export default function Admin({ me }) {
   const [tab, setTab] = useState('dash');
-  const [accs, setAccs] = useState(null); const [act, setAct] = useState([]);
   const [err, setErr] = useState('');
   const [fb, setFb] = useState(null);
   const loadFb = async () => { try { setFb(await api.adminFeedback()); } catch (e) { setFb(f => f || []); setErr(e.message); } };
   useEffect(() => { loadFb(); const iv = setInterval(loadFb, 60000); return () => clearInterval(iv); }, []);
   const newFb = (fb || []).filter(f => !f.checked).length;
-  const load = async () => {
-    try { const [a, b] = await Promise.all([api.adminAccounts(), api.adminActivity(30)]); setAccs(a); setAct(b); setErr(''); }
-    catch (e) { setErr(e.message); setAccs(a => a || []); }
-  };
-  useEffect(() => { load(); const iv = setInterval(load, 60000); return () => clearInterval(iv); }, []);
 
   const tabBtn = k => css(`border: 0; border-radius: 999px; padding: 8px 18px; font-size: 14px; font-weight: 900; min-height: 38px; font-family: inherit; cursor: pointer; background: ${tab === k ? C.ink : 'transparent'}; color: ${tab === k ? '#fff' : C.ink}`);
   return (
@@ -60,41 +53,26 @@ export default function Admin({ me }) {
       </div>
       {err && <div style={css(`color: ${C.red}; font-weight: 800; font-size: 14px`)} role="alert">{err}</div>}
       {tab === 'fb' ? <FeedbackList list={fb} reload={loadFb} />
-        : !accs ? <div style={css(`padding: 60px; text-align: center; color: ${C.sub}; font-weight: 700`)}>불러오는 중…</div>
-        : tab === 'dash' ? <Dashboard accs={accs} act={act} />
-        : tab === 'stu' ? <Accounts key="stu" role="student" me={me} accs={accs} reload={load} />
-        : tab === 'coach' ? <Accounts key="coach" role="coach" me={me} accs={accs} reload={load} />
-        : <Roster accs={accs} reload={load} />}
+        : tab === 'dash' ? <Dashboard setErr={setErr} />
+        : tab === 'stu' ? <Accounts key="stu" role="student" me={me} />
+        : tab === 'coach' ? <Accounts key="coach" role="coach" me={me} />
+        : <Roster />}
     </div></div>
   );
 }
 
 /* ---------------------------------------------------------------- 사용현황 */
-function Dashboard({ accs, act }) {
-  const [coachOpen, setCoachOpen] = useState(false);
+const Loading = () => <div style={css(`padding: 60px; text-align: center; color: ${C.sub}; font-weight: 700`)}>불러오는 중…</div>;
+function Dashboard({ setErr }) {
+  const [o, setO] = useState(null);
   const T = today();
-  const students = accs.filter(a => a.role === 'student' && !a.terminated); const coaches = accs.filter(a => a.role === 'coach');
-  const visitDays = {}; const photoDays = {};
-  act.forEach(r => { const m = r.kind === 'visit' ? visitDays : photoDays; (m[r.day] = m[r.day] || new Set()).add(r.user_id); if (r.kind === 'photo') photoDays[r.day + '#n'] = (photoDays[r.day + '#n'] || 0) + r.n; });
-  const inRange = (from) => { const s = new Set(); Object.entries(visitDays).forEach(([d, set]) => { if (d >= from) set.forEach(u => s.add(u)); }); return s; };
-  const todayV = (visitDays[T] || new Set()).size; const week = inRange(shift(T, -6)); const month = inRange(shift(T, -29));
-  const newWeek = accs.filter(a => a.created_at && a.created_at.slice(0, 10) >= shift(T, -6)).length;
-  let photosWeek = 0; for (let i = 0; i < 7; i++) photosWeek += photoDays[shift(T, -i) + '#n'] || 0;
-
-  // 플래너 사용 (최근 7일)
-  let tasks7 = 0, done7 = 0, min7 = 0, writers7 = 0;
-  students.forEach(s => { let w = false; for (let i = 0; i < 7; i++) { const k = shift(T, -i); const ts = tasksOn(s.data, k); tasks7 += ts.length; done7 += ts.filter(t => t.done).length; min7 += studyMin(s.data, k); if (ts.length || studyMin(s.data, k)) w = true; } if (w) writers7++; });
-  const recToday = students.filter(s => tasksOn(s.data, T).length || studyMin(s.data, T)).length;
-
-  // 14일 막대
-  const days = Array.from({ length: 14 }, (_, i) => shift(T, i - 13));
-  const series = days.map(k => ({ k, v: (visitDays[k] || new Set()).size, rec: students.filter(s => active(s.data, k) || tasksOn(s.data, k).length).length }));
-  const max = Math.max(1, ...series.map(x => Math.max(x.v, x.rec)));
-
-  const idle = students.filter(s => !s.must_change_pw).map(s => ({ s, idle: Math.min(daysSinceActive(s.data), s.created_at ? Math.floor((Date.now() - new Date(s.created_at)) / 86400000) : 99) }))
-    .filter(x => x.idle >= 3).sort((a, b) => b.idle - a.idle);
-  const coachName = id => (accs.find(a => a.id === id) || {}).name || '미연결';
-
+  useEffect(() => {
+    const load = async () => { try { setO(await api.adminOverview()); setErr(''); } catch (e) { setErr(e.message); } };
+    load(); const iv = setInterval(load, 60000); return () => clearInterval(iv);
+  }, []);
+  if (!o) return <Loading />;
+  const series = o.series || [];
+  const max = Math.max(1, ...series.map(x => x.v));
   const tile = (label, value, sub, red) => (
     <div style={css(`flex: 1 1 150px; border-top: 2px solid ${C.ink}; padding: 12px 2px 4px`)}>
       <div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1px; color: ${C.sub}`)}>{label}</div>
@@ -104,54 +82,27 @@ function Dashboard({ accs, act }) {
   return (<>
     <div style={css(card)}>
       <div style={css(`display: flex; gap: 18px; flex-wrap: wrap`)}>
-        {tile('전체 회원', students.length + coaches.length, `학생 ${students.length} · 코치 ${coaches.length}`)}
-        {tile('오늘 접속', todayV, `최근 7일 ${week.size}명 · 30일 ${month.size}명`, true)}
-        {tile('오늘 플래너 기록', recToday + '명', `학생 ${students.length}명 중`)}
-        {tile('이번 주 새 가입', newWeek, '최근 7일')}
+        {tile('전체 회원', o.students + o.coaches, `학생 ${o.students} · 코치 ${o.coaches}` + (o.terminated ? ` · 해지 ${o.terminated}` : ''))}
+        {tile('오늘 접속', o.visitToday, `최근 7일 ${o.visitWeek}명 · 30일 ${o.visitMonth}명`, true)}
+        {tile('아직 첫 로그인 전', o.neverIn + '명', '처음 비밀번호를 안 바꾼 학생')}
+        {tile('이번 주 새 계정', o.newWeek, '최근 7일')}
       </div>
     </div>
 
     <div style={css(card)}>
-      <div style={css(h2)}><span>최근 14일</span><span style={css(small)}><Dot c={C.ink} /> 접속한 사람 &nbsp; <Dot c={C.blue} /> 플래너 기록한 학생</span></div>
+      <div style={css(h2)}><span>최근 14일 접속</span><span style={css(small)}>하루 접속한 사람 수</span></div>
       <div style={css(`display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; align-items: end; height: 170px; padding-top: 16px`)}>
         {series.map(x => (
-          <div key={x.k} title={`${fmtDay(x.k)} · 접속 ${x.v}명 · 기록 ${x.rec}명`} style={css(`display: flex; gap: 2px; align-items: flex-end; justify-content: center; height: 100%`)}>
-            <Bar h={x.v / max} c={C.ink} n={x.v} /><Bar h={x.rec / max} c={C.blue} n={x.rec} />
+          <div key={x.k} title={`${fmtDay(x.k)} · 접속 ${x.v}명`} style={css(`display: flex; align-items: flex-end; justify-content: center; height: 100%`)}>
+            <Bar h={x.v / max} c={C.ink} n={x.v} />
           </div>))}
       </div>
       <div style={css(`display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; border-top: 1px solid ${C.ink}; padding-top: 6px`)}>
         {series.map(x => <div key={x.k} style={css(`text-align: center; font-size: 11px; font-weight: 800; color: ${x.k === T ? C.red : C.sub}`)}>{fmtDay(x.k)}</div>)}
       </div>
     </div>
-
-    <div style={css(`display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px`)}>
-      <div style={css(card)}>
-        <div style={css(h2)}><span>최근 7일 플래너 사용</span></div>
-        <Row k="계획한 할 일" v={tasks7 + '개'} /><Row k="완료한 할 일" v={done7 + '개' + (tasks7 ? ` (${Math.round(done7 / tasks7 * 100)}%)` : '')} />
-        <Row k="타임테이블 공부 기록" v={hmKo(min7)} /><Row k="한 번이라도 기록한 학생" v={`${writers7} / ${students.length}명`} />
-      </div>
-      <div style={css(card)}>
-        <div style={css(h2)}><span>3일 넘게 기록 없는 학생</span><span style={css(small)}>{idle.length}명</span></div>
-        {idle.length === 0 ? <div style={css(`${small}; padding: 14px 0`)}>모두 잘 쓰고 있어요</div> :
-          idle.slice(0, 8).map(x => <Row key={x.s.id} k={<span>{x.s.name || x.s.login_id} <span style={css(small)}>· {coachIds(x.s).map(coachName).join(', ') || '미연결'} 코치</span></span>} v={<span style={css(`color: ${C.red}`)}>{x.idle >= 60 ? '60일+' : x.idle + '일'}</span>} />)}
-      </div>
-    </div>
-
-    <div style={css(card)}>
-      <button onClick={() => setCoachOpen(!coachOpen)} aria-expanded={coachOpen} style={css(`${h2}; width: 100%; border-top: 0; border-left: 0; border-right: 0; background: transparent; font-family: inherit; color: ${C.ink}; cursor: pointer; text-align: left; ${coachOpen ? '' : 'border-bottom: 0; padding-bottom: 0'}`)}><span>코치별 현황</span><span style={css(small)}>코치 {coaches.length}명 · {coachOpen ? '접기 ▴' : '펼치기 ▾'}</span></button>
-      {coachOpen && <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: 560px`)}>
-        <thead><tr><th style={css(th)}>코치</th><th style={css(th)}>코치ID</th><th style={css(th)}>담당 학생</th><th style={css(th)}>이번 주 기록한 학생</th><th style={css(th)}>최근 7일 달성률</th><th style={css(th)}>최근 접속</th></tr></thead>
-        <tbody>{coaches.map(c => { const mine = students.filter(s => coachIds(s).includes(c.id));
-          const w = mine.filter(s => { for (let i = 0; i < 7; i++) { const k = shift(T, -i); if (tasksOn(s.data, k).length || studyMin(s.data, k)) return true; } return false; }).length;
-          const rs = mine.map(s => rate(s.data, shift(T, -7), shift(T, -1))).filter(r => r != null);
-          return <tr key={c.id}><td style={css(`${td}; font-weight: 800`)}>{c.name}</td><td style={css(td)}>{c.invite_code}</td><td style={css(td)}>{mine.length}명</td><td style={css(td)}>{w}명</td>
-            <td style={css(td)}>{rs.length ? Math.round(rs.reduce((a, b) => a + b, 0) / rs.length) + '%' : '—'}</td><td style={css(td)}>{fmtWhen(c.last_seen)}</td></tr>; })}
-          {students.some(s => !coachIds(s).length) && <tr><td style={css(`${td}; color: ${C.sub}`)}>코치 미연결</td><td style={css(td)}></td><td style={css(td)}>{students.filter(s => !coachIds(s).length).length}명</td><td style={css(td)}></td><td style={css(td)}></td><td style={css(td)}></td></tr>}
-        </tbody></table></div>}
-    </div>
   </>);
 }
-const Dot = ({ c }) => <span style={css(`display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: ${c}; margin-right: 2px`)} />;
 const Bar = ({ h, c, n }) => (
   <div style={css(`flex: 0 1 14px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%`)}>
     {n > 0 && <div style={css(`font-size: 10px; font-weight: 800; color: ${C.sub}`)}>{n}</div>}
@@ -161,21 +112,24 @@ const Row = ({ k, v }) => (
   <div style={css(`display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid ${C.line}; font-size: 14px; font-weight: 700`)}><span>{k}</span><span style={css(`font-weight: 900`)}>{v}</span></div>);
 
 /* ---------------------------------------------------------------- 회원 · 코치 관리 */
-function Accounts({ me, accs, reload, role }) {
-  const [q, setQ] = useState(''); const [selId, setSelId] = useState(null);
-  const coaches = accs.filter(a => a.role === 'coach');
-  const name = id => (accs.find(a => a.id === id) || {}).name || '';
+const PER = 50;
+function Accounts({ me, role }) {
+  const [q, setQ] = useState(''); const [qq, setQq] = useState(''); const [pg, setPg] = useState(0);
+  const [data, setData] = useState(null); const [err, setErr] = useState(''); const [selId, setSelId] = useState(null);
   const isCoach = role === 'coach';
-  const list = useMemo(() => accs.filter(a => a.role === role &&
-    (!q.trim() || [a.name, a.login_id, a.school, a.invite_code].join(' ').toLowerCase().includes(q.trim().toLowerCase())))
-    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko')), [accs, q, role]);
-  const total = accs.filter(a => a.role === role).length;
-  const sel = accs.find(a => a.id === selId && a.role === role);
+  useEffect(() => { const t = setTimeout(() => { setQq(q.trim()); setPg(0); }, 300); return () => clearTimeout(t); }, [q]);
+  const reload = async () => { try { setData(await api.adminList(role, qq, pg * PER, PER)); setErr(''); } catch (e) { setErr(e.message); setData(d => d || { rows: [], total: 0, found: 0 }); } };
+  useEffect(() => { reload(); }, [qq, pg]);
+  if (!data) return <Loading />;
+  const list = data.rows; const total = data.total; const pages = Math.max(1, Math.ceil(data.found / PER));
+  const sel = list.find(a => a.id === selId);
   const heads = isCoach ? ['이름', '코치ID (아이디)', '담당 학생', '가입', '최근 접속'] : ['이름', '아이디', '학교 · 학년', '담당 코치', '가입', '최근 접속'];
+  const pBtn = d => css(`${btn}; padding: 4px 12px; min-height: 30px; ${d ? `opacity: .35; cursor: default` : ''}`);
   return (
     <div style={css(`display: grid; grid-template-columns: minmax(0, 1fr) ${sel ? '340px' : '0px'}; gap: 18px; align-items: start`)}>
       <div style={css(card)}>
-        <div style={css(`${small}; margin-bottom: 4px`)}>{isCoach ? '코치' : '회원'} {total}명</div>
+        <div style={css(`${small}; margin-bottom: 4px`)}>{isCoach ? '코치' : '회원'} {total}명{qq && ` · 검색 결과 ${data.found}명`}</div>
+        {err && <div style={css(`color: ${C.red}; font-weight: 800; font-size: 13px`)} role="alert">{err}</div>}
         <input aria-label="검색" placeholder={isCoach ? '이름·코치ID 검색' : '이름·아이디·학교 검색'} value={q} onChange={e => setQ(e.target.value)} style={css(`${input}; width: 100%; box-sizing: border-box; margin-bottom: 12px`)} />
         <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: ${isCoach ? 560 : 680}px`)}>
           <thead><tr>{heads.map(h => <th key={h} style={css(th)}>{h}</th>)}</tr></thead>
@@ -184,22 +138,31 @@ function Accounts({ me, accs, reload, role }) {
               <td style={css(`${td}; font-weight: 800`)}>{a.name || '(이름 없음)'}{a.terminated && <span style={css(`margin-left: 6px; font-size: 11px; font-weight: 900; color: ${C.red}`)}>해지</span>}{a.must_change_pw && <span style={css(`margin-left: 6px; font-size: 11px; font-weight: 800; color: ${C.mute}`)}>첫 로그인 전</span>}</td>
               {isCoach ? <>
                 <td style={css(`${td}; font-weight: 900; letter-spacing: 1px`)}>{a.invite_code || a.login_id}</td>
-                <td style={css(td)}>{accs.filter(s => s.role === 'student' && !s.terminated && coachIds(s).includes(a.id)).length}명</td>
+                <td style={css(td)}>{a.students || 0}명</td>
               </> : <>
                 <td style={css(td)}>{a.login_id}</td><td style={css(td)}>{a.school || '—'}</td>
-                <td style={css(td)}>{coachIds(a).map(name).filter(Boolean).join(', ') || <span style={css(`color: ${C.red}`)}>미연결</span>}</td>
+                <td style={css(td)}>{a.coach_names || <span style={css(`color: ${C.red}`)}>미연결</span>}</td>
               </>}
               <td style={css(td)}>{a.created_at ? fmtWhen(a.created_at) : '—'}</td><td style={css(td)}>{fmtWhen(a.last_seen)}</td>
             </tr>))}
-            {!list.length && <tr><td colSpan={heads.length} style={css(`${td}; text-align: center; color: ${C.sub}`)}>{q.trim() ? '맞는 계정이 없어요' : (isCoach ? '가입한 코치가 없어요' : '가입한 회원이 없어요')}</td></tr>}
+            {!list.length && <tr><td colSpan={heads.length} style={css(`${td}; text-align: center; color: ${C.sub}`)}>{qq ? '맞는 계정이 없어요' : (isCoach ? '가입한 코치가 없어요' : '가입한 회원이 없어요')}</td></tr>}
           </tbody></table></div>
+        {pages > 1 && <div style={css(`display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap`)}>
+          <button style={pBtn(pg === 0)} disabled={pg === 0} onClick={() => setPg(0)} aria-label="첫 페이지">«</button>
+          <button style={pBtn(pg === 0)} disabled={pg === 0} onClick={() => setPg(pg - 1)} aria-label="이전 페이지">‹</button>
+          <span style={css(`font-size: 13px; font-weight: 800; min-width: 90px; text-align: center; font-variant-numeric: tabular-nums`)}>{pg + 1} / {pages}</span>
+          <button style={pBtn(pg >= pages - 1)} disabled={pg >= pages - 1} onClick={() => setPg(pg + 1)} aria-label="다음 페이지">›</button>
+          <button style={pBtn(pg >= pages - 1)} disabled={pg >= pages - 1} onClick={() => setPg(pages - 1)} aria-label="마지막 페이지">»</button>
+        </div>}
       </div>
-      {sel && <Editor key={sel.id} a={sel} me={me} coaches={coaches} reload={reload} close={() => setSelId(null)} />}
+      {sel && <Editor key={sel.id} a={sel} me={me} reload={reload} close={() => setSelId(null)} />}
     </div>
   );
 }
 
-function Editor({ a, me, coaches, reload, close }) {
+function Editor({ a, me, reload, close }) {
+  const [coaches, setCoaches] = useState([]);
+  useEffect(() => { if (a.role === 'student') api.adminCoachOptions().then(setCoaches).catch(() => {}); }, [a.id]);
   const [f, setF] = useState({ name: a.name || '', school: a.school || '', coach_id: a.coach_id || '', pw: '' });
   const [msg, setMsg] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [delAsk, setDelAsk] = useState(false);
   const run = async (fn, ok) => { setErr(''); setMsg(''); setBusy(true); try { await fn(); setMsg(ok); await reload(); } catch (e) { setErr(e.message); } setBusy(false); };
@@ -215,7 +178,7 @@ function Editor({ a, me, coaches, reload, close }) {
         <label style={lab} htmlFor="ae-school">학교 · 학년</label><input id="ae-school" style={css(input)} value={f.school} onChange={e => setF({ ...f, school: e.target.value })} />
         <label style={lab} htmlFor="ae-coach">담당 코치</label>
         <select id="ae-coach" style={css(`${input}; padding: 8px 0`)} value={f.coach_id} onChange={e => setF({ ...f, coach_id: e.target.value })}>
-          <option value="">연결 안 함</option>{coaches.map(c => <option key={c.id} value={c.id}>{c.name} ({c.invite_code})</option>)}
+          <option value="">연결 안 함</option>{a.coach_id && !coaches.some(c => c.id === a.coach_id) && <option value={a.coach_id}>{a.coach_names || '현재 코치'}</option>}{coaches.map(c => <option key={c.id} value={c.id}>{c.name} ({c.invite_code})</option>)}
         </select></>}
       {a.role === 'coach' && <div style={css(`font-size: 13px; font-weight: 700; margin-top: 10px`)}>코치ID <b style={css(`color: ${C.red}; letter-spacing: 1px`)}>{a.invite_code}</b></div>}
       <div style={css(`display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap`)}>
@@ -249,7 +212,7 @@ function Editor({ a, me, coaches, reload, close }) {
 }
 
 /* ---------------------------------------------------------------- 명단 올리기 */
-function Roster({ accs, reload }) {
+function Roster() {
   const [res, setRes] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const [prog, setProg] = useState(''); const [done, setDone] = useState(null); const [file, setFile] = useState('');
   const pick = async e => {
@@ -261,7 +224,9 @@ function Roster({ accs, reload }) {
       for (const f of fs) { const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }); for (const n of wb.SheetNames) sheets.push(XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: '', raw: false })); }
       const r = parseRoster(sheets);
       if (!r.members.length) throw new Error('공부9도 상품 줄을 찾지 못했어요. 상세실적 엑셀(코치·회원아이디·상품 칸)이 맞는지 확인해 주세요');
-      const have = new Set(accs.map(a => a.login_id));
+      setProg('이미 있는 계정 확인 중…');
+      const ids = [...new Set([...r.coaches.map(c => c.id), ...r.members.map(m => m.id)])]; const have = new Set();
+      for (let i = 0; i < ids.length; i += 2000) (await api.adminKnownLogins(ids.slice(i, i + 2000))).forEach(x => have.add(x));
       setRes({ ...r, newCoaches: r.coaches.filter(c => !have.has(c.id)).length, newMembers: r.members.filter(m => !m.terminated && !have.has(m.id)).length, termNew: r.members.filter(m => m.terminated && !have.has(m.id)).length, multi: r.members.filter(m => !m.terminated && m.coaches.length > 1).length });
     } catch (x) { setErr(x.message); }
     setBusy(false); setProg('');
@@ -277,7 +242,7 @@ function Roster({ accs, reload }) {
         const d = await api.adminImport(all.slice(i, i + N));
         sum.new += d.new; sum.updated += d.updated; sum.skipped += d.skipped; sum.terminated_skipped += d.terminated_skipped || 0;
       }
-      setDone(sum); setRes(null); await reload();
+      setDone(sum); setRes(null);
     } catch (x) { setErr(x.message + ' (다시 올리면 이어서 처리돼요)'); }
     setBusy(false); setProg('');
   };
