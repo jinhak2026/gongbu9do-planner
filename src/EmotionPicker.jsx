@@ -49,7 +49,7 @@ function Board({ today, todaysCount, close, onAdd }) {
     onAdd({ date: today, cards: picked.slice(), reason: reason.trim(), answers: a, at: Date.now() });
     close();
   };
-  const sc = Math.max(0.3, Math.min((bs.w - 40) / 984, 1.25));
+  const sc = Math.max(0.3, Math.min((bs.w - 36 - 18) / 984, 1.25));
   const [, m, d] = today.split('-').map(Number);
   const bigW = mob ? Math.min(vw - 110, 340) : Math.max(260, Math.min(380, Math.floor((bs.h - 140) * 0.66)));
   const arw = dis => css(`width: 40px; height: 64px; border: 1px solid #D5D8DD; border-radius: 6px; background: #fff; font-size: 18px; cursor: pointer; opacity: ${dis ? 0.3 : 1}; flex: none`);
@@ -68,7 +68,7 @@ function Board({ today, todaysCount, close, onAdd }) {
 
         <div style={css(`flex: 1; min-height: 0; display: flex; flex-direction: ${mob ? 'column' : 'row'}; overflow: ${mob ? 'auto' : 'hidden'}`)}>
           <div style={css(`position: relative; flex: 1; min-width: 0; min-height: ${mob ? 'auto' : '0'}`)}>
-          <div ref={boardRef} style={css(`${mob ? '' : 'position: absolute; inset: 0; overflow: auto;'} background-color: #FAFAF8; background-image: radial-gradient(#E3E6EA 1px, transparent 1px); background-size: 16px 16px; padding: 18px; box-sizing: border-box`)}>
+          <div ref={boardRef} style={css(`${mob ? '' : 'position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden;'} background-color: #FAFAF8; background-image: radial-gradient(#E3E6EA 1px, transparent 1px); background-size: 16px 16px; padding: 18px; box-sizing: border-box`)}>
             <div style={css(`width: ${984 * sc}px; height: ${1192 * sc}px; margin: 0 auto`)}>
               <div style={css(`width: 984px; transform: scale(${sc}); transform-origin: 0 0`)}>
                 {EMO_CATS.map(c => (
