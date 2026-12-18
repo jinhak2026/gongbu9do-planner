@@ -62,7 +62,7 @@ export default function MainView(v) {
 <div style={css(`display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; border-bottom: 1.5px solid #1F2328; padding-bottom: 14px`)}>
 <div style={css(`display: flex; align-items: center; gap: 10px`)}>
 <button aria-label="지난주" onClick={v.prevWeek} style={css(`border: 0; background: transparent; width: 36px; height: 44px; font-size: 22px; font-weight: 700; color: #59616B; padding: 0`)}>&lt;</button>
-<div><div style={css(`font-size: 28px; font-weight: 900; letter-spacing: -1px`)}>{v.weekTitle}</div><div style={css(`font-size: 13px; font-weight: 700; color: #59616B`)}>{v.weekRange}</div></div>
+<div style={css(`text-align: center`)}><div style={css(`font-size: 28px; font-weight: 900; letter-spacing: -1px`)}>{v.weekTitle}</div><div style={css(`font-size: 13px; font-weight: 700; color: #59616B`)}>{v.weekRange}</div></div>
 <button aria-label="다음 주" onClick={v.nextWeek} style={css(`border: 0; background: transparent; width: 36px; height: 44px; font-size: 22px; font-weight: 700; color: #59616B; padding: 0`)}>&gt;</button>
 </div>
 <div style={css(`display: flex; gap: 20px; flex-wrap: wrap`)}>
