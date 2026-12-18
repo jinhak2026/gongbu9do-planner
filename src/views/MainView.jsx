@@ -32,6 +32,7 @@ export default function MainView(v) {
 <span style={css(`width: 10px; height: 10px; border-radius: 3px; background: ${v.timerDot}`)}></span>{v.selName} <span style={css(`font-variant-numeric: tabular-nums`)}>{v.clock}</span>
 </button>
 {(v.isStudent) && (<>
+<button onClick={v.openStartCheck} style={css(`border: 1.5px solid ${v.scDone ? '#D5D8DD' : '#D6304A'}; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 800; background: #fff; color: ${v.scDone ? '#1F2328' : '#D6304A'}; min-height: 36px`)}>{v.scLabel}</button>
 <button onClick={v.openMe} style={css(`border: 0; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800; background: #fff; min-height: 36px`)}>{v.myName} 님</button>
 </>)}
 </div>

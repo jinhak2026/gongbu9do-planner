@@ -159,6 +159,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bar em{font-style:normal;font-size:12px;font-weight:800}
 .st{font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap}
 .side{flex:1;display:flex;flex-direction:column;gap:16px}
+.scg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.scg div{background:#F5F6F8;border-radius:8px;padding:8px 6px;text-align:center}.scg small{display:block;font-size:11px;font-weight:800;color:#59616B}.scg b{font-size:17px;font-weight:900}
+.scbtn{margin-top:12px;text-align:center;border:1.5px solid #1F2328;border-radius:10px;padding:11px;font-size:14px;font-weight:800}
+.scw{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.scw .box{background:#fff;padding:18px}
+.qr{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 2px;border-top:1px solid #F1F2F4;font-size:15px;font-weight:700}
+.qr em{font-style:normal;color:#8A929C;font-weight:900;margin-right:8px}
+.qn{display:flex;gap:6px}.qn i{width:40px;height:40px;border-radius:999px;border:1.5px solid #D5D8DD;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:14px}
+.qn i.on{background:#D6304A;border-color:#D6304A;color:#fff}
+.sct{display:flex;gap:6px;margin-top:12px}.sct span{flex:1;text-align:center;border:1.5px solid #D5D8DD;border-radius:10px;padding:7px;font-weight:900;font-size:14px}.sct span.on{background:#1F2328;border-color:#1F2328;color:#fff}.sct small{display:block;font-size:11px;font-weight:700;opacity:.75}
+.sbar{display:grid;grid-template-columns:92px 1fr 52px;gap:10px;align-items:center;margin-top:10px;font-size:14px;font-weight:800}.sbar>span:nth-child(2){position:relative;height:14px;background:#F1F2F4;border-radius:999px}.sbar i{display:block;height:100%;border-radius:999px;background:#1F2328}.sbar u{position:absolute;top:-4px;bottom:-4px;left:60%;border-left:2px dashed #8A929C}.sbar b{text-align:right;font-weight:900}
+.crow{display:grid;grid-template-columns:64px 70px 1fr;gap:10px;align-items:center;padding:9px 2px;border-top:1px solid #F1F2F4;font-size:14px}.crow small{display:block;font-size:11px;color:#8A929C;font-weight:700}.crow .tg{justify-self:start;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap}.crow em{display:block;font-style:normal;font-size:12px;color:#59616B}
 .box{border-top:2px solid #1F2328;border-bottom:1px solid #1F2328;padding:18px 2px}
 .dt{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:4px}
 .dt b{font-size:20px;font-weight:900}
@@ -310,6 +321,9 @@ const MEM=[
 ];
 const TAG={'순항':['#EEF0F2','#1F2328'],'보통':['#F1F2F4','#1F2328'],'기록 쌓는 중':['#F1F2F4','#1F2328']};
 const tag=s=>TAG[s]||['#FBE9EA','#B42335'];
+const CURX=[["스터디","기본/응용공부법","기본 공부법, 응용 공부법"],["해빗","맞춤 플랜","나에게 맞는 계획 세우기"],["스터디","국어 기본/최상위 공부법","국어 기본 공부법, 최상위 공부법"],["스터디","영어 기본/최상위 공부법","영어 기본 공부법, 최상위 공부법"],["해빗","생활 균형","심신, 관계, 학습의 균형"],["스터디","독서 관리 기본","독서 관리 기본편"],["해빗","실천","실행력 키우기"],["스터디","수학 기본/최상위 공부법","수학 기본 공부법, 최상위 공부법"],["스터디","과학/사회 공부법","과학과 사회 기본공부법"],["스터디","수행평가 관리 및 학교 연계 활동","수행평가 관리 및 학교 연계 활동"],["스터디+","방학 기간 학습 관리","방학 기간 학습 관리"],["스터디+","독서 관리 심화","독서 관리 심화편"]];
+const TRK={'커리어':['#FDECEF','#B42335'],'해빗':['#EAF1FB','#1D4ED8'],'스터디':['#ECF6F0','#17804F'],'스터디+':['#F3EEFB','#6B3FB8']};
+const SCX={type:'학습환경 부족유형',areas:['자기만족도','자기통제력','학습환경','진로이해'],sc:[66,64,52,62],cur:CURX};
 const DOW=['월','화','수','목','금','토','일'];
 
 /* ---------- 화면 ---------- */
@@ -356,7 +370,9 @@ const SCR={
      <div class="lab">최근 14일 공부 시간</div><div class="bars" data-k="bars">${mins.map((v,i)=>`<i style="height:${Math.max(3,Math.round(v/100*70))}px;${i===13?'background:#D6304A':''}"></i>`).join('')}</div>
      <div class="lab">지난 수업 이후 계획 점검 (과목별 완료)</div><div class="chk" data-k="checks">${checks.map(c=>`<div><span>${c[0]}</span><b style="color:${c[2]}">${c[1]}</b></div>`).join('')}</div>
    </div>
-   <div class="box"><b style="font-size:16px">스타트 체크</b> <span style="font-size:11px;font-weight:800;color:#59616B;border:1px solid #B7BDC5;border-radius:999px;padding:2px 8px">설문 준비 중</span><p style="margin:8px 0 0;font-size:13px;color:#59616B">학습 습관 · 진로 명확도 등 설문 결과가 들어올 자리예요.</p></div>
+   <div class="box" data-k="scbox"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">스타트 체크</b>${s.sc?'<span style="font-size:11px;font-weight:800;color:#59616B;border:1px solid #59616B;border-radius:999px;padding:2px 8px">12.18 검사</span>':'<span style="font-size:11px;font-weight:800;color:#B42335;border:1px solid #B42335;border-radius:999px;padding:2px 8px">검사 전</span>'}</div>
+    ${s.sc?`<div style="margin-top:10px;font-size:20px;font-weight:900;color:#D6304A">${SCX.type}</div><div class="scg">${SCX.areas.map((a,i)=>`<div><small>${a}</small><b style="${SCX.sc[i]<60?'color:#D6304A':''}">${SCX.sc[i]}</b></div>`).join('')}</div><p style="margin:10px 0 0;font-size:13px;color:#59616B">고등 1학년 · 중위권 기준 추천 커리큘럼이 준비돼 있어요.</p>`:'<p style="margin:8px 0 0;font-size:13px;color:#59616B;line-height:1.6">자기만족도 · 자기통제력 · 학습환경 · 진로이해를 보는 80문항 진단이에요. 학생이 플래너에서 직접 하거나, 수업 중에 함께 할 수 있어요.</p>'}
+    <div class="scbtn" data-k="scgo">${s.sc?'결과 · 추천 커리큘럼 보기':'함께 검사하기'}</div></div>
    <div class="acts"><span data-k="report" style="background:#D6304A;color:#fff">학부모 리포트 만들기</span><span style="border:1px solid #B7BDC5;color:#8A929C;background:#fff">응원 푸시 (준비 중)</span></div>
    <span class="rm${cm.term?' t':''}" data-k="remove">${s.confirm?'한 번 더 눌러 삭제':cm.term?cm.n+' 회원 목록에서 삭제':cm.n+' 회원을 담당에서 빼기'}</span>
    </section></div></div></div>`;},
@@ -398,6 +414,27 @@ const SCR={
     <div class="chips"><span class="chip" data-k="chip-praise">+ 칭찬 문장</span><span class="chip">+ 보완점</span><span class="chip">+ 다음 수업</span></div>
     <div class="btns"><span data-k="copy" style="background:#1F2328;color:#fff">${s.copied?'복사됨':'메시지 복사'}</span><span data-k="img" style="border:1px solid #1F2328;background:#fff">${s.saved?'저장됨':'이미지 저장'}</span><span style="border:1px solid #B7BDC5;color:#8A929C;background:#fff">카카오 알림톡으로 보내기 (준비 중)</span></div></div></div>
    ${s.copied&&!s.saved?'<div class="copied">메시지를 복사했어요</div>':''}</div>`;},
+ sctest:s=>{const n=s.all?80:s.some?23:0;const Q=['나는 자신에 대해 만족하는 편이다.','나는 다른 사람들에 대해 크게 흥미가 있다.','나는 삶이 아주 보람 있다고 느낀다.','나는 거의 모든 사람에게 따뜻한 감정을 느낀다.','매일 아침, 잘 잤다는 기분으로 일어난다.'];const pick=[4,3,4,2,3];const D=s.all?3:0;
+  const QD=['관심있는 직업이나 학과 정보를 검색해 보았다.','내가 싫어하는 일이 무엇인지 안다.','나는 일과 직업의 의미를 정의할 수 있다.','나는 내가 원하는 일을 하기 위해 능력을 키우고 있다.','내가 노력한다면 원하는 전공으로 진학할 수 있는 가능성이 충분히 있다.'];
+  const qs=D?QD:Q;
+  return `<div class="pg"><div class="scw"><div style="display:flex;align-items:center;gap:12px"><img src="${LOGO}" alt="" style="height:40px"><span class="ob">← 회원 목록</span><span class="ob">플래너</span><span style="margin-left:auto;font-size:14px;font-weight:800;color:#59616B">이도윤 회원</span></div>
+   <div class="box" data-k="sctop"><b style="font-size:20px">스타트 체크</b><p style="margin:8px 0 0;font-size:14px;color:#59616B">정답이 없는 진단이에요. 문항마다 지금의 나와 가까운 정도를 편안하고 솔직하게 하나씩 골라 주세요. 고른 답은 바로 저장돼서 중간에 나가도 이어서 할 수 있어요.</p>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:14px"><span style="flex:1;height:8px;background:#F1F2F4;border-radius:999px"><i style="display:block;height:100%;width:${n/0.8}%;background:#D6304A;border-radius:999px"></i></span><b style="font-size:13px">${n} / 80</b></div>
+    <div class="sct" data-k="sctabs">${['A','B','C','D'].map((x,i)=>`<span class="${i===D?'on':''}">진단 ${x}<small>${s.all?'완료 ✓':i===0&&s.some?'0개 남음':i===1&&s.some?'17개 남음':'20개 남음'}</small></span>`).join('')}</div></div>
+   <div class="box" data-k="scq"><div style="display:flex;justify-content:space-between"><b style="font-size:17px">진단 ${'ABCD'[D]}</b><small style="font-size:12px;color:#59616B;font-weight:700">1 전혀 아니다 · 3 보통 · 5 매우 그렇다</small></div>
+    ${qs.map((q,i)=>`<div class="qr"><span><em>${i+1}</em>${q}</span><span class="qn">${[1,2,3,4,5].map(v=>`<i class="${(s.some||s.all)&&pick[i]===v?'on':''}">${v}</i>`).join('')}</span></div>`).join('')}
+    <div style="text-align:center;color:#8A929C;font-size:13px;padding-top:8px">… 20번까지</div></div>
+   <div style="display:flex;justify-content:flex-end"><span class="dk" data-k="scnext">${D?'결과 보기':'진단 B →'}</span></div></div></div>`;},
+ scres:s=>{const cur=s.level?SCX.cur:[];
+  return `<div class="pg"><div class="scw"><div style="display:flex;align-items:center;gap:12px"><img src="${LOGO}" alt="" style="height:40px"><span class="ob" data-k="scback">← 회원 목록</span><span class="ob">플래너</span><span style="margin-left:auto;font-size:14px;font-weight:800;color:#59616B">이도윤 회원</span></div>
+   <div class="box" data-k="sctype"><div style="display:flex;justify-content:space-between"><b style="font-size:20px">스타트 체크 결과</b><small style="font-size:12px;color:#59616B;font-weight:700">2026.12.18 검사</small></div>
+    <div style="margin-top:14px"><b style="font-size:26px;color:#D6304A">${SCX.type}</b> <span style="font-size:14px;font-weight:700;color:#59616B;margin-left:8px">학습환경 영역이 가장 보완이 필요해요.</span></div>
+    <div style="margin-top:10px">${SCX.areas.map((a,i)=>`<div class="sbar"><span>${a}</span><span><i style="width:${SCX.sc[i]}%;${SCX.sc[i]<60?'background:#D6304A':''}"></i><u></u></span><b style="${SCX.sc[i]<60?'color:#D6304A':''}">${SCX.sc[i]}점</b></div>`).join('')}</div>
+    <p style="margin:12px 0 0;font-size:12px;color:#59616B">영역마다 20문항 × 5점, 100점 만점이에요. 점선은 기준 60점이에요.</p></div>
+   <div class="box" data-k="sccur"><b style="font-size:17px">추천 커리큘럼 12단계</b>
+    <div style="display:flex;gap:8px;margin-top:12px;align-items:center"><span class="tsel" style="margin:0" data-k="scgrade">고등 1학년 <span>▾</span></span><span class="tsel" data-k="sclevel" style="margin:0">${s.level?'중위권':'성적대 선택'} <span>▾</span></span><small style="font-size:12px;color:#59616B;font-weight:700">${SCX.type}</small></div>
+    ${cur.length?cur.map((c,i)=>{const[bg,fg]=TRK[c[0]];return `<div class="crow"><b>${i+1}단계<small>${[6,7,8,9,10,11,12,1,2,3,4,5][i]}월</small></b><span class="tg" style="background:${bg};color:${fg}">${c[0]}</span><span><b>${c[1]}</b>${c[2]!==c[1]?`<em>${c[2]}</em>`:''}</span></div>`;}).join(''):'<p style="margin:12px 0 0;font-size:13px;color:#59616B">학년과 성적대를 고르면 유형에 맞는 12단계 커리큘럼이 나와요.</p>'}</div>
+   </div></div>`;},
 };
 function nextClass(days,time){const order=[3,4,5,6,0,1,2];for(let i=1;i<=7;i++){const d=order[(i-1)%7];if(days.includes(d)){const dt=17+i;return '12.'+dt+' ('+'일월화수목금토'[d]+')'+(time?' '+time:'');}}return '미정';}
 
@@ -408,8 +445,8 @@ const hdr=t=>`<div class="pl-hd"><div class="l"><img src="${LOGO}" alt=""><span 
 const stTbl='<table>'+[['순항','지난 7일 달성률 70% 이상'],['보통','50~69%'],['기록 쌓는 중','기록이 아직 적어요'],['3일 미기록','3일 넘게 플래너를 안 씀'],['달성률 하락','지난 7일 50% 미만'],['해지','공부9도 상품이 끝난 회원']].map(([a,b])=>{const[bg,fg]=tag(a);return `<tr><td><span class="tg" style="background:${bg};color:${fg}">${a}</span></td><td>${b}</td></tr>`}).join('')+'</table>';
 
 /* ---------- 단계 ---------- */
-const CHS=['처음','로그인','대시보드','플래너 작성','학부모 리포트','자주 묻는 질문'];
-const CHD=['','코치ID · 이름 · 비밀번호 · 첫 비밀번호 만들기','요약 · 회원 상세 · 수업 일정 · 해지 회원','할 일 넣기 · 일간 MEMO','항목 고르고 메시지 보내기','막힐 때 바로 찾기'];
+const CHS=['처음','로그인','대시보드','플래너 작성','스타트 체크','학부모 리포트','자주 묻는 질문'];
+const CHD=['','코치ID · 이름 · 비밀번호 · 첫 비밀번호 만들기','요약 · 회원 상세 · 수업 일정 · 해지 회원','할 일 넣기 · 일간 MEMO','80문항 진단 · 유형 · 추천 커리큘럼','항목 고르고 메시지 보내기','막힐 때 바로 찾기'];
 const L0={},L1={id:1},L2={id:1,name:1},L3={id:1,name:1,pw:1},L4={...L3,auto:1};
 const C0={sel:0},C1={sel:1},C2={sel:1,days:[1,4,2]},C3={sel:1,days:[1,4,2],time:'19:00'},C4={...C3,removed:1};
 const R0={},R1={on:{time:1,rate:1,streak:1,plan:1}},R2={...R1,praise:1},R3={...R2,copied:1};
@@ -448,12 +485,20 @@ const STEPS=[
  {ch:3,scr:'day',s:{},hot:'memo',t:'MEMO 칸에 적어 보세요',cap:'<p><b>MEMO</b>는 학생과 코치가 <b>함께 쓰고 함께 보는</b> 메모 칸이에요. 날짜마다 따로 저장돼요.</p><p class="ex">예시 · 목요일 수업 때 수학 2단원 서술형 같이 보기</p>'},
  {ch:3,scr:'day',s:{memo:1},mark:'tabs',t:'주간 · 일간 · 월간 · 누적 · 성적',cap:'<table><tr><td><b>주간</b></td><td>한 주 할 일 넣기·확인</td></tr><tr><td><b>일간</b></td><td>하루 할 일, 10분 타임테이블, MEMO</td></tr><tr><td><b>월간</b></td><td>달력 · 주요 일정과 D-day</td></tr><tr><td><b>누적</b></td><td>처음부터 쌓인 공부 시간</td></tr><tr><td><b>성적</b></td><td>학교 시험·모의고사 점수 기록</td></tr></table>'},
  {ch:3,scr:'day',s:{memo:1},hot:'back',t:'← 회원 목록으로 돌아가세요',cap:'<p>수업이 끝나면 <b>← 회원 목록</b>을 눌러 코치 화면으로 돌아가요.</p>'},
- {ch:4,scr:'coach',s:C4,hot:'report',t:'학부모 리포트 만들기를 클릭하세요',cap:'<p>선택한 회원의 <b>지난 7일</b>을 정리한 리포트를 만들어요.</p>'},
- {ch:4,scr:'report',s:R0,hot:'opt-plan',t:'넣을 항목 · 다음 주 계획을 켜세요',cap:'<p>검은 칸이 리포트에 들어가는 항목이에요. 누를 때마다 <b>켜고 꺼져요</b>. 왼쪽 미리보기가 바로 바뀌어요.</p>'},
- {ch:4,scr:'report',s:R1,hot:'chip-praise',t:'+ 칭찬 문장을 클릭하세요',cap:'<p>메시지는 자동으로 써져 있어요. 아래 <b>+ 문장</b>을 누르면 메시지 끝에 붙어요.</p><p>메시지 칸은 <b>직접 고쳐 쓸 수</b>도 있어요.</p>'},
- {ch:4,scr:'report',s:R2,hot:'copy',t:'메시지 복사를 클릭하세요',cap:'<p><b>메시지 복사</b>를 누르고 학부모님 카톡에 붙여 넣어요.</p>'},
- {ch:4,scr:'report',s:R3,hot:'img',t:'이미지 저장을 클릭하세요',cap:'<p>왼쪽 리포트 카드가 <b>그림 파일</b>로 저장돼요. 카톡에 메시지와 함께 보내세요.</p><p class="ex">알림톡으로 바로 보내는 기능은 준비 중이에요.</p>'},
- {ch:5,full:'faq',t:'자주 묻는 질문'},
+ {ch:4,scr:'coach',s:C4,mark:'scbox',t:'스타트 체크 칸',cap:'<p>회원을 고르면 오른쪽에 <b>스타트 체크</b> 칸이 있어요. 지금은 <b>검사 전</b>이에요.</p>'+ul(['자기만족도 · 자기통제력 · 학습환경 · 진로이해를 보는 <b>80문항</b> 진단이에요.','학생은 자기 플래너 위쪽 <b>스타트 체크 하기</b> 버튼으로 혼자 할 수 있어요.','학생이 하는 중이면 <b>검사 중 23/80</b>처럼 진행 상황이 보여요.'])},
+ {ch:4,scr:'coach',s:C4,hot:'scgo',t:'함께 검사하기를 클릭하세요',cap:'<p>수업 중에 학생과 <b>같이</b> 검사할 때 눌러요.</p>'},
+ {ch:4,scr:'sctest',s:{some:1},mark:'sctabs',t:'진단 A~D · 문항마다 1~5',cap:'<p>진단 A~D가 각각 <b>20문항</b>이에요. 문항마다 <b>1 전혀 아니다 ~ 5 매우 그렇다</b> 중 하나를 골라요.</p>'+ul(['고르는 즉시 <b>자동 저장</b>돼요. 중간에 나가도 이어서 할 수 있어요.','탭 아래에 <b>남은 문항 수</b>가 보여요.','정답이 없는 진단이니 학생이 <b>솔직하게</b> 고르도록 이끌어 주세요.'])},
+ {ch:4,scr:'sctest',s:{all:1},hot:'scnext',t:'결과 보기를 클릭하세요',cap:'<p>80문항을 다 고르면 진단 D 아래 <b>결과 보기</b>를 눌러요.</p><p>빠진 문항이 있으면 <b>빨간색</b>으로 표시되고 그 문항으로 이동해요.</p>'},
+ {ch:4,scr:'scres',s:{},mark:'sctype',t:'유형과 영역 점수',cap:'<p>영역마다 <b>100점 만점</b>, 기준은 <b>60점</b>이에요. 60점 미만 영역은 빨간색이에요.</p><table><tr><td><b>큰다이아몬드형</b></td><td>네 영역 모두 60점 이상</td></tr><tr><td><b>○○ 부족유형</b></td><td>60점 미만이 1~2개 · 그중 더 낮은 영역</td></tr><tr><td><b>작은다이아몬드형</b></td><td>60점 미만이 3개 이상</td></tr></table>'},
+ {ch:4,scr:'scres',s:{},hot:'sclevel',t:'성적대를 고르세요',cap:'<p>학년은 회원 정보의 학교·학년으로 <b>미리 골라져</b> 있어요. 다르면 바꿔 주세요.</p><p><b>성적대</b>(최하위권·하위권·중위권·상위권)는 코치가 골라요. 예시는 <b>중위권</b>이에요.</p>'},
+ {ch:4,scr:'scres',s:{level:1},mark:'sccur',t:'추천 커리큘럼 12단계',cap:'<p><b>학년 · 성적대 · 유형</b>에 맞는 12단계가 바로 나와요. 고른 값은 자동 저장돼요.</p>'+ul(['색 표시는 <b>커리어 · 해빗 · 스터디 · 스터디+</b> 갈래예요.','단계 아래 월은 6월부터 시작하는 연간 계획 기준이에요.','학생 화면에도 같은 결과와 커리큘럼이 보여요.'])},
+ {ch:4,scr:'coach',s:{...C4,sc:1},mark:'scbox',t:'코치 화면에 결과가 요약돼요',cap:'<p>검사가 끝나면 코치 화면에 <b>유형과 4개 영역 점수</b>가 보여요.</p><p>다시 검사하려면 결과 화면 아래 <b>다시 검사하기</b>를 누르세요. 지난 결과는 <b>이전 검사</b>로 남아요.</p>'},
+ {ch:5,scr:'coach',s:{...C4,sc:1},hot:'report',t:'학부모 리포트 만들기를 클릭하세요',cap:'<p>선택한 회원의 <b>지난 7일</b>을 정리한 리포트를 만들어요.</p>'},
+ {ch:5,scr:'report',s:R0,hot:'opt-plan',t:'넣을 항목 · 다음 주 계획을 켜세요',cap:'<p>검은 칸이 리포트에 들어가는 항목이에요. 누를 때마다 <b>켜고 꺼져요</b>. 왼쪽 미리보기가 바로 바뀌어요.</p>'},
+ {ch:5,scr:'report',s:R1,hot:'chip-praise',t:'+ 칭찬 문장을 클릭하세요',cap:'<p>메시지는 자동으로 써져 있어요. 아래 <b>+ 문장</b>을 누르면 메시지 끝에 붙어요.</p><p>메시지 칸은 <b>직접 고쳐 쓸 수</b>도 있어요.</p>'},
+ {ch:5,scr:'report',s:R2,hot:'copy',t:'메시지 복사를 클릭하세요',cap:'<p><b>메시지 복사</b>를 누르고 학부모님 카톡에 붙여 넣어요.</p>'},
+ {ch:5,scr:'report',s:R3,hot:'img',t:'이미지 저장을 클릭하세요',cap:'<p>왼쪽 리포트 카드가 <b>그림 파일</b>로 저장돼요. 카톡에 메시지와 함께 보내세요.</p><p class="ex">알림톡으로 바로 보내는 기능은 준비 중이에요.</p>'},
+ {ch:6,full:'faq',t:'자주 묻는 질문'},
  {ch:0,full:'intro',t:'코치 튜토리얼'},
 ];
 
@@ -464,6 +509,7 @@ const FAQ=[
  ['학생이 로그인을 못 해요','학생 아이디는 <strong>회원아이디</strong>, 처음 비밀번호도 회원아이디예요. 이름은 명단 이름 그대로 넣어야 해요. 비밀번호를 잊었다면 관리자에게 초기화를 요청하세요.'],
  ['자동 로그인을 끄고 싶어요','<strong>로그아웃</strong>한 뒤 자동 로그인 체크를 끄고 다시 로그인하세요. 센터 공용 PC에서는 체크하지 마세요.'],
  ['다른 코치도 같은 회원을 맡고 있어요','상품마다 담당 코치가 다르면 <strong>두 코치 모두</strong>의 목록에 나와요. 둘 다 플래너를 고칠 수 있고, 같은 시간에 열면 실시간으로 맞춰져요.'],
+ ['학생이 스타트 체크를 하다가 나갔어요','고른 답은 바로 저장돼요. 학생이 플래너의 <strong>스타트 체크 하기</strong>를 다시 누르거나, 코치 화면에서 <strong>이어서 함께 검사하기</strong>를 누르면 남은 문항부터 이어서 할 수 있어요.'],
  ['해지 회원을 실수로 뺐어요','계정과 기록은 지워지지 않아요. 관리자에게 다시 연결을 요청하거나, 다시 입회하면 다음 명단 때 연결돼요.'],
 ];
 const FULL={
@@ -482,7 +528,7 @@ const FULL={
 /* ---------- 그리기 ---------- */
 let cur=0;
 const chFirst=CHS.map((_,c)=>STEPS.findIndex(s=>s.ch===c));
-const SCRN={login:'로그인 화면',pw:'새 비밀번호 화면',coach:'코치 화면',planner:'주간 플래너',day:'일간 플래너',report:'학부모 리포트'};
+const SCRN={sctest:'스타트 체크 검사',scres:'스타트 체크 결과',login:'로그인 화면',pw:'새 비밀번호 화면',coach:'코치 화면',planner:'주간 플래너',day:'일간 플래너',report:'학부모 리포트'};
 const GROUPS=[],GRP=[];
 STEPS.forEach((s,i)=>{const p=STEPS[i-1];if(!p||s.full||p.full||s.ch!==p.ch||s.scr!==p.scr)GROUPS.push({first:i,name:(s.ch?s.ch+'장 · ':'')+(s.full?s.t:SCRN[s.scr])});GRP.push(GROUPS.length-1);});
 $('chs').innerHTML=CHS.map((c,i)=>i?`<button type="button" data-jump="${i}">${i}. ${c}</button>`:'').join('');
@@ -501,7 +547,7 @@ function render(){
   $('wrap').classList.toggle('isfull',!!s.full);
   if(s.full){$('full').innerHTML=FULL[s.full]();window.scrollTo({top:0});return;}
   $('full').innerHTML='';
-  $('addr').textContent=SITE+'/#/'+({login:'',pw:'',coach:'coach',planner:'planner/…',day:'planner/…',report:'report/…'}[s.scr]);
+  $('addr').textContent=SITE+'/#/'+({login:'',pw:'',coach:'coach',planner:'planner/…',day:'planner/…',report:'report/…',sctest:'startcheck/…',scres:'startcheck/…'}[s.scr]);
   const body=$('body');body.innerHTML=`<div class="scr">${SCR[s.scr](s.s||{})}</div>`;
   const scr=body.firstChild;
   const mk=s.mark&&scr.querySelector(`[data-k="${s.mark}"]`);if(mk)mk.classList.add('mark');

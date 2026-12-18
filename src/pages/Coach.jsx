@@ -1,6 +1,7 @@
 import { DCLogic } from '../dc.js';
 import CoachView from '../views/CoachView.jsx';
 import { api } from '../backend.js';
+import { SC_AREAS, SC_CUT, scAnswered, scScores, scType } from '../startcheck.js';
 import { today, shift, parse, studyMin, tasksOn, isClassDay, rate, streak, daysSinceActive, hmKo, SUBJ_NAME } from '../stats.js';
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
@@ -64,9 +65,21 @@ export default class Coach extends DCLogic {
           await api.removeMember(cm.m.id); this.setState({ confirmRemove: null, sel: 0 }); this.load();
         } };
     }
+    let sc = { tag: '-', tagFg: '#8A929C', note: '', href: '#/coach', btn: '' };
+    if (cm) {
+      const r = cm.d.startCheck || {}; const n = scAnswered(r.answers); const href = '#/startcheck/' + cm.m.id;
+      if (r.doneAt) {
+        const scores = r.scores || scScores(r.answers); const dd = new Date(r.doneAt);
+        sc = { done: true, tag: (dd.getMonth() + 1) + '.' + dd.getDate() + ' 검사', tagFg: '#59616B', type: r.type || scType(scores),
+          scores: SC_AREAS.map((a, i) => ({ a, v: scores[i], low: scores[i] < SC_CUT })),
+          curNote: r.grade && r.level ? r.grade + ' · ' + r.level + ' 기준 추천 커리큘럼이 준비돼 있어요.' : '학년과 성적대를 고르면 12단계 추천 커리큘럼이 나와요.',
+          href, btn: '결과 · 추천 커리큘럼 보기' };
+      } else if (n) sc = { tag: '검사 중 ' + n + '/80', tagFg: '#1D4ED8', note: '학생이 검사를 하고 있어요. 남은 문항을 마치면 결과가 여기에 나타나요.', href, btn: '이어서 함께 검사하기' };
+      else sc = { tag: '검사 전', tagFg: '#B42335', note: '자기만족도 · 자기통제력 · 학습환경 · 진로이해를 보는 80문항 진단이에요. 학생이 플래너에서 직접 하거나, 수업 중에 함께 할 수 있어요.', href, btn: '함께 검사하기' };
+    }
     const timeOpts = ['', '10:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
     const dd = parse(T);
-    return { members, cur, dayChips, timeOpts, empty: this.state.loaded && !ms.length, hasMembers: ms.length > 0,
+    return { members, cur, sc, dayChips, timeOpts, empty: this.state.loaded && !ms.length, hasMembers: ms.length > 0,
       onTime: e => cm && this.setPlan(cm.m, { classTime: e.target.value }),
       subtitle: '담당 회원 ' + live.length + '명' + (ms.length > live.length ? ' (해지 ' + (ms.length - live.length) + '명)' : '') + ' · 오늘 ' + (dd.getMonth() + 1) + '.' + dd.getDate(),
       kWritten: liveInfo.filter(x => x.wrote).length + ' / ' + live.length + '명',

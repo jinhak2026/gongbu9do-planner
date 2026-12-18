@@ -5,6 +5,7 @@ import Planner from './pages/Planner.jsx';
 import Coach from './pages/Coach.jsx';
 import Report from './pages/Report.jsx';
 import Admin from './pages/Admin.jsx';
+import StartCheck from './pages/StartCheck.jsx';
 
 const useHash = () => {
   const [h, setH] = useState(location.hash || '#/');
@@ -138,16 +139,18 @@ export default function App() {
   if (me === undefined) body = <div style={centerMsg}>불러오는 중…</div>;
   else if (!me) body = <div style={pageCenter}><Login /></div>;
   else if (me.must_change_pw) body = <div style={pageCenter}><ChangePw me={me} reload={reload} /></div>;
-  else if (me.role === 'admin' && !((parts[0] === 'planner' || parts[0] === 'report') && parts[1])) {
+  else if (me.role === 'admin' && !((parts[0] === 'planner' || parts[0] === 'report' || parts[0] === 'startcheck') && parts[1])) {
     if (parts[0] !== 'admin') setTimeout(() => go('#/admin'));
     body = <Admin me={me} />;
   }
   else if (me.role === 'coach' || me.role === 'admin') {
     if (parts[0] === 'planner' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <Planner key={parts[1]} me={me} studentId={parts[1]} student={s.student} initial={s.data} />} />;
+    else if (parts[0] === 'startcheck' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <StartCheck key={parts[1]} me={me} studentId={parts[1]} student={s.student} initial={s.data} />} />;
     else if (parts[0] === 'report' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <Report key={parts[1]} student={s.student} data={s.data} />} />;
     else { if (parts[0] !== 'coach') setTimeout(() => go('#/coach')); body = <Coach me={me} />; }
   } else {
     if (parts[0] === 'me') body = <div style={page}><Me me={me} reload={reload} /></div>;
+    else if (parts[0] === 'startcheck') body = <StudentLoader me={me} studentId={me.id} render={s => <StartCheck key={'sc' + me.id} me={me} studentId={me.id} student={s.student} initial={s.data} />} />;
     else { if (parts[0] && parts[0] !== 'planner') setTimeout(() => go('#/')); body = <StudentLoader me={me} studentId={me.id} render={s => <Planner key={me.id} me={me} studentId={me.id} student={s.student} initial={s.data} />} />; }
   }
   return <><DemoBanner />{body}</>;

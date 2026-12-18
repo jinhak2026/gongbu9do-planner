@@ -79,8 +79,15 @@ export default function CoachView(v) {
 </div>
 
 <div style={css(`border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 18px 2px`)}>
-<div style={css(`display: flex; justify-content: space-between; align-items: center`)}><h2 style={css(`margin: 0; font-size: 16px`)}>스타트 체크</h2><span style={css(`font-size: 11px; font-weight: 800; color: #59616B; border: 1px solid #B7BDC5; border-radius: 999px; padding: 2px 8px`)}>설문 준비 중</span></div>
-<p style={css(`margin: 8px 0 0; font-size: 13px; color: #59616B; line-height: 1.6`)}>학습 습관 · 진로 명확도 등 설문 결과가 들어올 자리예요. 문항과 결과 기준을 받으면 연결합니다.</p>
+<div style={css(`display: flex; justify-content: space-between; align-items: center; gap: 8px`)}><h2 style={css(`margin: 0; font-size: 16px`)}>스타트 체크</h2><span style={css(`font-size: 11px; font-weight: 800; color: ${v.sc.tagFg}; border: 1px solid ${v.sc.tagFg}; border-radius: 999px; padding: 2px 8px`)}>{v.sc.tag}</span></div>
+{(v.sc.done) ? (<>
+<div style={css(`margin-top: 10px; font-size: 20px; font-weight: 900; color: #D6304A`)}>{v.sc.type}</div>
+<div style={css(`display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px`)}>
+{(v.sc.scores || []).map((x, _i0) => (<Fragment key={_i0}><div style={css(`background: #F5F6F8; border-radius: 8px; padding: 8px 6px; text-align: center`)}><div style={css(`font-size: 11px; font-weight: 800; color: #59616B`)}>{x.a}</div><div style={css(`font-size: 17px; font-weight: 900; color: ${x.low ? '#D6304A' : '#1F2328'}`)}>{x.v}</div></div></Fragment>))}
+</div>
+<p style={css(`margin: 10px 0 0; font-size: 13px; color: #59616B; line-height: 1.6`)}>{v.sc.curNote}</p>
+</>) : (<p style={css(`margin: 8px 0 0; font-size: 13px; color: #59616B; line-height: 1.6`)}>{v.sc.note}</p>)}
+<a href={v.sc.href} style={css(`display: block; margin-top: 12px; text-align: center; border: 1.5px solid #1F2328; color: #1F2328; text-decoration: none; border-radius: 10px; padding: 11px; font-size: 14px; font-weight: 800`)}>{v.sc.btn}</a>
 </div>
 
 <div style={css(`display: flex; gap: 10px; flex-wrap: wrap`)}>
