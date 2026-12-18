@@ -59,7 +59,7 @@ export default function Feedback() {
               placeholder="예: 주간 플래너에서 할 일을 옮길 때 잘 안 잡혀요"
               style={css(`display: block; width: 100%; box-sizing: border-box; margin-top: 12px; min-height: 130px; resize: vertical; border: 1px solid #D5D8DD; border-radius: 10px; padding: 12px; font-family: inherit; font-size: 14px; line-height: 1.6; color: #1F2328`)} />
             <div style={css(`display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px`)}>
-              <span style={css(`font-size: 11px; font-weight: 700; color: ${state.startsWith('error') ? '#D6304A' : '#8A929C'}; line-height: 1.5`)}>{state.startsWith('error') ? state.slice(6) : '답변은 따로 드리지 않아요'}</span>
+              <span style={css(`font-size: 11px; font-weight: 700; color: ${state.startsWith('error') ? '#D6304A' : '#8A929C'}; line-height: 1.5`)}>{state.startsWith('error') ? state.slice(6) : ''}</span>
               <button onClick={send} disabled={!msg.trim() || state === 'sending'} style={css(`flex: 0 0 auto; border: 0; background: ${msg.trim() ? '#D6304A' : '#E3E6EA'}; color: ${msg.trim() ? '#fff' : '#8A929C'}; border-radius: 10px; padding: 0 18px; min-height: 42px; font-family: inherit; font-size: 14px; font-weight: 900; cursor: ${msg.trim() ? 'pointer' : 'default'}`)}>{state === 'sending' ? '보내는 중…' : '보내기'}</button>
             </div>
           </div>
