@@ -92,7 +92,7 @@ export default class Planner extends DCLogic {
       const ts = list.filter(t => t.s === k); if (!ts.length) return;
       const on = !st.focusSubj || st.focusSubj === k; const op = on ? 1 : 0.15;
       const pts = ts.map(t => ({ x: xOf(t.date), y: yOf(t.score / t.max * 100), p: Math.round(t.score / t.max * 100), t }));
-      for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; const dx = b.x - a.x, dy = b.y - a.y; const h = st.focusSubj === k ? 4 : 2.5;
+      for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; const dx = b.x - a.x, dy = b.y - a.y; const h = st.focusSubj === k ? 2.5 : 1.5;
         segs.push({ x: a.x, y: a.y, w: Math.sqrt(dx * dx + dy * dy), h, mt: -h / 2, a: Math.atan2(dy, dx) * 180 / Math.PI, c: LC[k], op }); }
       pts.forEach(pt => { const r = st.focusSubj === k ? 12 : 10; dots.push({ x: pt.x, y: pt.y, r, m: -r / 2, c: LC[k], op, tip: SUBJ[k].name + ' · ' + pt.t.name + ' ' + pt.t.score + '/' + pt.t.max + ' (' + pt.t.date + ')' }); });
       let delta = '', deltaColor = '#59616B';
