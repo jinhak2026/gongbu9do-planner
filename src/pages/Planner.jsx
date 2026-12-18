@@ -74,40 +74,103 @@ export default class Planner extends DCLogic {
   componentWillUnmount() { clearInterval(this.iv); if (this.ro) this.ro.disconnect(); if (this.unsub) this.unsub(); window.removeEventListener('beforeunload', this.onUnload); clearTimeout(this.saveT); this.flush(); }
   setChartEl(el) {
     if (this.ro) { this.ro.disconnect(); this.ro = null; }
+    if (this.wheelEl) { this.wheelEl.removeEventListener('wheel', this.wheelFn); this.wheelEl = null; }
     if (!el) return;
+    const plot = el.querySelector('[data-plot]');
+    if (plot) { this.wheelFn = this.wheelFn || (e => this.onChartWheel(e)); plot.addEventListener('wheel', this.wheelFn, { passive: false }); this.wheelEl = plot; }
     const measure = () => { const w = Math.round(el.clientWidth); if (w && w !== this.state.cw) this.setState({ cw: w }); };
     if (window.ResizeObserver) { this.ro = new ResizeObserver(measure); this.ro.observe(el); }
     setTimeout(measure, 0);
   }
+  // 시험 날짜("M.D")를 연속된 날짜 번호로: 연도는 t.y, 없으면 기록한 시점(id)으로 추정
+  testDay(t) {
+    const [m, d] = String(t.date).split('.').map(Number);
+    let y = t.y;
+    if (!y) { const c = new Date(typeof t.id === 'number' && t.id > 1e12 ? t.id : Date.now()); y = c.getFullYear(); if ((m || 1) > c.getMonth() + 2) y -= 1; }
+    return Math.round(Date.UTC(y, (m || 1) - 1, d || 1) / 864e5);
+  }
+  clampView(v) {
+    const g = this.cg; if (!g) return v;
+    const span = Math.min(1100, Math.max(14, v.span));
+    const end = Math.min(g.maxEnd, Math.max(g.minDay + Math.min(span, 30), v.end));
+    return { span, end };
+  }
+  setView(v) { super.setState({ cv: this.clampView(v) }); }
+  zoomAt(f, frac) { const g = this.cg; if (!g) return; const a = g.start + frac * g.span; const span = Math.min(1100, Math.max(14, g.span * f)); this.setView({ span, end: a - frac * span + span }); }
+  onChartWheel(e) {
+    const g = this.cg; if (!g) return; e.preventDefault();
+    const rect = e.currentTarget.getBoundingClientRect(); const frac = Math.min(1, Math.max(0, (e.clientX - rect.left - g.L) / g.pw));
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) this.setView({ span: g.span, end: g.end + e.deltaX * g.span / g.pw });
+    else this.zoomAt(Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), frac);
+  }
+  chartPointer(type, e) {
+    const g = this.cg; if (!g) return; const P = this.ptrs || (this.ptrs = new Map());
+    if (type === 'down') { if (e.pointerType === 'mouse' && e.button !== 0) return; e.currentTarget.setPointerCapture && e.currentTarget.setPointerCapture(e.pointerId); P.set(e.pointerId, e.clientX); this.dragBase = { span: g.span, end: g.end, xs: [...P.values()], rectL: e.currentTarget.getBoundingClientRect().left }; return; }
+    if (!P.has(e.pointerId)) return;
+    if (type === 'up') { P.delete(e.pointerId); const b = this.dragBase; if (b) this.dragBase = { span: g.span, end: g.end, xs: [...P.values()], rectL: b.rectL }; super.setState({ dragging: false }); return; }
+    P.set(e.pointerId, e.clientX); const b = this.dragBase; if (!b) return; const xs = [...P.values()];
+    if (xs.length >= 2 && b.xs.length >= 2) {
+      const d0 = Math.abs(b.xs[0] - b.xs[1]) || 1, d1 = Math.abs(xs[0] - xs[1]) || 1; const span = b.span * d0 / d1;
+      const c0 = ((b.xs[0] + b.xs[1]) / 2 - b.rectL - g.L) / g.pw, c1 = ((xs[0] + xs[1]) / 2 - b.rectL - g.L) / g.pw;
+      const a = b.end - b.span + c0 * b.span; this.setView({ span, end: a - c1 * span + span });
+    } else if (b.xs.length === 1) {
+      const dx = xs[0] - b.xs[0]; if (Math.abs(dx) > 2 && !this.state.dragging) super.setState({ dragging: true });
+      this.setView({ span: b.span, end: b.end - dx * b.span / g.pw });
+    }
+  }
   scoreVals() {
     const st = this.state; const TYPES = ['학교 시험', '모의고사', '학원 테스트', '교재·자체', '기타'];
-    const md = d => { const [m, dd] = String(d).split('.').map(Number); return (m || 0) * 100 + (dd || 0); };
-    const list = st.tests.filter(t => st.typeFilter === '전체' || t.type === st.typeFilter).slice().sort((a, b) => md(a.date) - md(b.date) || a.id - b.id);
+    const list = st.tests.filter(t => st.typeFilter === '전체' || t.type === st.typeFilter).map(t => ({ t, day: this.testDay(t) })).sort((a, b) => a.day - b.day || a.t.id - b.t.id);
     const LC = { kor: '#E8798A', math: '#4F8FE0', eng: '#3BAE74', sci: '#9277E0', soc: '#D9A321', etc: '#E08E4F' };
-    const W = Math.max(320, st.cw || 860), L = 40, R = 12, TOP = 10, BOT = 270, YMIN = 40;
-    const xOf = d => { const [m, dd] = String(d).split('.').map(Number); const t = ((m || 1) - 1) + ((dd || 1) - 1) / 31; return L + t / 12 * (W - L - R); };
+    const W = Math.max(320, st.cw || 860), L = 40, R = 12, TOP = 10, BOT = 270, YMIN = 40, pw = W - L - R;
+    const dayN = (y, m, d) => Math.round(Date.UTC(y, m, d) / 864e5);
+    const T0 = dayN(NOW.getFullYear(), NOW.getMonth(), NOW.getDate());
+    const monthEnd = dayN(NOW.getFullYear(), NOW.getMonth() + 1, 1);
+    const allDays = st.tests.map(t => this.testDay(t));
+    const minDay = Math.min(T0 - 365, ...allDays), maxEnd = Math.max(monthEnd, ...allDays.map(d => d + 15)) + 1;
+    const defView = { span: 365, end: monthEnd };
+    this.cg = { minDay, maxEnd, L, pw };
+    const view = this.clampView(st.cv || defView);
+    const start = view.end - view.span;
+    Object.assign(this.cg, { start, span: view.span, end: view.end });
+    const xOfDay = d => L + (d - start) / view.span * pw;
     const yOf = p => BOT - (Math.max(YMIN, p) - YMIN) / (100 - YMIN) * (BOT - TOP);
     const segs = [], dots = [], legend = [];
     Object.keys(SUBJ).forEach(k => {
-      const ts = list.filter(t => t.s === k); if (!ts.length) return;
+      const ts = list.filter(x => x.t.s === k); if (!ts.length) return;
       const on = !st.focusSubj || st.focusSubj === k; const op = on ? 1 : 0.15;
-      const pts = ts.map(t => ({ x: xOf(t.date), y: yOf(t.score / t.max * 100), p: Math.round(t.score / t.max * 100), t }));
-      for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; const dx = b.x - a.x, dy = b.y - a.y; const h = st.focusSubj === k ? 2.5 : 1.5;
+      const pts = ts.map(({ t, day }) => ({ x: xOfDay(day), y: yOf(t.score / t.max * 100), p: Math.round(t.score / t.max * 100), t }));
+      for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; if (b.x < L - 2000 || a.x > W + 2000) continue; const dx = b.x - a.x, dy = b.y - a.y; const h = st.focusSubj === k ? 2.5 : 1.5;
         segs.push({ x: a.x, y: a.y, w: Math.sqrt(dx * dx + dy * dy), h, mt: -h / 2, a: Math.atan2(dy, dx) * 180 / Math.PI, c: LC[k], op }); }
-      pts.forEach(pt => { const r = st.focusSubj === k ? 12 : 10; dots.push({ x: pt.x, y: pt.y, r, m: -r / 2, c: LC[k], op, tip: SUBJ[k].name + ' · ' + pt.t.name + ' ' + pt.t.score + '/' + pt.t.max + ' (' + pt.t.date + ')' }); });
+      pts.forEach(pt => { if (pt.x < L - 10 || pt.x > W + 10) return; const r = st.focusSubj === k ? 12 : 10; dots.push({ x: pt.x, y: pt.y, r, m: -r / 2, c: LC[k], op, tip: SUBJ[k].name + ' · ' + pt.t.name + ' ' + pt.t.score + '/' + pt.t.max + ' (' + pt.t.date + ')' }); });
       let delta = '', deltaColor = '#59616B';
       if (ts.length > 1) { const d = pts[pts.length - 1].p - pts[pts.length - 2].p; delta = d === 0 ? '유지' : (d > 0 ? '+' + d : String(d)); deltaColor = d > 0 ? '#1F5FBF' : d < 0 ? '#D6304A' : '#59616B'; }
       legend.push({ name: SUBJ[k].name, count: ts.length + '회', last: pts[pts.length - 1].p, delta, deltaColor, c: LC[k], op: on ? 1 : 0.45,
         bg: st.focusSubj === k ? '#F5F6F8' : 'transparent', pick: () => this.setState({ focusSubj: this.state.focusSubj === k ? null : k }) });
     });
     const grid = [40, 50, 60, 70, 80, 90, 100].map(v => ({ v, y: yOf(v), ty: yOf(v) - 7, style: v === 40 ? 'solid' : 'dashed' }));
-    const xs = [1,2,3,4,5,6,7,8,9,10,11,12].map(m => ({ l: m + '월', x: xOf(m + '.16') }));
-    const chart = { grid, xs, segs, dots, cols: [1,2,3,4,5,6,7,8,9,10,11,12].map(m => ({ x: xOf(m + '.1') })) };
+    // 눈금: 넓게 보면 월, 좁게 보면 주
+    const sd = new Date(start * 864e5), cols = [], xs = [];
+    const pxPerMonth = pw / view.span * 30.4; const step = pxPerMonth >= 34 ? 1 : pxPerMonth >= 17 ? 2 : pxPerMonth >= 11 ? 3 : 6;
+    for (let y = sd.getUTCFullYear(), m = sd.getUTCMonth(), i = 0; i < 60; i++, m++) {
+      const d1 = dayN(y, m, 1); if (d1 > view.end) break; const mm = ((m % 12) + 12) % 12, yy = y + Math.floor(m / 12);
+      cols.push({ x: xOfDay(d1) });
+      if (view.span <= 75) { [1, 8, 15, 22].forEach(dd => { const x = xOfDay(dayN(y, m, dd)); if (x >= L && x <= W - 4) xs.push({ l: (mm + 1) + '.' + dd, sub: dd === 1 && mm === 0 ? String(yy) : '', yy, x }); }); }
+      else if (mm % step === 0) { const x = xOfDay(dayN(y, m, 16)); if (x >= L && x <= W - 4) xs.push({ l: (mm + 1) + '월', sub: mm === 0 ? String(yy) : '', yy, x }); }
+    }
+    if (xs.length && !xs.some(x => x.sub)) xs[0].sub = String(xs[0].yy);
+    const fmt = d => { const x = new Date(d * 864e5); return x.getUTCFullYear() + '.' + (x.getUTCMonth() + 1); };
+    const isDef = !st.cv || (Math.abs(view.end - defView.end) < 1 && Math.abs(view.span - defView.span) < 1);
+    const chart = { grid, xs, segs, dots, cols, range: fmt(start) + ' – ' + fmt(view.end - 1), isDef, cursor: st.dragging ? 'grabbing' : 'grab',
+      zoomIn: () => this.zoomAt(0.7, 0.5), zoomOut: () => this.zoomAt(1 / 0.7, 0.5),
+      prev: () => this.setView({ span: view.span, end: view.end - view.span / 2 }), next: () => this.setView({ span: view.span, end: view.end + view.span / 2 }),
+      reset: () => super.setState({ cv: null }),
+      onPointerDown: e => this.chartPointer('down', e), onPointerMove: e => this.chartPointer('move', e), onPointerUp: e => this.chartPointer('up', e), onPointerCancel: e => this.chartPointer('up', e) };
     const nt = st.nt; const setN = (f, v) => this.setState({ nt: { ...this.state.nt, [f]: v } });
     return {
       chart, legend, chartRef: this.chartRefFn || (this.chartRefFn = el => this.setChartEl(el)),
       typeFilters: ['전체', ...TYPES].map(l => ({ l, bg: st.typeFilter === l ? '#1F2328' : 'transparent', fg: st.typeFilter === l ? '#fff' : '#1F2328', pick: () => this.setState({ typeFilter: l }) })),
-      testRows: list.slice().reverse().map(t => ({ date: t.date, subj: SUBJ[t.s].name, color: SUBJ[t.s].color, name: t.name, type: t.type, score: t.score, max: t.max, grade: t.grade ? t.grade + '등급' : '',
+      testRows: list.slice().reverse().map(({ t }) => ({ date: t.date, subj: SUBJ[t.s].name, color: SUBJ[t.s].color, name: t.name, type: t.type, score: t.score, max: t.max, grade: t.grade ? t.grade + '등급' : '',
         remove: () => this.setState({ tests: this.state.tests.filter(x => x.id !== t.id) }) })),
       testAdded: !!st.testAdded, testCount: list.length, histOpen: !!st.histOpen, histLabel: st.histOpen ? '접기 ▴' : '펼치기 ▾',
       toggleHist: () => super.setState({ histOpen: !this.state.histOpen }),
@@ -115,7 +178,7 @@ export default class Planner extends DCLogic {
       nt: { ...nt, onDate: e => setN('date', e.target.value), onSubj: e => setN('subj', e.target.value), onName: e => setN('name', e.target.value),
         onType: e => setN('type', e.target.value), onScore: e => setN('score', e.target.value), onMax: e => setN('max', e.target.value), onGrade: e => setN('grade', e.target.value) },
       addTest: () => { const sc = parseFloat(nt.score), mx = parseFloat(nt.max); if (!nt.name.trim() || isNaN(sc) || !(mx > 0)) return;
-        this.setState({ tests: [...st.tests, { id: Date.now(), date: nt.date || ((NOW.getMonth() + 1) + '.' + NOW.getDate()), s: nt.subj, name: nt.name.trim(), type: nt.type, score: sc, max: mx, grade: nt.grade.trim() }],
+        this.setState({ tests: [...st.tests, { id: Date.now(), date: nt.date || ((NOW.getMonth() + 1) + '.' + NOW.getDate()), y: (() => { const m = parseInt(nt.date, 10) || NOW.getMonth() + 1; return NOW.getFullYear() - (m > NOW.getMonth() + 2 ? 1 : 0); })(), s: nt.subj, name: nt.name.trim(), type: nt.type, score: sc, max: mx, grade: nt.grade.trim() }],
           nt: { ...nt, name: '', score: '', grade: '' } });
         clearTimeout(this.addedT); super.setState({ testAdded: true }); this.addedT = setTimeout(() => super.setState({ testAdded: false }), 2500); }
     };

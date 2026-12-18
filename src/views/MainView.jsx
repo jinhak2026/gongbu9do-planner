@@ -286,16 +286,30 @@ export default function MainView(v) {
 
 <div style={css(`display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start`)}>
 <div ref={v.chartRef} style={css(`flex: 1 1 560px; min-width: 0`)}>
-<div style={css(`position: relative; width: 100%; height: 300px; margin: 6px 0 0`)}>
+<div style={css(`display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 6px`)}>
+<div style={css(`display: flex; align-items: center; gap: 6px`)}>
+<button aria-label="이전 기간" onClick={v.chart.prev} style={css(`border: 1px solid #D5D8DD; background: #fff; border-radius: 8px; width: 32px; height: 32px; font-size: 14px; font-weight: 900; padding: 0`)}>‹</button>
+<span style={css(`font-size: 13px; font-weight: 900; min-width: 120px; text-align: center`)}>{v.chart.range}</span>
+<button aria-label="다음 기간" onClick={v.chart.next} style={css(`border: 1px solid #D5D8DD; background: #fff; border-radius: 8px; width: 32px; height: 32px; font-size: 14px; font-weight: 900; padding: 0`)}>›</button>
+</div>
+<div style={css(`display: flex; align-items: center; gap: 6px`)}>
+<span style={css(`font-size: 11px; font-weight: 700; color: #8A929C`)}>끌어서 이동 · 휠로 확대/축소</span>
+<button aria-label="축소" onClick={v.chart.zoomOut} style={css(`border: 1px solid #D5D8DD; background: #fff; border-radius: 8px; width: 32px; height: 32px; font-size: 16px; font-weight: 900; padding: 0`)}>−</button>
+<button aria-label="확대" onClick={v.chart.zoomIn} style={css(`border: 1px solid #D5D8DD; background: #fff; border-radius: 8px; width: 32px; height: 32px; font-size: 16px; font-weight: 900; padding: 0`)}>+</button>
+{(!v.chart.isDef) && (<button onClick={v.chart.reset} style={css(`border: 1px solid #1F2328; background: #fff; border-radius: 8px; height: 32px; padding: 0 10px; font-size: 12px; font-weight: 800`)}>최근 1년</button>)}
+</div>
+</div>
+<div data-plot="1" onPointerDown={v.chart.onPointerDown} onPointerMove={v.chart.onPointerMove} onPointerUp={v.chart.onPointerUp} onPointerCancel={v.chart.onPointerCancel} style={css(`position: relative; width: 100%; height: 310px; margin: 6px 0 0; cursor: ${v.chart.cursor}; touch-action: pan-y; user-select: none`)}>
 {(v.chart.grid || []).map((gl, _i0) => (<Fragment key={_i0}>
 <div style={css(`position: absolute; left: 36px; right: 0; top: ${gl.y}px; border-top: 1px ${gl.style} #E3E6EA`)}></div>
 <div style={css(`position: absolute; left: 0; width: 28px; top: ${gl.ty}px; font-size: 11px; font-weight: 700; color: #59616B; text-align: right`)}>{gl.v}</div>
 </Fragment>))}
+<div style={css(`position: absolute; inset: 0; clip-path: inset(0 0 0 36px)`)}>
 {(v.chart.cols || []).map((cl, _i0) => (<Fragment key={_i0}>
-<div style={css(`position: absolute; top: 10px; height: 260px; left: ${cl.x}px; border-left: 1px dotted #EEF0F2`)}></div>
+<div style={css(`position: absolute; top: 10px; height: 260px; left: ${cl.x}px; border-left: 1px dotted #E3E6EA`)}></div>
 </Fragment>))}
 {(v.chart.xs || []).map((xl, _i0) => (<Fragment key={_i0}>
-<div style={css(`position: absolute; top: 280px; left: ${xl.x}px; width: 36px; margin-left: -18px; text-align: center; font-size: 11px; font-weight: 700; color: #59616B`)}>{xl.l}</div>
+<div style={css(`position: absolute; top: 278px; left: ${xl.x}px; width: 44px; margin-left: -22px; text-align: center; font-size: 11px; font-weight: 700; color: #59616B; line-height: 1.3`)}>{xl.l}{(xl.sub) && (<div style={css(`font-size: 10px; color: #D6304A; font-weight: 800`)}>{xl.sub}</div>)}</div>
 </Fragment>))}
 {(v.chart.segs || []).map((sg, _i0) => (<Fragment key={_i0}>
 <div style={css(`position: absolute; left: ${sg.x}px; top: ${sg.y}px; width: ${sg.w}px; height: ${sg.h}px; margin-top: ${sg.mt}px; background: ${sg.c}; opacity: ${sg.op}; transform: rotate(${sg.a}deg); transform-origin: 0 50%; border-radius: 2px`)}></div>
@@ -303,6 +317,7 @@ export default function MainView(v) {
 {(v.chart.dots || []).map((dt, _i0) => (<Fragment key={_i0}>
 <div title={dt.tip} style={css(`position: absolute; left: ${dt.x}px; top: ${dt.y}px; width: ${dt.r}px; height: ${dt.r}px; margin: ${dt.m}px 0 0 ${dt.m}px; border-radius: 999px; background: ${dt.c}; border: 2px solid #fff; box-sizing: border-box; opacity: ${dt.op}`)}></div>
 </Fragment>))}
+</div>
 </div>
 </div>
 <div style={css(`flex: 0 1 260px; min-width: 220px; display: flex; flex-direction: column`)}>
