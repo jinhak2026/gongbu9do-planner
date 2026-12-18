@@ -1,5 +1,5 @@
 // 상세실적 엑셀 → 공부9도 코치·회원 명단
-// 상품명에 '공부9도'가 들어간 줄만 씀. 회원별로 가장 최근 변동이 휴회면 '해지'.
+// 상품명에 '공부9도'가 들어가고 자료타입이 T(교육)인 줄만 씀. 회원별로 가장 최근 변동이 휴회면 '해지'.
 const TERM = /^휴회/;
 
 export function parseRoster(sheets) {
@@ -7,6 +7,9 @@ export function parseRoster(sheets) {
   const seen = new Set(); const rows = [];
   for (const sh of sheets) for (const r of sh) {
     if (!r || !String(r['상품'] || '').includes('공부9도')) continue;
+    // 자료타입이 T(교육)인 줄만: 실제로 수업하는 코치. S(보급) 등은 제외
+    const tk = Object.keys(r).find(k => k.startsWith('자료타입'));
+    if (tk && String(r[tk] || '').trim().toUpperCase() !== 'T') continue;
     const sabun = String(r['\uC0AC\uBC88'] ?? '').trim(); /* 엑셀의 코치ID 칸 */ const mid = String(r['회원아이디'] ?? '').trim().toLowerCase();
     if (!/^\d{7}$/.test(sabun) || !mid) continue;
     const k = [r['주문번호'], r['실적'], r['수량'], sabun, mid, r['등록일']].join('|');
@@ -22,10 +25,11 @@ export function parseRoster(sheets) {
   const members = [];
   const latest = arr => arr.reduce((a, b) => (!a || b.date > a.date ? b : a), null);
   for (const [mid, rs] of by) {
-    // 상품별로: 마지막 휴회가 마지막 유지·입회 기록보다 늦으면 그 상품은 해지
+    // 상품·코치별로: 마지막 휴회가 마지막 유지·입회 기록보다 늦으면 그 코치의 그 상품은 해지
+    // (한 회원이 같은 상품으로 여러 코치에게 동시에 배정될 수 있음)
     const live = [];
-    for (const prod of new Set(rs.map(r => r.product))) {
-      const ps = rs.filter(r => r.product === prod && !r.evt.includes('보정'));
+    for (const pk of new Set(rs.map(r => r.product + '|' + r.sabun))) {
+      const ps = rs.filter(r => r.product + '|' + r.sabun === pk && !r.evt.includes('보정'));
       const term = latest(ps.filter(r => TERM.test(r.evt)));
       const on = latest(ps.filter(r => !TERM.test(r.evt) && !r.evt.startsWith('인계')));
       if (on && (!term || on.date > term.date)) live.push(on);
