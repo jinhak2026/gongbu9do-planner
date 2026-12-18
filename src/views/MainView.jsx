@@ -1,6 +1,8 @@
 import { Fragment } from 'react';
 import { css } from '../css.js';
 import { U } from '../units.jsx';
+import EmotionPicker from '../EmotionPicker.jsx';
+import EmotionLog from '../EmotionLog.jsx';
 
 export default function MainView(v) {
   return (<>
@@ -26,16 +28,11 @@ export default function MainView(v) {
 </div>
 <div style={css(`display: flex; align-items: center; gap: 8px; flex-wrap: wrap`)}>
 <span style={css(`font-size: 12px; font-weight: 700; color: ${v.saveColor}`)}>{v.saveText}</span>
-{(v.presence) && (<>
-<div style={css(`display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; background: #fff; border-radius: 999px; padding: 8px 12px`)}>
-<span style={css(`width: 8px; height: 8px; border-radius: 999px; background: #22A06B`)}></span>{v.presence}
-</div>
-</>)}
+<EmotionPicker {...v.emo} />
 <button className="tk-d" onClick={v.toggleTimer} style={css(`display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 800; background: ${v.timerBg}; color: ${v.timerFg}; min-height: 36px`)}>
 <span style={css(`width: 10px; height: 10px; border-radius: 3px; background: ${v.timerDot}`)}></span>{v.selName} <span style={css(`font-variant-numeric: tabular-nums`)}>{v.clock}</span>
 </button>
 {(v.isStudent) && (<>
-<button onClick={v.openStartCheck} style={css(`border: 1.5px solid ${v.scDone ? '#D5D8DD' : '#D6304A'}; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 800; background: #fff; color: ${v.scDone ? '#1F2328' : '#D6304A'}; min-height: 36px`)}>{v.scLabel}</button>
 <button onClick={v.openMe} style={css(`border: 0; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800; background: #fff; min-height: 36px`)}>{v.myName} 님</button>
 </>)}
 </div>
@@ -126,6 +123,7 @@ export default function MainView(v) {
 </Fragment>))}
 <button onClick={d.add} aria-label={d.addLabel} style={css(`border: 0; background: transparent; color: #8A929C; font-size: 13px; font-weight: 800; text-align: left; padding: 10px; min-height: 40px`)}>+ 추가</button>
 </div>
+{(d.emo && d.emo.length > 0) && (<div aria-label={'감정 기록: ' + d.emo.map(e => e.t).join(', ')} style={css(`display: flex; justify-content: flex-end; gap: 3px; padding: 0 10px 6px`)}>{d.emo.map((e, _i3) => (<i key={_i3} title={e.t} style={css(`width: 8px; height: 8px; border-radius: 999px; background: ${e.c}`)} />))}</div>)}
 <div style={css(`border-top: 1px solid #E3E6EA; padding: 8px 10px; font-size: 12px; line-height: 18px; min-height: 35px; box-sizing: border-box; font-weight: 800; color: #59616B; display: flex; align-items: center; justify-content: space-between`)}><span>{d.doneTxt}</span><span><U t={d.study} w={800} /></span></div>
 </div>
 </Fragment>))}
@@ -283,6 +281,7 @@ export default function MainView(v) {
 </div>
 </div>
 </div>
+<EmotionLog {...v.emo} />
 </>)}
 
 {(v.isScore) && (<>

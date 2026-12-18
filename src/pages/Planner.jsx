@@ -1,5 +1,6 @@
 import { DCLogic } from '../dc.js';
 import MainView from '../views/MainView.jsx';
+import { emoCard } from '../emotion.js';
 import { api } from '../backend.js';
 
 const SUBJ = {
@@ -16,12 +17,11 @@ const shift = (k, n) => { const d = parse(k); d.setDate(d.getDate() + n); return
 const monday = k => { const d = parse(k); const w = (d.getDay() + 6) % 7; return shift(k, -w); };
 const TODAY = key(new Date());
 const NOW = new Date();
-const PERSIST = ['tasks', 'cells', 'events', 'ddSet', 'classDays', 'classTime', 'classMoves', 'tests', 'presets', 'feedback'];
-const DEFAULTS = () => ({ tasks: [], cells: {}, events: {}, ddSet: {}, classDays: [], classTime: '', classMoves: {}, tests: [], feedback: {},
+const PERSIST = ['tasks', 'cells', 'events', 'ddSet', 'classDays', 'classTime', 'classMoves', 'tests', 'presets', 'feedback', 'emotions'];
+const DEFAULTS = () => ({ emotions: [], tasks: [], cells: {}, events: {}, ddSet: {}, classDays: [], classTime: '', classMoves: {}, tests: [], feedback: {},
   presets: [
     { id: 1, s: 'eng', text: '영단어 1 Day', min: 30 }, { id: 2, s: 'math', text: '수학 오답노트', min: 40 },
-    { id: 3, s: 'math', text: '수학 문제집', min: 60 }, { id: 4, s: 'kor', text: '문학 기출 2지문', min: 40 },
-    { id: 5, s: 'etc', text: '학원 숙제', min: 60 }, { id: 6, s: 'etc', text: '독서 30분', min: 30 }
+    { id: 5, s: 'etc', text: '학원 숙제', min: 60 }
   ] });
 export default class Planner extends DCLogic {
   static View = MainView;
@@ -284,7 +284,7 @@ export default class Planner extends DCLogic {
       return { n: d.getMonth() + 1 + '.' + d.getDate(), dow: DOW[d.getDay()], ev: EVENTS[k] || '',
         nc: d.getDay() === 0 || EVENTS[k] === '성탄절' ? '#D6304A' : d.getDay() === 6 ? '#1F5FBF' : '#1F2328',
         bg: k === TODAY ? '#F4F5F7' : 'transparent', line: i === 6 ? '0' : '1px solid #D5D8DD',
-        tasks: ts.map(mini), open: open(k), isClass: this.isClassDay(k),
+        tasks: ts.map(mini), open: open(k), isClass: this.isClassDay(k), emo: (st.emotions || []).filter(r => r.date === k).flatMap(r => r.cards).map(n => ({ c: emoCard(n).cat.c, t: emoCard(n).ko })),
         classDragStart: e => { e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', 'class'); } catch (_) {} this.setState({ dragClass: k }); },
         classDragEnd: () => this.setState({ dragClass: null, over: null }),
         over: e => { e.preventDefault(); if (st.over !== k) this.setState({ over: k }); },
@@ -350,6 +350,9 @@ export default class Planner extends DCLogic {
       fbText: fb, onFb: e => this.setState({ feedback: { ...this.state.feedback, [this.state.date]: e.target.value } }),
       pickScore: () => this.setState({ tab: 'score', newText: '', newMin: 0 }), scoreTabBg: st.tab === 'score' ? '#1F2328' : '#fff', scoreTabFg: st.tab === 'score' ? '#fff' : '#1F2328',
       isScore: st.tab === 'score', showInput: st.tab === 'week',
+      emo: { records: st.emotions || [], today: TODAY,
+        onAdd: r => this.setState({ emotions: [...(this.state.emotions || []), { ...r, by: this.props.me.id }] }),
+        onRemove: at => this.setState({ emotions: (this.state.emotions || []).filter(x => x.at !== at) }) },
       tabs, palette, isWeek: st.tab === 'week', isDay: st.tab === 'day', isMonth: st.tab === 'month', isStats: st.tab === 'stats',
       weekTitle: (parse(wk[3]).getMonth() + 1) + '월 ' + weekNo + '주차', weekRange: (ms.getMonth() + 1) + '.' + ms.getDate() + ' – ' + (me.getMonth() + 1) + '.' + me.getDate(),
       prevWeek: () => this.setState({ date: shift(st.date, -7) }), nextWeek: () => this.setState({ date: shift(st.date, 7) }),
