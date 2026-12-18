@@ -20,6 +20,9 @@ export default function MainView(v) {
 </Fragment>))}
 </div>
 <button onClick={v.pickScore} style={css(`border: 0; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 800; background: ${v.scoreTabBg}; color: ${v.scoreTabFg}; min-height: 42px; box-shadow: inset 0 0 0 3px #fff`)}>성적</button>
+<button className="tk-m" onClick={v.toggleTimer} style={css(`display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 800; background: ${v.timerBg}; color: ${v.timerFg}; min-height: 36px`)}>
+<span style={css(`width: 10px; height: 10px; border-radius: 3px; background: ${v.timerDot}`)}></span>{v.selName} <span style={css(`font-variant-numeric: tabular-nums`)}>{v.clock}</span>
+</button>
 </div>
 <div style={css(`display: flex; align-items: center; gap: 8px; flex-wrap: wrap`)}>
 <span style={css(`font-size: 12px; font-weight: 700; color: ${v.saveColor}`)}>{v.saveText}</span>
@@ -28,7 +31,7 @@ export default function MainView(v) {
 <span style={css(`width: 8px; height: 8px; border-radius: 999px; background: #22A06B`)}></span>{v.presence}
 </div>
 </>)}
-<button onClick={v.toggleTimer} style={css(`display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 800; background: ${v.timerBg}; color: ${v.timerFg}; min-height: 36px`)}>
+<button className="tk-d" onClick={v.toggleTimer} style={css(`display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 800; background: ${v.timerBg}; color: ${v.timerFg}; min-height: 36px`)}>
 <span style={css(`width: 10px; height: 10px; border-radius: 3px; background: ${v.timerDot}`)}></span>{v.selName} <span style={css(`font-variant-numeric: tabular-nums`)}>{v.clock}</span>
 </button>
 {(v.isStudent) && (<>

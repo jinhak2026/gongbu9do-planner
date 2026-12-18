@@ -13,3 +13,7 @@ button:disabled{cursor:default}
 @media (hover: none){.task .del{opacity:1}}
 #fb::placeholder{color:#C9CED5;opacity:1}
 .lgin:focus,.lgin:focus-visible{outline:none;background:#F7F8FA}
+
+/* 타이머: 모바일은 성적 옆, PC는 오른쪽 */
+.tk-m{display:none!important}
+@media (max-width: 760px){.tk-m{display:flex!important}.tk-d{display:none!important}}
