@@ -305,7 +305,7 @@ export default class Planner extends DCLogic {
     return {
       ...this.scoreVals(),
       openPhoto: () => this.fileEl && this.fileEl.click(),
-      photoBusy: !!st.photoBusy, photoErr: st.photoErr || '', photoLabel: st.photoBusy ? '올리는 중…' : '종이 플래너 사진 올리기',
+      photoBusy: !!st.photoBusy, photoErr: st.photoErr || '', photoLabel: st.photoBusy ? '올리는 중…' : '사진 올리기',
       dayPhotos: ((st.photos || {})[st.date] || []).map(x => ({ url: (st.photoUrls || {})[x.p] || '', time: new Date(x.at).toTimeString().slice(0, 5),
         open: () => { const u = (this.state.photoUrls || {})[x.p]; if (u) super.setState({ viewPhoto: u }); },
         del: () => this.removePhoto(st.date, x.p) })),
