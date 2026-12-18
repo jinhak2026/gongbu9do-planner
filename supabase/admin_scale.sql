@@ -28,7 +28,8 @@ drop function if exists public.admin_coach_stats();
 drop function if exists public._admin_days();
 
 -- 회원·코치 목록: 검색 + 페이지 나눔
-create or replace function public.admin_list(rl text, q text, off int, lim int) returns jsonb
+drop function if exists public.admin_list(text, text, int, int);
+create or replace function public.admin_list(rl text, q text, off int, lim int, srt text default 'name', dsc boolean default false) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare pat text := '%' || lower(coalesce(trim(q), '')) || '%'; res jsonb;
 begin
@@ -47,7 +48,13 @@ begin
           and (c.id = f.coach_id or c.id in (select coach_id from coach_links l where l.student_id = f.id))) end coach_names,
         case when rl = 'coach' then (select count(distinct s.id) from profiles s where s.role = 'student' and not coalesce(s.terminated, false)
           and (s.coach_id = f.id or s.id in (select student_id from coach_links l where l.coach_id = f.id))) end students
-      from f order by f.name, f.login_id offset greatest(off, 0) limit least(greatest(lim, 1), 200)) x)
+      from f order by
+        case when srt = 'name' and not dsc then f.name end asc,
+        case when srt = 'name' and dsc then f.name end desc,
+        case when srt = 'last_seen' and not dsc then f.last_seen end asc nulls last,
+        case when srt = 'last_seen' and dsc then f.last_seen end desc nulls last,
+        f.name, f.login_id
+      offset greatest(off, 0) limit least(greatest(lim, 1), 200)) x)
   ) into res;
   return res;
 end $$;
@@ -70,10 +77,11 @@ begin
 end $$;
 
 create index if not exists profiles_role_name_idx on public.profiles (role, name);
+create index if not exists profiles_role_seen_idx on public.profiles (role, last_seen);
 create index if not exists coach_links_coach_idx on public.coach_links (coach_id);
 create index if not exists activity_day_idx on public.activity (day);
 
-revoke all on function public.admin_overview(), public.admin_list(text, text, int, int),
+revoke all on function public.admin_overview(), public.admin_list(text, text, int, int, text, boolean),
   public.admin_coach_options(), public.admin_known_logins(text[]) from public, anon;
-grant execute on function public.admin_overview(), public.admin_list(text, text, int, int),
+grant execute on function public.admin_overview(), public.admin_list(text, text, int, int, text, boolean),
   public.admin_coach_options(), public.admin_known_logins(text[]) to authenticated;

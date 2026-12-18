@@ -116,14 +116,18 @@ const PER = 50;
 function Accounts({ me, role }) {
   const [q, setQ] = useState(''); const [qq, setQq] = useState(''); const [pg, setPg] = useState(0);
   const [data, setData] = useState(null); const [err, setErr] = useState(''); const [selId, setSelId] = useState(null);
+  const [sort, setSort] = useState({ k: 'name', d: false });
   const isCoach = role === 'coach';
   useEffect(() => { const t = setTimeout(() => { setQq(q.trim()); setPg(0); }, 300); return () => clearTimeout(t); }, [q]);
-  const reload = async () => { try { setData(await api.adminList(role, qq, pg * PER, PER)); setErr(''); } catch (e) { setErr(e.message); setData(d => d || { rows: [], total: 0, found: 0 }); } };
-  useEffect(() => { reload(); }, [qq, pg]);
+  const reload = async () => { try { setData(await api.adminList(role, qq, pg * PER, PER, sort.k, sort.d)); setErr(''); } catch (e) { setErr(e.message); setData(d => d || { rows: [], total: 0, found: 0 }); } };
+  useEffect(() => { reload(); }, [qq, pg, sort]);
   if (!data) return <Loading />;
   const list = data.rows; const total = data.total; const pages = Math.max(1, Math.ceil(data.found / PER));
   const sel = list.find(a => a.id === selId);
   const heads = isCoach ? ['이름', '코치ID (아이디)', '담당 학생', '가입', '최근 접속'] : ['이름', '아이디', '학교 · 학년', '담당 코치', '가입', '최근 접속'];
+  const SORTK = { '이름': 'name', '최근 접속': 'last_seen' };
+  // 최근 접속은 처음 누르면 최신순, 이름은 가나다순부터
+  const sortBy = k => { setPg(0); setSort(s => s.k === k ? { k, d: !s.d } : { k, d: k === 'last_seen' }); };
   const pBtn = d => css(`${btn}; padding: 4px 12px; min-height: 30px; ${d ? `opacity: .35; cursor: default` : ''}`);
   return (
     <div style={css(`display: grid; grid-template-columns: minmax(0, 1fr) ${sel ? '340px' : '0px'}; gap: 18px; align-items: start`)}>
@@ -132,7 +136,12 @@ function Accounts({ me, role }) {
         {err && <div style={css(`color: ${C.red}; font-weight: 800; font-size: 13px`)} role="alert">{err}</div>}
         <input aria-label="검색" placeholder={isCoach ? '이름·코치ID 검색' : '이름·아이디·학교 검색'} value={q} onChange={e => setQ(e.target.value)} style={css(`${input}; width: 100%; box-sizing: border-box; margin-bottom: 12px`)} />
         <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: ${isCoach ? 560 : 680}px`)}>
-          <thead><tr>{heads.map(h => <th key={h} style={css(th)}>{h}</th>)}</tr></thead>
+          <thead><tr>{heads.map(h => { const k = SORTK[h]; if (!k) return <th key={h} style={css(th)}>{h}</th>;
+            const on = sort.k === k;
+            return <th key={h} style={css(th)} aria-sort={on ? (sort.d ? 'descending' : 'ascending') : 'none'}>
+              <button onClick={() => sortBy(k)} style={css(`border: 0; background: transparent; padding: 0; font: inherit; color: ${on ? C.ink : 'inherit'}; cursor: pointer; display: inline-flex; align-items: center; gap: 3px`)}>
+                {h}<span style={css(`font-size: 10px; opacity: ${on ? 1 : 0.35}`)}>{on ? (sort.d ? '▼' : '▲') : '↕'}</span>
+              </button></th>; })}</tr></thead>
           <tbody>{list.map(a => (
             <tr key={a.id} onClick={() => setSelId(a.id)} style={css(`cursor: pointer; background: ${a.id === selId ? '#F4F5F7' : '#fff'}`)}>
               <td style={css(`${td}; font-weight: 800`)}>{a.name || '(이름 없음)'}{a.terminated && <span style={css(`margin-left: 6px; font-size: 11px; font-weight: 900; color: ${C.red}`)}>해지</span>}{a.must_change_pw && <span style={css(`margin-left: 6px; font-size: 11px; font-weight: 800; color: ${C.mute}`)}>첫 로그인 전</span>}</td>

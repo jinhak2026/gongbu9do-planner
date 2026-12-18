@@ -102,7 +102,7 @@ function supabaseBackend() {
     async adminFeedbackUpdate(fid, chk, del) { const { error } = await sb.rpc('admin_feedback_update', { fid, chk: !!chk, del: !!del }); if (error) fail(error); },
     async adminAccounts() { const { data, error } = await sb.rpc('admin_accounts'); if (error) fail(error); return data || []; },
     async adminOverview() { const { data, error } = await sb.rpc('admin_overview'); if (error) fail(error); return data; },
-    async adminList(rl, q, off, lim) { const { data, error } = await sb.rpc('admin_list', { rl, q: q || '', off, lim }); if (error) fail(error); return data; },
+    async adminList(rl, q, off, lim, srt = 'name', dsc = false) { const { data, error } = await sb.rpc('admin_list', { rl, q: q || '', off, lim, srt, dsc }); if (error) fail(error); return data; },
     async adminCoachOptions() { const { data, error } = await sb.rpc('admin_coach_options'); if (error) fail(error); return data || []; },
     async adminKnownLogins(ids) { const { data, error } = await sb.rpc('admin_known_logins', { ids }); if (error) fail(error); return data || []; },
     async adminActivity(days) { const { data, error } = await sb.rpc('admin_activity', { days }); if (error) fail(error); return data || []; },
