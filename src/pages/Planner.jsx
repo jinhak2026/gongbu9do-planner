@@ -265,7 +265,7 @@ export default class Planner extends DCLogic {
     const open = k => () => this.setState(st.tab === 'day' ? { date: k } : { tab: 'day', date: k, newText: '', newMin: 0 });
     const tabs = [['week', '주간'], ['day', '일간'], ['month', '월간'], ['stats', '누적']].map(([k, l]) => ({ label: l,
       bg: st.tab === k ? '#1F2328' : 'transparent', fg: st.tab === k ? '#fff' : '#1F2328', pick: () => this.setState(k === this.state.tab ? { tab: k } : { tab: k, newText: '', newMin: 0 }) }));
-    const palette = Object.keys(SUBJ).map(k => ({ name: SUBJ[k].name, color: SUBJ[k].color, ring: st.sel === k ? '#1F2328' : '#E3E6EA', pick: () => this.setState(k === this.state.sel ? { sel: k } : { sel: k, newText: '', newMin: 0 }) }));
+    const palette = Object.keys(SUBJ).map(k => ({ name: SUBJ[k].name, color: SUBJ[k].color, ring: st.sel === k ? '#1F2328' : '#E3E6EA', pick: () => this.setState({ sel: k }) }));
     const close = () => super.setState({ openTask: null, moveTaskId: null, delTask: null });
     const mini = t => { const open = st.openTask === t.id; const ev = this.editVals(t);
       return { ...this.dragHandlers(t), ...ev, subj: SUBJ[t.s].ab, subjName: SUBJ[t.s].name, color: SUBJ[t.s].color, text: t.text, done: !!t.done, open,
