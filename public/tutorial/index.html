@@ -446,7 +446,7 @@ function nextClass(days,time){const order=[3,4,5,6,0,1,2];for(let i=1;i<=7;i++){
 
 const hdr=t=>`<div class="pl-hd"><div class="l"><img src="${LOGO}" alt=""><span class="ob" data-k="back">← 회원 목록</span><b style="font-size:18px">김하늘</b>
     <div class="tabs" data-k="tabs">${[['week','주간'],['day','일간'],['month','월간'],['stats','누적']].map(([k,l])=>`<span class="${t===k?'on':''}" data-k="tab-${k}">${l}</span>`).join('')}</div><span class="ob" style="border:0;box-shadow:inset 0 0 0 3px #fff">성적</span></div>
-    <div class="l"><span class="with" data-k="with"><i></i>학생과 함께 편집 중</span><span class="with" style="background:#1F2328;color:#fff">⏱ 수학 00:00</span></div></div>`;
+    <div class="l"><span class="with" data-k="emo">감정 카드</span><span class="with" style="background:#1F2328;color:#fff">⏱ 수학 00:00</span></div></div>`;
 /* ---------- 상태 표 ---------- */
 const stTbl='<table>'+[['순항','지난 7일 달성률 70% 이상'],['보통','50~69%'],['기록 쌓는 중','기록이 아직 적어요'],['3일 미기록','3일 넘게 플래너를 안 씀'],['달성률 하락','지난 7일 50% 미만'],['해지','공부9도 상품이 끝난 회원']].map(([a,b])=>{const[bg,fg]=tag(a);return `<tr><td><span class="tg" style="background:${bg};color:${fg}">${a}</span></td><td>${b}</td></tr>`}).join('')+'</table>';
 
@@ -481,7 +481,7 @@ const STEPS=[
  {ch:2,scr:'coach',s:{sel:4,confirm:1},hot:'remove',t:'한 번 더 눌러 삭제',cap:'<p>실수로 지우지 않게 <b>한 번 더</b> 눌러야 빠져요. 다른 회원은 그대로예요.</p>'},
  {ch:2,scr:'coach',s:{sel:0,removed:1},mark:'list',t:'윤지호만 빠지고 한예린은 남았어요',cap:'<p><b>선택한 회원만</b> 빠지고 나머지 해지 회원은 그대로 남아요. 내 목록에서만 빠지고 <b>계정과 기록은 남아요.</b> 다시 입회하면 다음 명단 때 다시 연결돼요.</p><p><b>여러 코치가 함께 관리</b> · 상품마다 담당 코치가 다른 회원은 그 코치들 목록에 모두 나와요. 함께 편집할 수 있고, 한 코치가 빼도 다른 코치 목록에는 남아요.</p>'},
  {ch:3,scr:'coach',s:C4,hot:'start',t:'수업 시작 · 함께 편집을 클릭하세요',cap:'<p>수업 시간에 누르면 <b>학생 플래너</b>가 열려요.</p>'},
- {ch:3,scr:'planner',s:{},mark:'with',t:'학생과 함께 편집 중',cap:'<p>학생도 같은 플래너를 열고 있으면 <b>“학생과 함께 편집 중”</b>이 떠요.</p>'+ul(['한쪽이 고치면 다른 쪽 화면에 <b>바로</b> 바뀌어요.','고친 내용은 <b>자동 저장</b>돼요.'])},
+ {ch:3,scr:'planner',s:{},mark:'emo',t:'감정 카드',cap:'<p>위쪽 <b>감정 카드</b>를 누르면 감정카드 판이 크게 열려요. 카드를 눌러 크게 보고, 오늘 마음에 맞는 카드를 <b>최대 3장</b> 골라요.</p>'+ul(['고른 이유와 카드별 <b>코칭 질문</b> 답을 적고 ‘감정 기록하기’를 눌러요.','기록한 날은 주간 날짜 칸 아래에 감정 색 <b>작은 점</b>이 생겨요.','<b>누적</b> 탭 달력에서 날짜를 누르면 그날 고른 카드와 이유·답을 볼 수 있어요.','학생과 같은 플래너를 열고 있으면 한쪽이 고친 내용이 다른 쪽에 <b>바로</b> 바뀌어요.'])},
  {ch:3,scr:'planner',s:{},hot:'sj-math',t:'할 일 쓰기 · 과목 수학을 고르세요',cap:'<p>할 일을 넣으려면 먼저 <b>과목</b>을 골라요. 과목마다 색이 달라요.</p>'},
  {ch:3,scr:'planner',s:{subj:'math'},hot:'text',t:'할 일을 입력하세요',cap:'<p>할 일을 <b>구체적으로</b> 써요. 교재와 쪽수까지 쓰면 학생이 바로 시작할 수 있어요.</p><p class="ex">예시 · 수학 문제집 p.48-52</p>'},
  {ch:3,scr:'planner',s:{subj:'math',text:1},hot:'plus3',t:'목요일의 +를 클릭하세요',cap:'<p>할 일을 넣을 <b>날짜의 +</b>를 누르면 그날에 들어가요.</p><p>날짜 옆 <b>주황색 표시</b>가 수업일이에요.</p>'},
@@ -490,7 +490,7 @@ const STEPS=[
  {ch:3,scr:'planner',s:{added:1},hot:'tab-day',t:'일간 탭을 클릭하세요',cap:'<p>위쪽 탭에서 <b>일간</b>을 누르면 하루 화면이 나와요.</p>'},
  {ch:3,scr:'day',s:{},mark:'tt',t:'일간 · TIME TABLE',cap:'<p>하루를 <b>10분 칸</b>으로 나눈 타임테이블이에요. 과목 색으로 칠해져 있어 언제 무엇을 공부했는지 한눈에 보여요.</p><p>칸을 눌러 <b>직접 칠하거나</b>, 오른쪽 위 <b>타이머</b>를 켜고 끄면 공부한 시간만큼 칠해져요.</p>'},
  {ch:3,scr:'day',s:{},hot:'memo',t:'MEMO 칸에 적어 보세요',cap:'<p><b>MEMO</b>는 학생과 코치가 <b>함께 쓰고 함께 보는</b> 메모 칸이에요. 날짜마다 따로 저장돼요.</p><p class="ex">예시 · 목요일 수업 때 수학 2단원 서술형 같이 보기</p>'},
- {ch:3,scr:'day',s:{memo:1},mark:'tabs',t:'주간 · 일간 · 월간 · 누적 · 성적',cap:'<table><tr><td><b>주간</b></td><td>한 주 할 일 넣기·확인</td></tr><tr><td><b>일간</b></td><td>하루 할 일, 10분 타임테이블, MEMO</td></tr><tr><td><b>월간</b></td><td>달력 · 주요 일정과 D-day</td></tr><tr><td><b>누적</b></td><td>처음부터 쌓인 공부 시간</td></tr><tr><td><b>성적</b></td><td>학교 시험·모의고사 점수 기록 · 그래프를 <b>끌어서</b> 지난 기록 보기, <b>휠</b>로 확대·축소</td></tr></table>'},
+ {ch:3,scr:'day',s:{memo:1},mark:'tabs',t:'주간 · 일간 · 월간 · 누적 · 성적',cap:'<table><tr><td><b>주간</b></td><td>한 주 할 일 넣기·확인</td></tr><tr><td><b>일간</b></td><td>하루 할 일, 10분 타임테이블, MEMO</td></tr><tr><td><b>월간</b></td><td>달력 · 주요 일정과 D-day</td></tr><tr><td><b>누적</b></td><td>처음부터 쌓인 공부 시간 · 감정 카드 달력</td></tr><tr><td><b>성적</b></td><td>학교 시험·모의고사 점수 기록 · 그래프를 <b>끌어서</b> 지난 기록 보기, <b>휠</b>로 확대·축소</td></tr></table>'},
  {ch:3,scr:'day',s:{memo:1},hot:'back',t:'← 회원 목록으로 돌아가세요',cap:'<p>수업이 끝나면 <b>← 회원 목록</b>을 눌러 코치 화면으로 돌아가요.</p>'},
  {ch:4,scr:'coach',s:C4,mark:'scbox',t:'스타트 체크 칸',cap:'<p>회원을 고르면 오른쪽에 <b>스타트 체크</b> 칸이 있어요. 지금은 <b>검사 전</b>이에요.</p>'+ul(['자기만족도 · 자기통제력 · 학습환경 · 진로이해를 보는 <b>80문항</b> 진단이에요.','학생은 자기 플래너 위쪽 <b>스타트 체크 하기</b> 버튼으로 혼자 할 수 있어요.','학생이 하는 중이면 <b>검사 중 23/80</b>처럼 진행 상황이 보여요.'])},
  {ch:4,scr:'coach',s:C4,hot:'scgo',t:'함께 검사하기를 클릭하세요',cap:'<p>수업 중에 학생과 <b>같이</b> 검사할 때 눌러요.</p>'},
