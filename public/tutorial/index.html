@@ -392,7 +392,7 @@ const SCR={
     <span class="inp" data-k="text">${s.text?'수학 문제집 p.48-52':'<span class="ph">예: 문제집 p.48–52</span>'}${s.text?'<span class="clr" data-k="clr">×</span>':''}</span><span class="tsel" style="margin:0">30분 ▾</span><span style="font-size:12px;color:#59616B;font-weight:700">→ 아래 날짜의 + 를 누르면 그날에 들어가요</span></div>
    <div class="wk"><div class="wk-h"><div><b>12월 3주</b><small>12.15 – 12.21</small></div><small>· 계획 달성률 <b style="color:#D6304A;font-size:16px">63<u class="un">%</u></b></small></div>
     <div class="grid7">${DOW.map((d,i)=>`<div class="dcol"><div class="dh"><span style="${i>4?'color:#D6304A':''}">${d} ${15+i}</span>${cls.includes(i)?`<img src="${MARK}" alt="수업일">`:''}</div>
-     ${base[i].map((t,j)=>`<div class="tk${t.d?' done':''}${t.n?' new':''}${t.n&&s.open?' op':''}"${t.n?' data-k="newtask"':''}><div class="tkl"><em class="sjt" style="background:${PASTEL[t.s]}">${SUBJ[t.s][0]}</em><span class="tkt">${t.t}</span>${t.d?'<b class="tck">✓</b>':''}</div>${t.n&&s.open?ICONBAR:''}</div>`).join('')}<span class="plus" data-k="plus${i}">+</span></div>`).join('')}</div></div>
+     ${base[i].map((t,j)=>`<div class="tk${t.d?' done':''}${t.n?' new':''}${t.n&&s.open?' op':''}"${t.n?' data-k="newtask"':''}><div class="tkl"><em class="sjt" style="background:${PASTEL[t.s]}">${SUBJ[t.s][0]}</em><span class="tkt">${t.t}</span></div>${t.n&&s.open?ICONBAR:''}</div>`).join('')}<span class="plus" data-k="plus${i}">+</span></div>`).join('')}</div></div>
   </div></div>`;},
  day:s=>{
   const tasks=[{s:'math',t:'오답 정리',d:1},{s:'sci',t:'교과서 2단원 읽기',d:0},{s:'math',t:'수학 문제집 p.48-52',d:0}];
