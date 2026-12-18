@@ -71,6 +71,7 @@ export default function Admin({ me }) {
 
 /* ---------------------------------------------------------------- 사용현황 */
 function Dashboard({ accs, act }) {
+  const [coachOpen, setCoachOpen] = useState(false);
   const T = today();
   const students = accs.filter(a => a.role === 'student' && !a.terminated); const coaches = accs.filter(a => a.role === 'coach');
   const visitDays = {}; const photoDays = {};
@@ -137,8 +138,8 @@ function Dashboard({ accs, act }) {
     </div>
 
     <div style={css(card)}>
-      <div style={css(h2)}><span>코치별 현황</span></div>
-      <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: 560px`)}>
+      <button onClick={() => setCoachOpen(!coachOpen)} aria-expanded={coachOpen} style={css(`${h2}; width: 100%; border-top: 0; border-left: 0; border-right: 0; background: transparent; font-family: inherit; color: ${C.ink}; cursor: pointer; text-align: left; ${coachOpen ? '' : 'border-bottom: 0; padding-bottom: 0'}`)}><span>코치별 현황</span><span style={css(small)}>코치 {coaches.length}명 · {coachOpen ? '접기 ▴' : '펼치기 ▾'}</span></button>
+      {coachOpen && <div style={css(`overflow-x: auto`)}><table style={css(`width: 100%; border-collapse: collapse; min-width: 560px`)}>
         <thead><tr><th style={css(th)}>코치</th><th style={css(th)}>코치ID</th><th style={css(th)}>담당 학생</th><th style={css(th)}>이번 주 기록한 학생</th><th style={css(th)}>최근 7일 달성률</th><th style={css(th)}>최근 접속</th></tr></thead>
         <tbody>{coaches.map(c => { const mine = students.filter(s => coachIds(s).includes(c.id));
           const w = mine.filter(s => { for (let i = 0; i < 7; i++) { const k = shift(T, -i); if (tasksOn(s.data, k).length || studyMin(s.data, k)) return true; } return false; }).length;
@@ -146,7 +147,7 @@ function Dashboard({ accs, act }) {
           return <tr key={c.id}><td style={css(`${td}; font-weight: 800`)}>{c.name}</td><td style={css(td)}>{c.invite_code}</td><td style={css(td)}>{mine.length}명</td><td style={css(td)}>{w}명</td>
             <td style={css(td)}>{rs.length ? Math.round(rs.reduce((a, b) => a + b, 0) / rs.length) + '%' : '—'}</td><td style={css(td)}>{fmtWhen(c.last_seen)}</td></tr>; })}
           {students.some(s => !coachIds(s).length) && <tr><td style={css(`${td}; color: ${C.sub}`)}>코치 미연결</td><td style={css(td)}></td><td style={css(td)}>{students.filter(s => !coachIds(s).length).length}명</td><td style={css(td)}></td><td style={css(td)}></td><td style={css(td)}></td></tr>}
-        </tbody></table></div>
+        </tbody></table></div>}
     </div>
   </>);
 }
