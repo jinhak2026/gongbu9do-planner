@@ -253,12 +253,13 @@ function Roster({ accs, reload }) {
   const [res, setRes] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const [prog, setProg] = useState(''); const [done, setDone] = useState(null); const [file, setFile] = useState('');
   const pick = async e => {
-    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-    setErr(''); setDone(null); setRes(null); setFile(f.name); setBusy(true); setProg('엑셀 읽는 중…');
+    const fs = [...(e.target.files || [])]; e.target.value = ''; if (!fs.length) return;
+    setErr(''); setDone(null); setRes(null); setFile(fs.map(f => f.name).join(', ')); setBusy(true); setProg('엑셀 읽는 중…');
     try {
       const [XLSX, { parseRoster }] = await Promise.all([import('@e965/xlsx'), import('../roster.js')]);
-      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-      const r = parseRoster(wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: '', raw: false })));
+      const sheets = [];
+      for (const f of fs) { const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }); for (const n of wb.SheetNames) sheets.push(XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: '', raw: false })); }
+      const r = parseRoster(sheets);
       if (!r.members.length) throw new Error('공부9도 상품 줄을 찾지 못했어요. 상세실적 엑셀(코치·회원아이디·상품 칸)이 맞는지 확인해 주세요');
       const have = new Set(accs.map(a => a.login_id));
       setRes({ ...r, newCoaches: r.coaches.filter(c => !have.has(c.id)).length, newMembers: r.members.filter(m => !m.terminated && !have.has(m.id)).length, termNew: r.members.filter(m => m.terminated && !have.has(m.id)).length, multi: r.members.filter(m => !m.terminated && m.coaches.length > 1).length });
@@ -289,10 +290,11 @@ function Roster({ accs, reload }) {
         · 명단에 있는 사람만 로그인할 수 있어요. 이미 있는 계정은 이름·담당 코치·해지 여부만 바뀌고 비밀번호는 그대로예요.<br />
         · 공부9도 상품이 모두 휴회로 끝난 회원은 해지예요. 이미 해지 상태인 회원은 계정을 만들지 않아요. 계정이 있던 회원이 해지되면 계정과 기록은 남고 코치 화면에 '해지'로 표시돼요.<br />
         · 상품마다 담당 코치가 다르면 그 코치들이 모두 함께 관리해요.<br />
-        · 매달 새 엑셀을 올리면 새 회원은 추가되고, 다시 입회한 회원은 해지 표시가 풀려요.
+        · 매달 새 엑셀을 올리면 새 회원은 추가되고, 다시 입회한 회원은 해지 표시가 풀려요.<br />
+        · <b style={css(`color: ${C.ink}`)}>부서별 상세실적(상상코칭부·코칭센터사업부) 파일은 한 번에 같이 골라 올려 주세요.</b> 두 부서에 모두 있는 회원의 담당 코치와 해지 여부를 함께 맞춰요.
       </div>
       <label style={css(`${btnDark}; display: inline-flex; align-items: center; margin-top: 8px; opacity: ${busy ? 0.5 : 1}`)}>
-        엑셀 파일 고르기<input type="file" accept=".xlsx,.xls" onChange={pick} disabled={busy} style={css(`position: absolute; left: -9999px`)} />
+        엑셀 파일 고르기 (여러 개 가능)<input type="file" multiple accept=".xlsx,.xls" onChange={pick} disabled={busy} style={css(`position: absolute; left: -9999px`)} />
       </label>
       {file && <span style={css(`${small}; margin-left: 10px`)}>{file}</span>}
       {prog && <div style={css(`font-size: 14px; font-weight: 800; margin-top: 14px`)}>{prog}</div>}
