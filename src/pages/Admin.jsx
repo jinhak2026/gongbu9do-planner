@@ -32,6 +32,10 @@ export default function Admin({ me }) {
   const [tab, setTab] = useState('dash');
   const [accs, setAccs] = useState(null); const [act, setAct] = useState([]);
   const [err, setErr] = useState('');
+  const [fb, setFb] = useState(null);
+  const loadFb = async () => { try { setFb(await api.adminFeedback()); } catch (e) { setFb(f => f || []); setErr(e.message); } };
+  useEffect(() => { loadFb(); const iv = setInterval(loadFb, 60000); return () => clearInterval(iv); }, []);
+  const newFb = (fb || []).filter(f => !f.checked).length;
   const load = async () => {
     try { const [a, b] = await Promise.all([api.adminAccounts(), api.adminActivity(30)]); setAccs(a); setAct(b); setErr(''); }
     catch (e) { setErr(e.message); setAccs(a => a || []); }
@@ -49,12 +53,14 @@ export default function Admin({ me }) {
           <button style={tabBtn('stu')} onClick={() => setTab('stu')} aria-selected={tab === 'stu'}>회원</button>
           <button style={tabBtn('coach')} onClick={() => setTab('coach')} aria-selected={tab === 'coach'}>코치</button>
           <button style={tabBtn('roster')} onClick={() => setTab('roster')} aria-selected={tab === 'roster'}>명단 올리기</button>
+          <button style={tabBtn('fb')} onClick={() => { setTab('fb'); loadFb(); }} aria-selected={tab === 'fb'}>의견{newFb > 0 && <span style={css(`margin-left: 6px; background: ${C.red}; color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 11px`)}>{newFb}</span>}</button>
         </div>
         <div style={css(`flex: 1`)} />
         <button style={css(btnText)} onClick={() => api.signOut()}>로그아웃</button>
       </div>
       {err && <div style={css(`color: ${C.red}; font-weight: 800; font-size: 14px`)} role="alert">{err}</div>}
-      {!accs ? <div style={css(`padding: 60px; text-align: center; color: ${C.sub}; font-weight: 700`)}>불러오는 중…</div>
+      {tab === 'fb' ? <FeedbackList list={fb} reload={loadFb} />
+        : !accs ? <div style={css(`padding: 60px; text-align: center; color: ${C.sub}; font-weight: 700`)}>불러오는 중…</div>
         : tab === 'dash' ? <Dashboard accs={accs} act={act} />
         : tab === 'stu' ? <Accounts key="stu" role="student" me={me} accs={accs} reload={load} />
         : tab === 'coach' ? <Accounts key="coach" role="coach" me={me} accs={accs} reload={load} />
@@ -300,4 +306,40 @@ function Roster({ accs, reload }) {
       <div style={css(`font-size: 13px; font-weight: 800; color: ${C.red}; min-height: 18px; margin-top: 8px`)} role="alert">{err}</div>
     </div>
   );
+}
+
+/* ---------------------------------------------------------------- 의견 */
+function FeedbackList({ list, reload }) {
+  const [filter, setFilter] = useState('new');
+  const [busy, setBusy] = useState(null); const [confirmDel, setConfirmDel] = useState(null);
+  if (!list) return <div style={css(`padding: 60px; text-align: center; color: ${C.sub}; font-weight: 700`)}>불러오는 중…</div>;
+  const shown = list.filter(f => filter === 'all' || (filter === 'new' ? !f.checked : f.checked));
+  const act = async (f, chk, del) => { setBusy(f.id); try { await api.adminFeedbackUpdate(f.id, chk, del); await reload(); } catch (e) { alert(e.message); } setBusy(null); setConfirmDel(null); };
+  const chip = k => css(`border: 0; border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 800; min-height: 32px; font-family: inherit; cursor: pointer; background: ${filter === k ? C.ink : C.bg}; color: ${filter === k ? '#fff' : C.ink}`);
+  const n = k => list.filter(f => k === 'all' || (k === 'new' ? !f.checked : f.checked)).length;
+  return (
+    <div style={css(card)}>
+      <div style={css(h2)}><span>베타 의견</span><span style={css(small)}>오른쪽 아래 ‘의견’ 버튼으로 들어온 의견이에요. 답장은 가지 않아요.</span></div>
+      <div style={css(`display: flex; gap: 6px; margin: 14px 0 6px`)}>
+        <button style={chip('new')} onClick={() => setFilter('new')}>새 의견 {n('new')}</button>
+        <button style={chip('done')} onClick={() => setFilter('done')}>확인함 {n('done')}</button>
+        <button style={chip('all')} onClick={() => setFilter('all')}>전체 {n('all')}</button>
+      </div>
+      {!shown.length && <div style={css(`padding: 40px 0; text-align: center; color: ${C.sub}; font-weight: 700; font-size: 14px`)}>{filter === 'new' ? '새로 들어온 의견이 없어요' : '의견이 없어요'}</div>}
+      {shown.map(f => (
+        <div key={f.id} style={css(`border-top: 1px solid ${C.line}; padding: 14px 2px; display: flex; gap: 14px; align-items: flex-start; opacity: ${f.checked ? 0.6 : 1}`)}>
+          <div style={css(`flex: 1; min-width: 0`)}>
+            <div style={css(`display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap`)}>
+              <b style={css(`font-size: 14px`)}>{f.name || '이름 없음'}</b>
+              <span style={css(small)}>{ROLE[f.role] || f.role} · {f.login_id}</span>
+              <span style={css(`${small}; color: ${C.mute}`)}>{fmtWhen(f.created_at)} · {String(f.page || '').split(' · ')[0]} · {String(f.device || '').split(' · ')[0]}</span>
+            </div>
+            <div style={css(`margin-top: 6px; font-size: 14px; font-weight: 600; line-height: 1.65; white-space: pre-wrap; word-break: break-word`)}>{f.message}</div>
+          </div>
+          <div style={css(`display: flex; flex-direction: column; gap: 4px; align-items: flex-end; flex: 0 0 auto`)}>
+            <button style={css(f.checked ? btn : btnDark)} disabled={busy === f.id} onClick={() => act(f, !f.checked, false)}>{f.checked ? '새 의견으로' : '확인함'}</button>
+            <button style={css(`${btnText}; color: ${confirmDel === f.id ? C.red : C.mute}`)} disabled={busy === f.id} onClick={() => confirmDel === f.id ? act(f, false, true) : setConfirmDel(f.id)}>{confirmDel === f.id ? '한 번 더 눌러 삭제' : '삭제'}</button>
+          </div>
+        </div>))}
+    </div>);
 }

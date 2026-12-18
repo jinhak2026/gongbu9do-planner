@@ -6,6 +6,7 @@ import Coach from './pages/Coach.jsx';
 import Report from './pages/Report.jsx';
 import Admin from './pages/Admin.jsx';
 import StartCheck from './pages/StartCheck.jsx';
+import Feedback from './Feedback.jsx';
 
 const useHash = () => {
   const [h, setH] = useState(location.hash || '#/');
@@ -153,5 +154,6 @@ export default function App() {
     else if (parts[0] === 'startcheck') body = <StudentLoader me={me} studentId={me.id} render={s => <StartCheck key={'sc' + me.id} me={me} studentId={me.id} student={s.student} initial={s.data} />} />;
     else { if (parts[0] && parts[0] !== 'planner') setTimeout(() => go('#/')); body = <StudentLoader me={me} studentId={me.id} render={s => <Planner key={me.id} me={me} studentId={me.id} student={s.student} initial={s.data} />} />; }
   }
-  return <><DemoBanner />{body}</>;
+  const showFb = me && !me.must_change_pw && me.role !== 'admin';
+  return <><DemoBanner />{body}{showFb && <Feedback />}</>;
 }
