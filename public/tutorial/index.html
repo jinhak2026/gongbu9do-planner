@@ -159,6 +159,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bar em{font-style:normal;font-size:12px;font-weight:800}
 .st{font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap}
 .side{flex:1;display:flex;flex-direction:column;gap:16px}
+.tk{flex-direction:column;align-items:stretch!important}.tkl{display:flex;align-items:center;gap:0;min-width:0}.tkl .tkt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tk.done .tkl{color:#8A929C}.tk.op{background:#F1F2F4}.tk.op .tkt{white-space:normal}.tck{color:#22A06B;font-size:12px;margin-left:4px;text-decoration:none;display:inline-block}
+.tkb{display:flex;border-top:1px solid #E3E6EA;margin-top:6px;padding-top:4px}.tkb span{flex:1 1 0;min-width:0;height:24px;display:flex;align-items:center;justify-content:center;color:#59616B}.tkb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sjt{display:inline-block;font-style:normal;font-size:10.5px;font-weight:900;line-height:16px;padding:0 5px;border-radius:4px;color:#1F2328;margin-right:5px;white-space:nowrap}
 .scg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.scg div{background:#F5F6F8;border-radius:8px;padding:8px 6px;text-align:center}.scg small{display:block;font-size:11px;font-weight:800;color:#59616B}.scg b{font-size:17px;font-weight:900}
 .scbtn{margin-top:12px;text-align:center;border:1.5px solid #1F2328;border-radius:10px;padding:11px;font-size:14px;font-weight:800}
@@ -219,7 +221,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dcol .dh img{height:24px}
 .tk{background:#fff;border-radius:8px;padding:7px 8px;font-size:12.5px;font-weight:700;display:flex;gap:6px;align-items:flex-start}
 .tk i{width:10px;height:10px;border-radius:3px;margin-top:4px;flex:none}
-.tk.done{color:#8A929C;text-decoration:line-through}
+.tk.done{color:#8A929C}.tk.done .tkt{text-decoration:line-through}
 .tk.new{animation:capin .3s}
 .plus{margin-top:auto;text-align:center;border:1.5px dashed #C9CED5;border-radius:8px;padding:5px;font-weight:900;color:#59616B}
 .fb{margin-top:14px;background:#fff;border-radius:14px;padding:14px 16px}
@@ -323,6 +325,8 @@ const MEM=[
 const TAG={'순항':['#EEF0F2','#1F2328'],'보통':['#F1F2F4','#1F2328'],'기록 쌓는 중':['#F1F2F4','#1F2328']};
 const tag=s=>TAG[s]||['#FBE9EA','#B42335'];
 const CURX=[["스터디","기본/응용공부법","기본 공부법, 응용 공부법"],["해빗","맞춤 플랜","나에게 맞는 계획 세우기"],["스터디","국어 기본/최상위 공부법","국어 기본 공부법, 최상위 공부법"],["스터디","영어 기본/최상위 공부법","영어 기본 공부법, 최상위 공부법"],["해빗","생활 균형","심신, 관계, 학습의 균형"],["스터디","독서 관리 기본","독서 관리 기본편"],["해빗","실천","실행력 키우기"],["스터디","수학 기본/최상위 공부법","수학 기본 공부법, 최상위 공부법"],["스터디","과학/사회 공부법","과학과 사회 기본공부법"],["스터디","수행평가 관리 및 학교 연계 활동","수행평가 관리 및 학교 연계 활동"],["스터디+","방학 기간 학습 관리","방학 기간 학습 관리"],["스터디+","독서 관리 심화","독서 관리 심화편"]];
+const SV=d=>`<svg viewBox="0 0 24 24">${d}</svg>`;
+const ICONBAR=`<div class="tkb"><span style="color:#17804F">${SV('<path d="M5 12l5 5L20 7"/>')}</span><span>${SV('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>')}</span><span>${SV('<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>')}</span><span>${SV('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>')}</span></div>`;
 const PASTEL={kor:'#FFD9DE',math:'#D6E8FF',eng:'#D5F3E1',sci:'#E8E0FF',soc:'#FFF1C4',etc:'#FFE4D1'};
 const TRK={'커리어':['#FDECEF','#B42335'],'해빗':['#EAF1FB','#1D4ED8'],'스터디':['#ECF6F0','#17804F'],'스터디+':['#F3EEFB','#6B3FB8']};
 const SCX={type:'학습환경 부족유형',areas:['자기만족도','자기통제력','학습환경','진로이해'],sc:[66,64,52,62],cur:CURX};
@@ -388,7 +392,7 @@ const SCR={
     <span class="inp" data-k="text">${s.text?'수학 문제집 p.48-52':'<span class="ph">예: 문제집 p.48–52</span>'}${s.text?'<span class="clr" data-k="clr">×</span>':''}</span><span class="tsel" style="margin:0">30분 ▾</span><span style="font-size:12px;color:#59616B;font-weight:700">→ 아래 날짜의 + 를 누르면 그날에 들어가요</span></div>
    <div class="wk"><div class="wk-h"><div><b>12월 3주</b><small>12.15 – 12.21</small></div><small>· 계획 달성률 <b style="color:#D6304A;font-size:16px">63<u class="un">%</u></b></small></div>
     <div class="grid7">${DOW.map((d,i)=>`<div class="dcol"><div class="dh"><span style="${i>4?'color:#D6304A':''}">${d} ${15+i}</span>${cls.includes(i)?`<img src="${MARK}" alt="수업일">`:''}</div>
-     ${base[i].map((t,j)=>`<div class="tk${t.d?' done':''}${t.n?' new':''}"${t.n?' data-k="newtask"':''}><em class="sjt" style="background:${PASTEL[t.s]}">${SUBJ[t.s][0]}</em>${t.t}</div>`).join('')}<span class="plus" data-k="plus${i}">+</span></div>`).join('')}</div></div>
+     ${base[i].map((t,j)=>`<div class="tk${t.d?' done':''}${t.n?' new':''}${t.n&&s.open?' op':''}"${t.n?' data-k="newtask"':''}><div class="tkl"><em class="sjt" style="background:${PASTEL[t.s]}">${SUBJ[t.s][0]}</em><span class="tkt">${t.t}</span>${t.d?'<b class="tck">✓</b>':''}</div>${t.n&&s.open?ICONBAR:''}</div>`).join('')}<span class="plus" data-k="plus${i}">+</span></div>`).join('')}</div></div>
   </div></div>`;},
  day:s=>{
   const tasks=[{s:'math',t:'오답 정리',d:1},{s:'sci',t:'교과서 2단원 읽기',d:0},{s:'math',t:'수학 문제집 p.48-52',d:0}];
@@ -481,7 +485,8 @@ const STEPS=[
  {ch:3,scr:'planner',s:{},hot:'sj-math',t:'할 일 쓰기 · 과목 수학을 고르세요',cap:'<p>할 일을 넣으려면 먼저 <b>과목</b>을 골라요. 과목마다 색이 달라요.</p>'},
  {ch:3,scr:'planner',s:{subj:'math'},hot:'text',t:'할 일을 입력하세요',cap:'<p>할 일을 <b>구체적으로</b> 써요. 교재와 쪽수까지 쓰면 학생이 바로 시작할 수 있어요.</p><p class="ex">예시 · 수학 문제집 p.48-52</p>'},
  {ch:3,scr:'planner',s:{subj:'math',text:1},hot:'plus3',t:'목요일의 +를 클릭하세요',cap:'<p>할 일을 넣을 <b>날짜의 +</b>를 누르면 그날에 들어가요.</p><p>날짜 옆 <b>주황색 표시</b>가 수업일이에요.</p>'},
- {ch:3,scr:'planner',s:{subj:'math',text:1,added:1},mark:'newtask',t:'할 일이 들어갔어요',cap:'<p>학생 화면에도 <b>바로</b> 나타나요. 학생이 다 하고 체크하면 줄이 그어지고, 달성률에 반영돼요.</p>'+ul(['쓴 내용은 <b>그대로 남아요</b>. 다른 날의 +를 누르면 같은 할 일을 또 넣을 수 있어요.','과목을 바꾸거나 오른쪽 <b>×</b>를 누르면 한 번에 지워져요.','이미 넣은 할 일은 <b>글자를 누르면 고칠 수</b> 있어요. Enter로 저장해요.'])},
+ {ch:3,scr:'planner',s:{subj:'math',text:1,added:1},mark:'newtask',t:'할 일이 들어갔어요',cap:'<p>학생 화면에도 <b>바로</b> 나타나요. 할 일은 <b>한 줄</b>로 보이고, 길면 끝이 …으로 줄어요.</p>'+ul(['쓴 내용은 <b>그대로 남아요</b>. 다른 날의 +를 누르면 같은 할 일을 또 넣을 수 있어요.','과목을 바꾸거나 오른쪽 <b>×</b>를 누르면 한 번에 지워져요.'])},
+ {ch:3,scr:'planner',s:{subj:'math',text:1,added:1,open:1},mark:'newtask',t:'할 일을 누르면 아이콘이 나와요',cap:'<p>할 일을 누르면 전체 글자와 <b>아이콘 4개</b>가 나와요.</p><table><tr><td><b>✓ 완료</b></td><td>줄이 그어지고 달성률에 반영돼요</td></tr><tr><td><b>✎ 수정</b></td><td>글자를 고치고 Enter로 저장해요</td></tr><tr><td><b>✥ 이동</b></td><td>요일을 골라 그날로 옮겨요</td></tr><tr><td><b>🗑 삭제</b></td><td><b>한 번 더</b> 눌러야 지워져요</td></tr></table><p>할 일을 <b>끌어서</b> 다른 날로 옮길 수도 있어요.</p>'},
  {ch:3,scr:'planner',s:{added:1},hot:'tab-day',t:'일간 탭을 클릭하세요',cap:'<p>위쪽 탭에서 <b>일간</b>을 누르면 하루 화면이 나와요.</p>'},
  {ch:3,scr:'day',s:{},mark:'tt',t:'일간 · TIME TABLE',cap:'<p>하루를 <b>10분 칸</b>으로 나눈 타임테이블이에요. 과목 색으로 칠해져 있어 언제 무엇을 공부했는지 한눈에 보여요.</p><p>칸을 눌러 <b>직접 칠하거나</b>, 오른쪽 위 <b>타이머</b>를 켜고 끄면 공부한 시간만큼 칠해져요.</p>'},
  {ch:3,scr:'day',s:{},hot:'memo',t:'MEMO 칸에 적어 보세요',cap:'<p><b>MEMO</b>는 학생과 코치가 <b>함께 쓰고 함께 보는</b> 메모 칸이에요. 날짜마다 따로 저장돼요.</p><p class="ex">예시 · 목요일 수업 때 수학 2단원 서술형 같이 보기</p>'},

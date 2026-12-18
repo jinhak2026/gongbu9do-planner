@@ -62,6 +62,8 @@ export default class Planner extends DCLogic {
     </>);
   }
   componentDidMount() {
+    this.onDocClick = e => { if (this.state.openTask != null && !(e.target.closest && e.target.closest('[data-task]'))) super.setState({ openTask: null, moveTaskId: null, delTask: null }); };
+    document.addEventListener('click', this.onDocClick);
     this.unsub = api.subscribePlanner(this.props.studentId, this.props.me,
       remote => {
         const upd = {}; for (const k of PERSIST) if (k in remote && !this.dirty.has(k)) upd[k] = remote[k];
@@ -71,7 +73,7 @@ export default class Planner extends DCLogic {
     this.onUnload = () => { if (this.dirty.size) this.flush(); };
     window.addEventListener('beforeunload', this.onUnload);
   }
-  componentWillUnmount() { clearInterval(this.iv); if (this.ro) this.ro.disconnect(); if (this.unsub) this.unsub(); window.removeEventListener('beforeunload', this.onUnload); clearTimeout(this.saveT); this.flush(); }
+  componentWillUnmount() { document.removeEventListener('click', this.onDocClick); clearInterval(this.iv); if (this.ro) this.ro.disconnect(); if (this.unsub) this.unsub(); window.removeEventListener('beforeunload', this.onUnload); clearTimeout(this.saveT); this.flush(); }
   setChartEl(el) {
     if (this.ro) { this.ro.disconnect(); this.ro = null; }
     if (this.wheelEl) { this.wheelEl.removeEventListener('wheel', this.wheelFn); this.wheelEl = null; }
@@ -264,10 +266,22 @@ export default class Planner extends DCLogic {
     const tabs = [['week', '주간'], ['day', '일간'], ['month', '월간'], ['stats', '누적']].map(([k, l]) => ({ label: l,
       bg: st.tab === k ? '#1F2328' : 'transparent', fg: st.tab === k ? '#fff' : '#1F2328', pick: () => this.setState({ tab: k }) }));
     const palette = Object.keys(SUBJ).map(k => ({ name: SUBJ[k].name, color: SUBJ[k].color, ring: st.sel === k ? '#1F2328' : '#E3E6EA', pick: () => this.setState(k === this.state.sel ? { sel: k } : { sel: k, newText: '', newMin: 0 }) }));
-    const mini = t => ({ ...this.dragHandlers(t), ...this.editVals(t), subj: SUBJ[t.s].ab, subjName: SUBJ[t.s].name, color: SUBJ[t.s].color, text: t.text, box: t.done ? '#1F2328' : '#fff', mark: t.done ? '✓' : '', toggle: () => this.toggleTask(t.id) });
+    const close = () => super.setState({ openTask: null, moveTaskId: null, delTask: null });
+    const mini = t => { const open = st.openTask === t.id; const ev = this.editVals(t);
+      return { ...this.dragHandlers(t), ...ev, subj: SUBJ[t.s].ab, subjName: SUBJ[t.s].name, color: SUBJ[t.s].color, text: t.text, done: !!t.done, open,
+        pick: e => { e.stopPropagation(); if (ev.editing) return; super.setState({ openTask: open ? null : t.id, moveTaskId: null, delTask: null, editId: null }); },
+        toggle: e => { e.stopPropagation(); this.toggleTask(t.id); close(); },
+        edit: e => { e.stopPropagation(); super.setState({ moveTaskId: null, delTask: null }); ev.startEdit(); },
+        commitEdit: () => { ev.commitEdit(); close(); },
+        editKey: e => { ev.editKey(e); if (e.key === 'Enter' || e.key === 'Escape') close(); },
+        moving: st.moveTaskId === t.id, move: e => { e.stopPropagation(); super.setState({ moveTaskId: st.moveTaskId === t.id ? null : t.id, delTask: null }); },
+        delArmed: st.delTask === t.id,
+        del: e => { e.stopPropagation(); if (st.delTask === t.id) { this.removeTask(t.id); close(); } else super.setState({ delTask: t.id, moveTaskId: null }); },
+        moveDays: (this._wk || []).map(k => { const dd = parse(k); return { l: '일월화수목금토'[dd.getDay()], n: dd.getDate(), cur: k === t.date,
+          go: e => { e.stopPropagation(); if (k !== t.date) this.moveTask(t.id, k); close(); } }; }) }; };
 
     const mon = monday(st.date);
-    const wk = [0,1,2,3,4,5,6].map(i => shift(mon, i));
+    const wk = [0,1,2,3,4,5,6].map(i => shift(mon, i)); this._wk = wk;
     const wkTasks = wk.flatMap(of);
     const weekDays = wk.map((k, i) => { const d = parse(k); const ts = of(k); const dn = ts.filter(t => t.done).length;
       return { n: d.getMonth() + 1 + '.' + d.getDate(), dow: DOW[d.getDay()], ev: EVENTS[k] || '',

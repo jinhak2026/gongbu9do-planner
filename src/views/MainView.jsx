@@ -111,10 +111,22 @@ export default function MainView(v) {
 </div>
 <div style={css(`display: flex; flex-direction: column; flex: 1`)}>
 {(d.tasks || []).map((k, _i2) => (<Fragment key={_i2}>
-<div className="task" draggable={k.editing ? 'false' : 'true'} onDragStart={k.dragStart} onDragEnd={k.dragEnd} onDragOver={k.over} onDrop={k.drop} style={css(`display: flex; gap: 4px; align-items: flex-start; border-bottom: 1px solid #E3E6EA; border-top: ${k.dropLine}; padding: 4px 2px 4px 4px; cursor: grab; opacity: ${k.op}`)}>
-<button aria-label="완료 표시" onClick={k.toggle} style={css(`flex: 0 0 24px; height: 32px; border: 0; background: transparent; padding: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 9px`)}><span style={css(`width: 11px; height: 11px; border-radius: 3px; border: 1.2px solid #1F2328; background: ${k.box}; color: #fff; font-size: 8px; font-weight: 900; line-height: 10px; text-align: center; box-sizing: border-box`)}>{k.mark}</span></button>
-{(k.editing) ? (<input autoFocus aria-label="할 일 고치기" value={k.editText} onChange={k.onEdit} onBlur={k.commitEdit} onKeyDown={k.editKey} style={css(`flex: 1; min-width: 0; font-size: 13px; font-weight: 600; font-family: inherit; border: 1.5px solid #1F2328; border-radius: 6px; padding: 4px 6px; margin-top: 2px`)} />) : (<span onClick={k.startEdit} title="눌러서 고치기" style={css(`flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; font-weight: 600; padding-top: 5px; cursor: text`)}><span style={css(`display: inline-block; font-size: 10.5px; font-weight: 900; line-height: 16px; padding: 0 5px; border-radius: 4px; background: ${k.color}; color: #1F2328; margin-right: 5px; vertical-align: 1px; white-space: nowrap`)}>{k.subjName}</span>{k.text}</span>)}
-<button className="del" aria-label="삭제" onClick={k.remove} style={css(`flex: 0 0 26px; height: 32px; border: 0; background: transparent; color: #8A929C; font-size: 16px; font-weight: 700; padding: 0`)}>×</button>
+<div className="task" data-task="1" draggable={k.editing ? 'false' : 'true'} onDragStart={k.dragStart} onDragEnd={k.dragEnd} onDragOver={k.over} onDrop={k.drop} onClick={k.pick} style={css(`border-bottom: 1px solid #E3E6EA; border-top: ${k.dropLine}; padding: 7px 8px; cursor: pointer; opacity: ${k.op}; background: ${k.open ? '#F1F2F4' : 'transparent'}; min-width: 0`)}>
+{(k.editing) ? (<input autoFocus aria-label="할 일 고치기" value={k.editText} onChange={k.onEdit} onBlur={k.commitEdit} onKeyDown={k.editKey} onClick={e => e.stopPropagation()} style={css(`display: block; width: 100%; box-sizing: border-box; font-size: 13px; font-weight: 600; font-family: inherit; border: 1.5px solid #1F2328; border-radius: 6px; padding: 4px 6px`)} />) : (<div style={css(`display: flex; align-items: ${k.open ? 'flex-start' : 'center'}; gap: 5px; min-width: 0`)}>
+<span style={css(`flex: 0 0 auto; font-size: 10.5px; font-weight: 900; line-height: 16px; padding: 0 5px; border-radius: 4px; background: ${k.color}; color: #1F2328; white-space: nowrap; margin-top: ${k.open ? '1px' : '0'}`)}>{k.subjName}</span>
+<span style={css(`flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; font-weight: 600; color: ${k.done ? '#8A929C' : '#1F2328'}; text-decoration: ${k.done ? 'line-through' : 'none'}; ${k.open ? 'white-space: normal; word-break: break-all' : 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis'}`)}>{k.text}</span>
+{(k.done) && (<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#22A06B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-label="완료" style={css(`flex: 0 0 auto; margin-top: ${k.open ? '3px' : '0'}`)}><path d="M5 12l5 5L20 7" /></svg>)}
+</div>)}
+{(k.open && !k.editing) && (<div style={css(`display: flex; margin-top: 7px; border-top: 1px solid #E3E6EA; padding-top: 5px`)}>
+<button className="tka" onClick={k.toggle} aria-label={k.done ? '완료 취소' : '완료'} title={k.done ? '완료 취소' : '완료'} style={css(`color: ${k.done ? '#59616B' : '#17804F'}`)}>{k.done ? (<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>) : (<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" /></svg>)}</button>
+<button className="tka" onClick={k.edit} aria-label="수정" title="수정"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg></button>
+<button className="tka" onClick={k.move} aria-label="다른 날로 이동" title="이동" aria-pressed={k.moving} style={css(`background: ${k.moving ? '#E3E6EA' : 'transparent'}`)}><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18" /><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" /></svg></button>
+<button className="tka" onClick={k.del} aria-label={k.delArmed ? '한 번 더 눌러 삭제' : '삭제'} title={k.delArmed ? '한 번 더 눌러 삭제' : '삭제'} style={css(`color: ${k.delArmed ? '#fff' : '#59616B'}; background: ${k.delArmed ? '#D6304A' : 'transparent'}`)}><svg viewBox="0 0 24 24"><path d="M4 7h16" /><path d="M10 11v6M14 11v6" /><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" /><path d="M9 7V4h6v3" /></svg></button>
+</div>)}
+{(k.moving) && (<div style={css(`display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 5px`)}>
+{(k.moveDays || []).map((m, _i3) => (<Fragment key={_i3}><button onClick={m.go} disabled={m.cur} aria-label={m.n + '일로 이동'} style={css(`min-width: 0; height: 30px; border: 0; border-radius: 6px; padding: 0; background: ${m.cur ? 'transparent' : '#fff'}; color: ${m.cur ? '#B7BDC5' : '#1F2328'}; font-family: inherit; font-size: 11px; font-weight: 800; line-height: 1.15; cursor: ${m.cur ? 'default' : 'pointer'}`)}>{m.l}<br />{m.n}</button></Fragment>))}
+</div>)}
+{(k.delArmed) && (<div style={css(`margin-top: 4px; text-align: right; font-size: 11px; font-weight: 800; color: #D6304A`)}>한 번 더 누르면 삭제돼요</div>)}
 </div>
 </Fragment>))}
 <button onClick={d.add} aria-label={d.addLabel} style={css(`border: 0; background: transparent; color: #8A929C; font-size: 13px; font-weight: 800; text-align: left; padding: 10px; min-height: 40px`)}>+ 추가</button>
@@ -124,7 +136,7 @@ export default function MainView(v) {
 </Fragment>))}
 </div>
 </div>
-<div style={css(`font-size: 12px; color: #59616B; font-weight: 700`)}>할 일을 끌어서 다른 날짜나 순서로 옮길 수 있어요. 마우스를 올리면 나오는 × 로 삭제해요. 날짜를 누르면 그날의 일간 플래너로 이동하고, 여기서 바꾼 것은 일간·월간에도 바로 반영돼요.</div>
+<div style={css(`font-size: 12px; color: #59616B; font-weight: 700`)}>할 일을 누르면 완료 · 수정 · 이동 · 삭제를 할 수 있어요. 끌어서 다른 날짜나 순서로 옮길 수도 있어요. 날짜를 누르면 그날의 일간 플래너로 이동하고, 여기서 바꾼 것은 일간·월간에도 바로 반영돼요.</div>
 </div>
 </>)}
 
