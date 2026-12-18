@@ -262,9 +262,9 @@ export default class Planner extends DCLogic {
     const of = k => st.tasks.filter(t => t.date === k);
     const studyMin = k => Object.keys(st.cells[k] || {}).length * 10;
     const hm = m => Math.floor(m / 60) + 'H ' + pad(m % 60) + 'M';
-    const open = k => () => this.setState({ tab: 'day', date: k });
+    const open = k => () => this.setState(st.tab === 'day' ? { date: k } : { tab: 'day', date: k, newText: '', newMin: 0 });
     const tabs = [['week', '주간'], ['day', '일간'], ['month', '월간'], ['stats', '누적']].map(([k, l]) => ({ label: l,
-      bg: st.tab === k ? '#1F2328' : 'transparent', fg: st.tab === k ? '#fff' : '#1F2328', pick: () => this.setState({ tab: k }) }));
+      bg: st.tab === k ? '#1F2328' : 'transparent', fg: st.tab === k ? '#fff' : '#1F2328', pick: () => this.setState(k === this.state.tab ? { tab: k } : { tab: k, newText: '', newMin: 0 }) }));
     const palette = Object.keys(SUBJ).map(k => ({ name: SUBJ[k].name, color: SUBJ[k].color, ring: st.sel === k ? '#1F2328' : '#E3E6EA', pick: () => this.setState(k === this.state.sel ? { sel: k } : { sel: k, newText: '', newMin: 0 }) }));
     const close = () => super.setState({ openTask: null, moveTaskId: null, delTask: null });
     const mini = t => { const open = st.openTask === t.id; const ev = this.editVals(t);
@@ -348,7 +348,7 @@ export default class Planner extends DCLogic {
       scDone: !!(this.state.startCheck && this.state.startCheck.doneAt),
       scLabel: (this.state.startCheck && this.state.startCheck.doneAt) ? '스타트 체크 결과' : '스타트 체크 하기', signOut: () => api.signOut(),
       fbText: fb, onFb: e => this.setState({ feedback: { ...this.state.feedback, [this.state.date]: e.target.value } }),
-      pickScore: () => this.setState({ tab: 'score' }), scoreTabBg: st.tab === 'score' ? '#1F2328' : '#fff', scoreTabFg: st.tab === 'score' ? '#fff' : '#1F2328',
+      pickScore: () => this.setState({ tab: 'score', newText: '', newMin: 0 }), scoreTabBg: st.tab === 'score' ? '#1F2328' : '#fff', scoreTabFg: st.tab === 'score' ? '#fff' : '#1F2328',
       isScore: st.tab === 'score', showInput: st.tab === 'week',
       tabs, palette, isWeek: st.tab === 'week', isDay: st.tab === 'day', isMonth: st.tab === 'month', isStats: st.tab === 'stats',
       weekTitle: (parse(wk[3]).getMonth() + 1) + '월 ' + weekNo + '주차', weekRange: (ms.getMonth() + 1) + '.' + ms.getDate() + ' – ' + (me.getMonth() + 1) + '.' + me.getDate(),
