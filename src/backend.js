@@ -171,7 +171,12 @@ function demoBackend() {
     async adminImport() { err('체험 모드에서는 명단을 올릴 수 없어요'); },
     async adminResetPw() { err('체험 모드에서는 쓸 수 없어요'); },
     async signOut() { setSession(null); },
-    async me() { const u = users()[uid()]; if (!u) return null; const c = u.coach_id && users()[u.coach_id]; return { ...pub(u), coach_name: c ? c.name : '' }; },
+    async me() {
+      // 오프라인 한 파일 버전: 로그인 없이 이 컴퓨터의 '나' 계정으로 바로 열림
+      if (!users()[uid()]) { const all = users(); let u = Object.values(all).find(x => x.login_id === 'me');
+        if (!u) { const id = 'u' + Date.now().toString(36); u = all[id] = { id, login_id: 'me', password: '', name: '나', role: 'student', school: '', coach_id: null, invite_code: null, created_at: new Date().toISOString() }; write('g9.users', all); }
+        SS.setItem('g9.session', u.id); }
+      const u = users()[uid()]; if (!u) return null; const c = u.coach_id && users()[u.coach_id]; return { ...pub(u), coach_name: c ? c.name : '' }; },
     async updateMe(patch) { const all = users(); Object.assign(all[uid()], { name: patch.name ?? all[uid()].name, school: patch.school ?? all[uid()].school }); write('g9.users', all); },
     async joinCoach(c) {
       const all = users(); const coach = Object.values(all).find(u => u.role === 'coach' && u.invite_code === c.trim().toUpperCase());
