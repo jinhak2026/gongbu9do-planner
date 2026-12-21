@@ -28,7 +28,7 @@ const centerMsg = css(`text-align: center; padding: 80px 16px; font-size: 15px; 
 
 function DemoBanner() {
   if (mode !== 'demo') return null;
-  return <div style={css(`background: #FFF1C4; color: #1F2328; font-size: 12px; font-weight: 800; text-align: center; padding: 6px 12px`)}>체험 모드 · 서버 연결 전이라 이 브라우저에만 저장돼요 (같은 브라우저의 다른 탭끼리는 실시간으로 맞춰져요)</div>;
+  return <div style={css(`background: #FFF1C4; color: #1F2328; font-size: 12px; font-weight: 800; text-align: center; padding: 6px 12px`)}>오프라인 버전 · 기록은 이 컴퓨터의 이 브라우저에만 저장돼요</div>;
 }
 
 function Field({ id, label: l, inline, ...rest }) {
