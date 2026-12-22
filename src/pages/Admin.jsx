@@ -192,7 +192,7 @@ function Editor({ a, me, reload, close }) {
       {a.role === 'coach' && <div style={css(`font-size: 13px; font-weight: 700; margin-top: 10px`)}>코치ID <b style={css(`color: ${C.red}; letter-spacing: 1px`)}>{a.invite_code}</b></div>}
       <div style={css(`display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap`)}>
         <button style={css(btnDark)} disabled={busy} onClick={save}>저장</button>
-        {a.role === 'student' && <a href={'#/planner/' + a.id} style={css(`${btn}; text-decoration: none; color: ${C.ink}`)}>플래너 보기</a>}
+        {a.role === 'student' && <a href={'#/planner/' + a.id} style={css(`${btn}; text-decoration: none; color: ${C.ink}; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box`)}>플래너 보기</a>}
       </div>
 
       <div style={css(`border-top: 1px solid ${C.line}; margin-top: 12px; padding-top: 10px`)}>
