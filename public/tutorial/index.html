@@ -383,7 +383,7 @@ const SCR={
    <span class="rm${cm.term?' t':''}" data-k="remove">${s.confirm?'한 번 더 눌러 삭제':cm.term?cm.n+' 회원 목록에서 삭제':cm.n+' 회원을 담당에서 빼기'}</span>
    </section></div></div></div>`;},
  planner:s=>{
-  const base=[[{s:'kor',t:'비문학 지문 2개',d:1},{s:'math',t:'수학 문제집 p.40-44',d:1}],[{s:'eng',t:'단어 Day 12',d:1}],[{s:'math',t:'오답 정리',d:1},{s:'sci',t:'교과서 2단원 읽기',d:0}],[{s:'kor',t:'문학 작품 정리',d:0}],[{s:'eng',t:'듣기 1회',d:0}],[],[]];
+  const base=[[{s:'etc',t:'학원 숙제',d:1},{s:'math',t:'수학 문제집 p.40-44',d:1}],[{s:'eng',t:'단어 Day 12',d:1}],[{s:'math',t:'오답 정리',d:1},{s:'sci',t:'교과서 2단원 읽기',d:0}],[{s:'kor',t:'문학 작품 정리',d:0}],[{s:'eng',t:'듣기 1회',d:0}],[],[]];
   if(s.added)base[3].push({s:'math',t:'수학 문제집 p.48-52',d:0,n:1});
   const cls=[0,3];
   return `<div class="pg"><div style="max-width:1240px;margin:0 auto">
