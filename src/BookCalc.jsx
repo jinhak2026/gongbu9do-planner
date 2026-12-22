@@ -161,10 +161,7 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
 
   const head = (close) => (
     <div style={css(`display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px`)}>
-      <div>
-        <div style={css(`font-size: 16px; font-weight: 900`)}>문제집 계산기</div>
-        <div style={css(`font-size: 12px; color: ${SUB}; font-weight: 700; margin-top: 2px`)}>범위와 기간을 넣으면 하루 분량을 나눠 줘요</div>
-      </div>
+      <div style={css(`font-size: 16px; font-weight: 900`)}>문제집 계산기</div>
       {close && <button onClick={close} aria-label="접기" title="접기" style={css(`border: 0; background: #F1F2F4; height: 32px; border-radius: 999px; padding: 0 12px; font-size: 12px; font-weight: 800; color: ${INK}; cursor: pointer; font-family: inherit; flex: none`)}>접기 ›</button>}
     </div>
   );
