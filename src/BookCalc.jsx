@@ -13,8 +13,8 @@ const SPREAD = { 1: [3], 2: [2, 5], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 
 const md = k => { const d = parse(k); return (d.getMonth() + 1) + '.' + d.getDate() + '(' + DOWN[d.getDay()] + ')'; };
 
 const INK = '#1F2328', SUB = '#59616B', LINE = '#E3E6EA', RED = '#D6304A';
-const field = `width: 100%; box-sizing: border-box; border: 1px solid #D5D8DD; border-radius: 10px; padding: 8px 10px; font-size: 14px; font-family: inherit; color: ${INK}; background: #fff; min-height: 38px`;
-const label = `font-size: 12px; font-weight: 800; color: ${SUB}; margin-bottom: 5px; display: block`;
+const field = `width: 100%; box-sizing: border-box; border: 1px solid #D5D8DD; border-radius: 10px; padding: 6px 10px; font-size: 14px; font-family: inherit; color: ${INK}; background: #fff; min-height: 35px`;
+const label = `font-size: 12px; font-weight: 800; color: ${SUB}; margin-bottom: 4px; display: block`;
 const chip = on => `border: 1px solid ${on ? INK : '#D5D8DD'}; background: ${on ? INK : '#fff'}; color: ${on ? '#fff' : INK}; border-radius: 999px; padding: 5px 0; font-size: 13px; font-weight: 800; min-height: 32px; cursor: pointer; font-family: inherit`;
 
 export function planBook({ from, to, start, end, dows }) {
@@ -50,12 +50,13 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
   useEffect(() => { const f = () => setWide(window.innerWidth >= 1800); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   useEffect(() => { setDone(null); }, [s, title, from, to, start, end, mode, dows, perWeek]);
   // 같은 플래너 안에서 첫 번째 큰 카드의 위치를 재서 윗변을 맞춤 (탭마다 달라짐)
-  const dockRef = useRef(null); const [top, setTop] = useState(0);
+  const dockRef = useRef(null); const [geo, setGeo] = useState({ top: 0, h: 0 }); const top = geo.top;
   useLayoutEffect(() => {
     const el = dockRef.current; if (!el) return;
     const box = el.parentElement;
-    const measure = () => { const c = box.querySelector('[data-bc-top]'); const t = c ? c.getBoundingClientRect().top - box.getBoundingClientRect().top : 0; setTop(v => (Math.abs(v - t) > 0.5 ? t : v)); };
-    measure(); const ro = new ResizeObserver(measure); ro.observe(box); return () => ro.disconnect();
+    const measure = () => { const c = box.querySelector('[data-bc-top]'); const r = c ? c.getBoundingClientRect() : null; const t = r ? r.top - box.getBoundingClientRect().top : 0, h = r ? r.height : 0;
+      setGeo(g => (Math.abs(g.top - t) > 0.5 || Math.abs(g.h - h) > 0.5 ? { top: t, h } : g)); };
+    measure(); const ro = new ResizeObserver(measure); ro.observe(box); const c = box.querySelector('[data-bc-top]'); if (c) ro.observe(c); return () => ro.disconnect();
   });
 
   const useDows = mode === 'dow' ? dows : SPREAD[perWeek];
@@ -72,7 +73,7 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
   };
 
   const body = (
-    <div style={css(`display: flex; flex-direction: column; gap: 14px`)}>
+    <div className="bc-body" style={css(`display: flex; flex-direction: column; gap: 11px; flex: 1 1 auto; min-height: 0`)}>
       <div>
         <span style={css(label)}>과목</span>
         <div style={css(`display: grid; grid-template-columns: repeat(${subjects.length}, 1fr); gap: 5px`)}>
@@ -96,13 +97,13 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
       </div>
       <div>
         <span style={css(label)}>기간</span>
-        <div style={css(`display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 8px`)}>
+        <div style={css(`display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 5px 8px`)}>
           <span style={css(`font-size: 12px; font-weight: 800; color: ${SUB}`)}>시작</span>
-          <input aria-label="시작 날짜" type="date" value={start} onChange={e => setStart(e.target.value)} style={css(field + '; min-width: 0; padding: 7px 8px; font-size: 13px')} />
+          <input aria-label="시작 날짜" type="date" value={start} onChange={e => setStart(e.target.value)} style={css(field + '; min-width: 0; padding: 5px 8px; font-size: 13px')} />
           <span style={css(`font-size: 12px; font-weight: 800; color: ${SUB}`)}>끝</span>
-          <input aria-label="끝나는 날짜" type="date" value={end} min={start} onChange={e => setEnd(e.target.value)} style={css(field + '; min-width: 0; padding: 7px 8px; font-size: 13px')} />
+          <input aria-label="끝나는 날짜" type="date" value={end} min={start} onChange={e => setEnd(e.target.value)} style={css(field + '; min-width: 0; padding: 5px 8px; font-size: 13px')} />
         </div>
-        <div style={css(`display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 6px`)}>
+        <div style={css(`display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 5px`)}>
           {[[1, '1주'], [2, '2주'], [4, '4주'], [8, '8주']].map(([w, l]) => {
             const k = shift(start, w * 7 - 1);
             return <button key={w} onClick={() => setEnd(k)} style={css(chip(end === k) + '; font-size: 12px; min-height: 28px; padding: 3px 0')}>{l}</button>; })}
@@ -129,30 +130,31 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
         </>)}
       </div>
 
-      {plan && <div style={css(`border-top: 1px solid ${LINE}; padding-top: 14px`)} aria-live="polite">
+      {plan && <div className="bc-res" style={css(`border-top: 1px solid ${LINE}; padding-top: 11px; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column`)} aria-live="polite">
         {plan.err ? <div style={css(`font-size: 13px; color: ${RED}; font-weight: 800`)}>{plan.err}</div>
         : (<>
           <div style={css(`display: flex; align-items: baseline; gap: 6px`)}>
             <span style={css(`font-size: 13px; font-weight: 800; color: ${SUB}`)}>한 번에</span>
-            <span style={css(`font-size: 30px; font-weight: 900; letter-spacing: -1px; color: ${plan.max > 40 ? RED : INK}; font-variant-numeric: tabular-nums`)}>{plan.min === plan.max ? plan.max : plan.min + '~' + plan.max}</span>
+            <span style={css(`font-size: 26px; line-height: 1.15; font-weight: 900; letter-spacing: -1px; color: ${plan.max > 40 ? RED : INK}; font-variant-numeric: tabular-nums`)}>{plan.min === plan.max ? plan.max : plan.min + '~' + plan.max}</span>
             <span style={css(`font-size: 15px; font-weight: 900`)}>쪽</span>
           </div>
           <div style={css(`font-size: 12px; color: ${SUB}; font-weight: 700; margin-top: 2px`)}>총 {plan.total}쪽 · 공부하는 날 {plan.n}일 · {md(plan.rows[plan.n - 1].date)} 끝</div>
           {plan.max > 40 && <div style={css(`font-size: 12px; color: ${RED}; font-weight: 800; margin-top: 6px`)}>하루 분량이 많아요. 기간을 늘리거나 공부하는 날을 더 골라 보세요.</div>}
-          <div style={css(`margin-top: 10px; max-height: 172px; overflow-y: auto; border: 1px solid ${LINE}; border-radius: 10px`)}>
+          <div style={css(`margin-top: 8px; flex: 0 1 auto; min-height: 62px; overflow-y: auto; border: 1px solid ${LINE}; border-radius: 10px`)}>
             {plan.rows.map((r, i) => (
               <div key={r.date} style={css(`display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; ${i ? `border-top: 1px solid ${LINE}` : ''}`)}>
                 <span style={css(`color: ${SUB}`)}>{md(r.date)}</span>
                 <span style={css(`font-variant-numeric: tabular-nums`)}>p.{r.from}{r.to > r.from ? '–' + r.to : ''} <span style={css(`color: ${SUB}`)}>({r.pages}쪽)</span></span>
               </div>))}
           </div>
+          <div style={css(`flex: 1 1 0; min-height: 0`)} />
           {done ? (
-            <div style={css(`margin-top: 10px; background: #F5F6F8; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px`)} role="status">
+            <div style={css(`margin-top: 10px; flex: none; background: #F5F6F8; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px`)} role="status">
               <span>{done.n}일에 등록했어요</span>
               <button onClick={() => { onUndo(done.batch); setDone(null); }} style={css(`border: 1px solid #D5D8DD; background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 800; cursor: pointer; font-family: inherit; min-height: 30px`)}>되돌리기</button>
             </div>
           ) : (
-            <button onClick={apply} style={css(`margin-top: 10px; width: 100%; border: 0; border-radius: 12px; background: ${INK}; color: #fff; padding: 11px; font-size: 14px; font-weight: 900; cursor: pointer; font-family: inherit; min-height: 44px`)}>플래너에 {plan.n}일 등록</button>
+            <button onClick={apply} style={css(`margin-top: 10px; flex: none; width: 100%; border: 0; border-radius: 12px; background: ${INK}; color: #fff; padding: 10px; font-size: 14px; font-weight: 900; cursor: pointer; font-family: inherit; min-height: 44px`)}>플래너에 {plan.n}일 등록</button>
           )}
         </>)}
       </div>}
@@ -160,7 +162,7 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
   );
 
   const head = (close) => (
-    <div style={css(`display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px`)}>
+    <div style={css(`display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex: none`)}>
       <div style={css(`font-size: 16px; font-weight: 900`)}>문제집 계산기</div>
       {close && <button onClick={close} aria-label="접기" title="접기" style={css(`border: 0; background: #F1F2F4; height: 32px; border-radius: 999px; padding: 0 12px; font-size: 12px; font-weight: 800; color: ${INK}; cursor: pointer; font-family: inherit; flex: none; display: flex; align-items: center; gap: 4px`)}>접기<span aria-hidden="true" style={css(`font-size: 10px`)}>▲</span></button>}
     </div>
@@ -177,7 +179,7 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
       문제집 계산기<span aria-hidden="true" style={css(`color: ${SUB}; font-size: 11px`)}>▼</span>
     </button>);
   if (wide) return dock(
-    <aside aria-label="문제집 계산기" className="bc-drop" style={css(`max-height: calc(100vh - 112px); overflow-y: auto; background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 20px; box-sizing: border-box; font-family: 'SUIT', system-ui, sans-serif; color: ${INK}`)}>
+    <aside aria-label="문제집 계산기" className="bc-drop" style={css(`height: ${geo.h ? `min(${geo.h}px, calc(100vh - 40px))` : 'auto'}; max-height: calc(100vh - 40px); display: flex; flex-direction: column; overflow-y: auto; background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 18px 20px; box-sizing: border-box; font-family: 'SUIT', system-ui, sans-serif; color: ${INK}`)}>
       {head(() => setOpen(false))}{body}
     </aside>);
 
@@ -187,7 +189,7 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
         style={css(`position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 40; border: 0; background: ${INK}; color: #fff; border-radius: 12px 0 0 12px; padding: 14px 9px; font-size: 13px; font-weight: 800; writing-mode: vertical-rl; letter-spacing: 1px; cursor: pointer; font-family: 'SUIT', system-ui, sans-serif; box-shadow: 0 6px 18px rgba(31,35,40,.18)`)}>문제집 계산기</button>)}
     {open && (<>
       <div onClick={() => setOpen(false)} style={css(`position: fixed; inset: 0; background: rgba(31,35,40,.25); z-index: 70`)} />
-      <aside role="dialog" aria-label="문제집 계산기" style={css(`position: fixed; top: 0; right: 0; bottom: 0; width: min(340px, 100vw); overflow-y: auto; background: #fff; padding: 20px; box-sizing: border-box; z-index: 71; box-shadow: -10px 0 30px rgba(31,35,40,.15); font-family: 'SUIT', system-ui, sans-serif; color: ${INK}`)}>
+      <aside role="dialog" aria-label="문제집 계산기" style={css(`position: fixed; top: 0; right: 0; bottom: 0; width: min(340px, 100vw); display: flex; flex-direction: column; overflow-y: auto; background: #fff; padding: 20px; box-sizing: border-box; z-index: 71; box-shadow: -10px 0 30px rgba(31,35,40,.15); font-family: 'SUIT', system-ui, sans-serif; color: ${INK}`)}>
         {head(() => setOpen(false))}{body}
       </aside>
     </>)}

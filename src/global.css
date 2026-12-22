@@ -25,3 +25,5 @@ button:disabled{cursor:default}
 .bc-drop{transform-origin:top center;animation:bcDrop .18s ease-out}
 @keyframes bcDrop{from{opacity:0;transform:translateY(-6px) scaleY(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.bc-drop{animation:none}}
+.bc-body>*:not(.bc-res){flex:none}
+.bc-res>*{flex:none}
