@@ -53,11 +53,18 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
   const dockRef = useRef(null); const [geo, setGeo] = useState({ top: 0, h: 0 }); const top = geo.top;
   useLayoutEffect(() => {
     const el = dockRef.current; if (!el) return;
-    const box = el.parentElement;
-    const measure = () => { const c = box.querySelector('[data-bc-top]'); const r = c ? c.getBoundingClientRect() : null; const t = r ? r.top - box.getBoundingClientRect().top : 0, h = r ? r.height : 0;
-      setGeo(g => (Math.abs(g.top - t) > 0.5 || Math.abs(g.h - h) > 0.5 ? { top: t, h } : g)); };
-    measure(); const ro = new ResizeObserver(measure); ro.observe(box); const c = box.querySelector('[data-bc-top]'); if (c) ro.observe(c); return () => ro.disconnect();
-  });
+    const box = el.parentElement; let raf = 0;
+    const measure = () => {
+      const c = box.querySelector('[data-bc-top]'); const r = c ? c.getBoundingClientRect() : null;
+      const t = r ? Math.round(r.top - box.getBoundingClientRect().top) : 0, h = r ? Math.round(r.height) : 0;
+      setGeo(g => (Math.abs(g.top - t) > 2 || Math.abs(g.h - h) > 2 ? { top: t, h } : g));
+    };
+    const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(measure); };
+    measure();
+    const ro = new ResizeObserver(later); ro.observe(box);
+    const mo = new MutationObserver(later); mo.observe(box, { childList: true });
+    return () => { ro.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); };
+  }, [wide, open]);
 
   const useDows = mode === 'dow' ? dows : SPREAD[perWeek];
   const plan = useMemo(() => (from === '' || to === '' ? null : planBook({ from, to, start, end, dows: useDows })), [from, to, start, end, useDows.join()]);
