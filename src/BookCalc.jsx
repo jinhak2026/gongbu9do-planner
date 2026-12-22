@@ -129,9 +129,8 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
         </>)}
       </div>
 
-      <div style={css(`border-top: 1px solid ${LINE}; padding-top: 14px`)} aria-live="polite">
-        {!plan ? <div style={css(`font-size: 13px; color: ${SUB}; font-weight: 700; line-height: 1.5`)}>페이지를 넣으면 하루 분량이 바로 나와요.</div>
-        : plan.err ? <div style={css(`font-size: 13px; color: ${RED}; font-weight: 800`)}>{plan.err}</div>
+      {plan && <div style={css(`border-top: 1px solid ${LINE}; padding-top: 14px`)} aria-live="polite">
+        {plan.err ? <div style={css(`font-size: 13px; color: ${RED}; font-weight: 800`)}>{plan.err}</div>
         : (<>
           <div style={css(`display: flex; align-items: baseline; gap: 6px`)}>
             <span style={css(`font-size: 13px; font-weight: 800; color: ${SUB}`)}>한 번에</span>
@@ -156,7 +155,7 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
             <button onClick={apply} style={css(`margin-top: 10px; width: 100%; border: 0; border-radius: 12px; background: ${INK}; color: #fff; padding: 11px; font-size: 14px; font-weight: 900; cursor: pointer; font-family: inherit; min-height: 44px`)}>플래너에 {plan.n}일 등록</button>
           )}
         </>)}
-      </div>
+      </div>}
     </div>
   );
 
