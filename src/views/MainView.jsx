@@ -9,7 +9,7 @@ export default function MainView(v) {
   return (<>
 <div style={css(`font-family: 'SUIT', system-ui, sans-serif; color: #1F2328; background: #F5F6F8; min-height: 1180px; box-sizing: border-box; padding: 20px 16px 40px`)}>
 <div style={css(`max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; position: relative`)}>
-{v.bookCalc && <BookCalc {...v.bookCalc} />}
+{v.bookCalc && v.isWeek && <BookCalc {...v.bookCalc} />}
 
 <div style={css(`display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px`)}>
 <div style={css(`display: flex; align-items: center; gap: 12px; flex-wrap: wrap`)}>
