@@ -35,7 +35,8 @@ export function planBook({ from, to, start, end, dows }) {
 
 export default function BookCalc({ subjects, today, onApply, onUndo }) {
   const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1800);
-  const [open, setOpen] = useState(false);
+  const [open, setOpenRaw] = useState(() => { try { return localStorage.getItem('g9.bookcalc.open') === '1'; } catch (e) { return false; } });
+  const setOpen = v => { setOpenRaw(v); try { localStorage.setItem('g9.bookcalc.open', v ? '1' : '0'); } catch (e) {} };
   const [s, setS] = useState(subjects[1] ? subjects[1].k : subjects[0].k);
   const [title, setTitle] = useState('');
   const [from, setFrom] = useState('');
@@ -157,13 +158,19 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
         <div style={css(`font-size: 16px; font-weight: 900`)}>문제집 계산기</div>
         <div style={css(`font-size: 12px; color: ${SUB}; font-weight: 700; margin-top: 2px`)}>범위와 기간을 넣으면 하루 분량을 나눠 줘요</div>
       </div>
-      {close && <button onClick={close} aria-label="닫기" style={css(`border: 0; background: #F1F2F4; width: 32px; height: 32px; border-radius: 999px; font-size: 16px; cursor: pointer`)}>✕</button>}
+      {close && <button onClick={close} aria-label="접기" title="접기" style={css(`border: 0; background: #F1F2F4; height: 32px; border-radius: 999px; padding: 0 12px; font-size: 12px; font-weight: 800; color: ${INK}; cursor: pointer; font-family: inherit; flex: none`)}>접기 ›</button>}
     </div>
   );
 
+  const dockX = `left: calc(50% + 636px)`;
+  if (wide && !open) return (
+    <button onClick={() => setOpen(true)} aria-label="문제집 계산기 열기"
+      style={css(`position: fixed; top: 84px; ${dockX}; z-index: 30; border: 0; background: #fff; color: ${INK}; border-radius: 999px; padding: 10px 16px; font-size: 13px; font-weight: 800; cursor: pointer; font-family: 'SUIT', system-ui, sans-serif; box-shadow: 0 6px 18px rgba(31,35,40,.10); display: flex; align-items: center; gap: 6px`)}>
+      문제집 계산기<span aria-hidden="true" style={css(`color: ${SUB}`)}>‹</span>
+    </button>);
   if (wide) return (
     <aside aria-label="문제집 계산기" style={css(`position: fixed; top: 84px; left: calc(50% + 636px); width: min(300px, calc(50vw - 652px)); max-height: calc(100vh - 178px); overflow-y: auto; background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 20px; box-sizing: border-box; z-index: 30; font-family: 'SUIT', system-ui, sans-serif; color: ${INK}`)}>
-      {head(null)}{body}
+      {head(() => setOpen(false))}{body}
     </aside>);
 
   return (<>
