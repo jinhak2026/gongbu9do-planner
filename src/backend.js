@@ -1,6 +1,7 @@
 // Data layer. With Supabase keys in config.js it uses Supabase (auth, DB, realtime).
 // Without keys it runs in "체험 모드": everything is kept in this browser's localStorage,
 // and tabs of the same browser sync with each other (BroadcastChannel).
+import { coachRow, coachDetail } from './stats.js';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
@@ -81,15 +82,12 @@ function supabaseBackend() {
     async updateMe(patch) { const { data: u } = await sb.auth.getUser(); const { error } = await sb.from('profiles').update(patch).eq('id', u.user.id); if (error) fail(error); },
     async joinCoach(code) { const { data, error } = await sb.rpc('join_coach', { code }); if (error) fail(error); return data; },
     async removeMember(sid) { const { error } = await sb.rpc('remove_member', { sid }); if (error) fail(error); },
-    async students() {
-      const { data: u } = await sb.auth.getUser();
-      const { data: links } = await sb.from('coach_links').select('student_id').eq('coach_id', u.user.id);
-      const ids = (links || []).map(l => l.student_id);
-      const { data, error } = await sb.from('profiles').select('*, planners(data, updated_at)')
-        .or('coach_id.eq.' + u.user.id + (ids.length ? ',id.in.(' + ids.join(',') + ')' : '')).eq('role', 'student').order('created_at');
-      if (error) fail(error);
-      return data.map(p => ({ ...p, data: (Array.isArray(p.planners) ? p.planners[0] : p.planners)?.data || {} }));
-    },
+    async coachOverview(t) { const { data, error } = await sb.rpc('coach_overview', { t }); if (error) fail(error); return data || []; },
+    async coachStudent(sid, t) { const { data, error } = await sb.rpc('coach_student', { sid, t }); if (error) fail(error); return data; },
+    async notes(sid) { const { data, error } = await sb.from('coach_notes').select('id, author_id, author_name, body, created_at').eq('student_id', sid).order('created_at', { ascending: false }).limit(200); if (error) fail(error); return data || []; },
+    async addNote(sid, body) { const { error } = await sb.from('coach_notes').insert({ student_id: sid, body }); if (error) fail(error); },
+    async editNote(id, body) { const { error } = await sb.from('coach_notes').update({ body }).eq('id', id); if (error) fail(error); },
+    async removeNote(id) { const { error } = await sb.from('coach_notes').delete().eq('id', id); if (error) fail(error); },
     async profile(id) { const { data, error } = await sb.from('profiles').select('*').eq('id', id).single(); if (error) fail(error); return data; },
     async loadPlanner(sid) {
       const { data, error } = await sb.from('planners').select('data').eq('student_id', sid).maybeSingle();
@@ -184,7 +182,12 @@ function demoBackend() {
       all[uid()].coach_id = coach.id; write('g9.users', all); return coach.name;
     },
     async removeMember(sid) { const all = users(); if (all[sid] && all[sid].coach_id === uid()) { all[sid].coach_id = null; write('g9.users', all); } },
-    async students() { return Object.values(users()).filter(u => u.coach_id === uid()).map(u => ({ ...pub(u), data: read('g9.planner.' + u.id, {}) })); },
+    async coachOverview(t) { return Object.values(users()).filter(u => u.coach_id === uid()).map(u => coachRow(u, read('g9.planner.' + u.id, {}), t)); },
+    async coachStudent(sid, t) { return coachDetail(read('g9.planner.' + sid, {}), t); },
+    async notes(sid) { return read('g9.notes', []).filter(n => n.student_id === sid); },
+    async addNote(sid, body) { write('g9.notes', [{ id: Date.now(), student_id: sid, author_id: uid(), author_name: users()[uid()].name, body, created_at: new Date().toISOString() }, ...read('g9.notes', [])]); },
+    async editNote(id, body) { write('g9.notes', read('g9.notes', []).map(n => n.id === id ? { ...n, body } : n)); },
+    async removeNote(id) { write('g9.notes', read('g9.notes', []).filter(n => n.id !== id)); },
     async profile(id) { const u = users()[id]; if (!u) err('회원을 찾을 수 없어요'); return pub(u); },
     async loadPlanner(sid) { return read('g9.planner.' + sid, {}); },
     async logActivity() {},

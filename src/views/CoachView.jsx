@@ -25,6 +25,7 @@ export default function CoachView(v) {
 <div style={css(`flex: 1 1 180px; border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 14px 2px`)}><div style={css(`font-size: 12px; color: #59616B; font-weight: 800`)}>오늘 수업</div><div style={css(`font-size: 26px; font-weight: 900`)}>{v.kClass}</div></div>
 </div>
 
+{v.error && (<div role="alert" style={css(`font-size: 13px; font-weight: 800; color: #B42335`)}>{v.error} · 잠시 후 새로고침해 주세요.</div>)}
 {(v.empty) && (<>
 <div style={css(`border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 40px 2px; text-align: center`)}>
 <div style={css(`font-size: 18px; font-weight: 900`)}>아직 담당 회원이 없어요</div>
@@ -70,10 +71,6 @@ export default function CoachView(v) {
 {(v.dayChips || []).map((c, _i0) => (<Fragment key={_i0}>
 <button onClick={c.toggle} aria-pressed={c.on} style={css(`width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid ${c.ring}; background: ${c.bg}; color: ${c.fg}; font-size: 14px; font-weight: 900`)}>{c.l}</button>
 </Fragment>))}
-<label htmlFor="ctime" style={css(`position: absolute; left: -9999px`)}>수업 시간</label>
-<select id="ctime" value={v.cur.time} onChange={v.onTime} style={css(`font-family: inherit; margin-left: 6px; border: 1px solid #D5D8DD; border-radius: 10px; padding: 9px 8px; font-size: 14px; font-weight: 700; background: #fff; min-height: 40px`)}>
-{(v.timeOpts || []).map((t, _i0) => (<Fragment key={_i0}><option value={t}>{t || "시간 미정"}</option></Fragment>))}
-</select>
 </div>
 </div>
 <div style={css(`font-size: 12px; font-weight: 800; color: #59616B; margin-top: 16px`)}>최근 14일 공부 시간</div>
@@ -87,6 +84,33 @@ export default function CoachView(v) {
 </Fragment>))}
 </div>
 </div>
+
+{v.note && (<div style={css(`border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 18px 2px`)}>
+<h2 style={css(`margin: 0; font-size: 16px; font-weight: 900`)}>코치 메모</h2>
+<p style={css(`margin: 4px 0 0; font-size: 12px; font-weight: 700; color: #59616B`)}>학생에게는 보이지 않아요. 이 회원의 담당 코치끼리만 함께 봐요.</p>
+<textarea aria-label={v.cur.name + ' 회원 메모'} value={v.note.text} onChange={v.note.onText} maxLength={2000} rows={3} placeholder="상담 내용, 학부모 통화, 다음에 챙길 것" style={css(`width: 100%; box-sizing: border-box; margin-top: 10px; border: 1px solid #D5D8DD; border-radius: 12px; background: #fff; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.5; color: #1F2328; resize: vertical`)} />
+<div style={css(`display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 6px`)}>
+{v.note.err && <span role="alert" style={css(`font-size: 13px; font-weight: 800; color: #B42335`)}>{v.note.err}</span>}
+<button onClick={v.note.save} disabled={v.note.busy} style={css(`border: 0; border-radius: 10px; background: #1F2328; color: #fff; padding: 0 18px; min-height: 40px; font-size: 14px; font-weight: 800; font-family: inherit; opacity: ${v.note.busy ? 0.35 : 1}; cursor: ${v.note.busy ? 'default' : 'pointer'}`)}>메모 저장</button>
+</div>
+{v.note.list.length > 0 && (<div style={css(`display: flex; flex-direction: column; margin-top: 10px; max-height: 340px; overflow-y: auto`)}>
+{v.note.list.map(n => (<div key={n.id} style={css(`border-top: 1px solid #E3E6EA; padding: 10px 0`)}>
+<div style={css(`display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px`)}>
+<span style={css(`font-size: 12px; font-weight: 800; color: #59616B`)}>{n.when} · {n.by} 코치</span>
+{n.mine && !n.edit && (<span style={css(`display: flex; gap: 2px`)}>
+<button onClick={n.startEdit} style={css(`border: 0; background: transparent; padding: 6px 8px; font: inherit; font-size: 12px; font-weight: 800; color: #59616B; cursor: pointer`)}>수정</button>
+<button onClick={n.remove} style={css(`border: 0; background: transparent; padding: 6px 8px; font: inherit; font-size: 12px; font-weight: 800; color: ${n.delArmed ? '#B42335' : '#59616B'}; cursor: pointer`)}>{n.delLabel}</button>
+</span>)}
+</div>
+{n.edit ? (<>
+<textarea aria-label="메모 수정" value={n.edit.text} onChange={n.onEdit} maxLength={2000} rows={3} style={css(`width: 100%; box-sizing: border-box; border: 1px solid #1F2328; border-radius: 12px; background: #fff; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.5; resize: vertical`)} />
+<div style={css(`display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px`)}>
+<button onClick={n.cancel} style={css(`border: 1px solid #D5D8DD; background: #fff; border-radius: 10px; padding: 0 14px; min-height: 36px; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer`)}>취소</button>
+<button onClick={n.saveEdit} style={css(`border: 0; background: #1F2328; color: #fff; border-radius: 10px; padding: 0 14px; min-height: 36px; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer`)}>저장</button>
+</div></>) : (<div style={css(`font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere`)}>{n.body}</div>)}
+</div>))}
+</div>)}
+</div>)}
 
 <div style={css(`border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 18px 2px`)}>
 <div style={css(`display: flex; justify-content: space-between; align-items: center; gap: 8px`)}><h2 style={css(`margin: 0; font-size: 16px`)}>스타트 체크</h2><span style={css(`font-size: 11px; font-weight: 800; color: ${v.sc.tagFg}; border: 1px solid ${v.sc.tagFg}; border-radius: 999px; padding: 2px 8px`)}>{v.sc.tag}</span></div>

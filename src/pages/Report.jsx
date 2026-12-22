@@ -24,7 +24,7 @@ export default class Report extends DCLogic {
     const add = t => () => this.setState({ msg: this.state.msg + '\n' + t });
     let nextClass = ''; for (let i = 1; i < 21; i++) { const k = shift(T, i); const mv = data.classMoves || {};
       const isC = Object.values(mv).includes(k) || (!(k in mv) && (data.classDays || []).includes(parse(k).getDay()));
-      if (isC) { const d = parse(k); nextClass = (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + DOW[d.getDay()] + ')' + (data.classTime ? ' ' + data.classTime : ''); break; } }
+      if (isC) { const d = parse(k); nextClass = (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + DOW[d.getDay()] + ')'; break; } }
     const chips = [
       { label: '칭찬 문장', add: add('꾸준함이 정말 많이 좋아졌어요.') },
       { label: '보완점', add: add('다만 ○○ 과목은 조금 더 시간이 필요해 보여요.') },
