@@ -400,6 +400,7 @@ export default function MainView(v) {
 </div>
 </>)}
 
+<footer style={css(`text-align: center; font-size: 12px; font-weight: 700; color: #8A929C; padding: 10px 0 6px; letter-spacing: 0.2px`)}>© {new Date().getFullYear()} 성적향상 공부9도. All rights reserved.</footer>
 </div>
 </div>
   </>);
