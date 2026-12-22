@@ -162,7 +162,7 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
   const head = (close) => (
     <div style={css(`display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px`)}>
       <div style={css(`font-size: 16px; font-weight: 900`)}>문제집 계산기</div>
-      {close && <button onClick={close} aria-label="접기" title="접기" style={css(`border: 0; background: #F1F2F4; height: 32px; border-radius: 999px; padding: 0 12px; font-size: 12px; font-weight: 800; color: ${INK}; cursor: pointer; font-family: inherit; flex: none`)}>접기 ›</button>}
+      {close && <button onClick={close} aria-label="접기" title="접기" style={css(`border: 0; background: #F1F2F4; height: 32px; border-radius: 999px; padding: 0 12px; font-size: 12px; font-weight: 800; color: ${INK}; cursor: pointer; font-family: inherit; flex: none; display: flex; align-items: center; gap: 4px`)}>접기<span aria-hidden="true" style={css(`font-size: 10px`)}>▲</span></button>}
     </div>
   );
 
@@ -174,10 +174,10 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
   if (wide && !open) return dock(
     <button onClick={() => setOpen(true)} aria-label="문제집 계산기 열기"
       style={css(`border: 0; background: #fff; color: ${INK}; border-radius: 999px; padding: 0 16px; height: 42px; font-size: 13px; font-weight: 800; cursor: pointer; font-family: 'SUIT', system-ui, sans-serif; box-shadow: 0 6px 18px rgba(31,35,40,.10); display: flex; align-items: center; gap: 6px`)}>
-      문제집 계산기<span aria-hidden="true" style={css(`color: ${SUB}`)}>‹</span>
+      문제집 계산기<span aria-hidden="true" style={css(`color: ${SUB}; font-size: 11px`)}>▼</span>
     </button>);
   if (wide) return dock(
-    <aside aria-label="문제집 계산기" style={css(`max-height: calc(100vh - 112px); overflow-y: auto; background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 20px; box-sizing: border-box; font-family: 'SUIT', system-ui, sans-serif; color: ${INK}`)}>
+    <aside aria-label="문제집 계산기" className="bc-drop" style={css(`max-height: calc(100vh - 112px); overflow-y: auto; background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 20px; box-sizing: border-box; font-family: 'SUIT', system-ui, sans-serif; color: ${INK}`)}>
       {head(() => setOpen(false))}{body}
     </aside>);
 

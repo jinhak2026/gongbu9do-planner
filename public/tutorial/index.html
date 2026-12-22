@@ -446,7 +446,7 @@ function nextClass(days,time){const order=[3,4,5,6,0,1,2];for(let i=1;i<=7;i++){
 
 const hdr=t=>`<div class="pl-hd"><div class="l"><img src="${LOGO}" alt=""><span class="ob" data-k="back">← 회원 목록</span><b style="font-size:18px">김하늘</b>
     <div class="tabs" data-k="tabs">${[['week','주간'],['day','일간'],['month','월간'],['stats','누적']].map(([k,l])=>`<span class="${t===k?'on':''}" data-k="tab-${k}">${l}</span>`).join('')}</div><span class="ob" style="border:0;box-shadow:inset 0 0 0 3px #fff">성적</span></div>
-    <div class="l"><span class="with" data-k="emo">감정 카드</span><span class="with" data-k="bookcalc">문제집 계산기 ‹</span><span class="with" style="background:#1F2328;color:#fff">⏱ 수학 00:00</span></div></div>`;
+    <div class="l"><span class="with" data-k="emo">감정 카드</span><span class="with" data-k="bookcalc">문제집 계산기 <small style="font-size:10px;color:#59616B">▼</small></span><span class="with" style="background:#1F2328;color:#fff">⏱ 수학 00:00</span></div></div>`;
 /* ---------- 상태 표 ---------- */
 const stTbl='<table>'+[['순항','지난 7일 달성률 70% 이상'],['보통','50~69%'],['기록 쌓는 중','기록이 아직 적어요'],['3일 미기록','3일 넘게 플래너를 안 씀'],['달성률 하락','지난 7일 50% 미만'],['해지','공부9도 상품이 끝난 회원']].map(([a,b])=>{const[bg,fg]=tag(a);return `<tr><td><span class="tg" style="background:${bg};color:${fg}">${a}</span></td><td>${b}</td></tr>`}).join('')+'</table>';
 
