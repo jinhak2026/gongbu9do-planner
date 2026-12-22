@@ -66,10 +66,10 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
     <div style={css(`display: flex; flex-direction: column; gap: 14px`)}>
       <div>
         <span style={css(label)}>과목</span>
-        <div style={css(`display: flex; flex-wrap: wrap; gap: 6px`)}>
+        <div style={css(`display: grid; grid-template-columns: repeat(${subjects.length}, 1fr); gap: 5px`)}>
           {subjects.map(x => (
-            <button key={x.k} onClick={() => setS(x.k)} aria-pressed={s === x.k}
-              style={css(`border: 2px solid ${s === x.k ? INK : 'transparent'}; background: ${x.color}; color: ${INK}; border-radius: 999px; padding: 4px 11px; font-size: 13px; font-weight: 800; min-height: 32px; cursor: pointer; font-family: inherit`)}>{x.name}</button>))}
+            <button key={x.k} onClick={() => setS(x.k)} aria-pressed={s === x.k} aria-label={x.name} title={x.name}
+              style={css(`border: 2px solid ${s === x.k ? INK : 'transparent'}; background: ${x.color}; color: ${INK}; border-radius: 8px; padding: 0; font-size: 13px; font-weight: 900; min-height: 32px; cursor: pointer; font-family: inherit; white-space: nowrap`)}>{x.ab}</button>))}
         </div>
       </div>
       <label>

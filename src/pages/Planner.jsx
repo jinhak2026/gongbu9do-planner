@@ -371,7 +371,7 @@ export default class Planner extends DCLogic {
       emo: { records: st.emotions || [], today: TODAY,
         onAdd: r => this.setState({ emotions: [...(this.state.emotions || []), { ...r, by: this.props.me.id }] }),
         onRemove: at => this.setState({ emotions: (this.state.emotions || []).filter(x => x.at !== at) }) },
-      bookCalc: { subjects: Object.keys(SUBJ).map(k => ({ k, name: SUBJ[k].name, color: SUBJ[k].color })), today: TODAY,
+      bookCalc: { subjects: Object.keys(SUBJ).map(k => ({ k, name: SUBJ[k].name, ab: k === 'etc' ? '기타' : SUBJ[k].ab, color: SUBJ[k].color })), today: TODAY,
         onApply: add => this.setState({ tasks: [...this.state.tasks, ...add] }),
         onUndo: batch => this.setState({ tasks: this.state.tasks.filter(t => t.calc !== batch || t.done) }) },
       tabs, palette, isWeek: st.tab === 'week', isDay: st.tab === 'day', isMonth: st.tab === 'month', isStats: st.tab === 'stats',
