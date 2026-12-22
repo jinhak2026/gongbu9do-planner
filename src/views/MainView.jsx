@@ -3,9 +3,11 @@ import { css } from '../css.js';
 import { U } from '../units.jsx';
 import EmotionPicker from '../EmotionPicker.jsx';
 import EmotionLog from '../EmotionLog.jsx';
+import BookCalc from '../BookCalc.jsx';
 
 export default function MainView(v) {
   return (<>
+{v.bookCalc && <BookCalc {...v.bookCalc} />}
 <div style={css(`font-family: 'SUIT', system-ui, sans-serif; color: #1F2328; background: #F5F6F8; min-height: 1180px; box-sizing: border-box; padding: 20px 16px 40px`)}>
 <div style={css(`max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px`)}>
 
