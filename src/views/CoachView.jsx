@@ -33,12 +33,20 @@ export default function CoachView(v) {
 </>)}
 {(v.hasMembers) && (<>
 <div style={css(`display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start`)}>
-<section style={css(`flex: 1 1 440px; min-width: 0; border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 8px 2px 0; overflow-x: auto`)}>
-<div style={css(`display: grid; grid-template-columns: 1.4fr 0.8fr 0.9fr 1fr 1fr; gap: 8px; padding: 10px 18px; font-size: 12px; font-weight: 800; color: #59616B; min-width: 460px`)}>
-<div>회원</div><div>연속</div><div>오늘 순공</div><div>지난 7일 달성률</div><div>상태</div>
+<section style={css(`flex: 1 1 440px; min-width: 0; border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 8px 2px 0`)}>
+<div style={css(`position: relative; padding: 6px 0 4px`)}>
+<input type="text" value={v.q} onChange={v.onQ} placeholder="회원 이름, 학교, 아이디로 찾기" aria-label="회원 찾기" style={css(`width: 100%; box-sizing: border-box; border: 1px solid #D5D8DD; border-radius: 12px; background: #fff; padding: 10px 104px 10px 14px; font-size: 16px; font-family: inherit; color: #1F2328; min-height: 44px`)} />
+{v.found != null && (<div style={css(`position: absolute; right: 6px; top: 6px; height: 44px; display: flex; align-items: center; gap: 4px`)}>
+<span role="status" style={css(`font-size: 12px; font-weight: 800; color: #59616B`)}>{v.found}명</span>
+<button onClick={v.clearQ} aria-label="검색 지우기" style={css(`border: 0; background: transparent; width: 36px; height: 36px; font-size: 14px; color: #59616B; cursor: pointer`)}>✕</button>
+</div>)}
 </div>
-{(v.members || []).map((m, _i0) => (<Fragment key={_i0}>
-<button onClick={m.pick} style={css(`display: grid; grid-template-columns: 1.4fr 0.8fr 0.9fr 1fr 1fr; gap: 8px; align-items: center; width: 100%; min-width: 460px; border: 0; border-top: 1px solid #F1F2F4; background: ${m.bg}; text-align: left; padding: 12px 18px; font-size: 14px; min-height: 52px`)}>
+<div style={css(`overflow-x: auto`)}>
+<div style={css(`display: grid; grid-template-columns: 1.4fr 0.8fr 0.9fr 1fr 1fr; gap: 8px; padding: 10px 18px; font-size: 12px; font-weight: 800; color: #59616B; min-width: 460px`)}>
+{v.heads.map(h => (<div key={h.k}><button onClick={h.sort} aria-label={h.l + ' 정렬, 지금 ' + h.aria} style={css(`border: 0; background: transparent; padding: 4px 0; font: inherit; text-align: left; color: ${h.on ? '#1F2328' : '#59616B'}; cursor: pointer; display: inline-flex; align-items: center; gap: 3px`)}>{h.l}<span aria-hidden="true" style={css(`font-size: 10px; opacity: ${h.on ? 1 : 0.4}`)}>{h.mark}</span></button></div>))}
+</div>
+{(v.members || []).map(m => (<Fragment key={m.id}>
+<button onClick={m.pick} aria-pressed={m.on} style={css(`display: grid; grid-template-columns: 1.4fr 0.8fr 0.9fr 1fr 1fr; gap: 8px; align-items: center; width: 100%; min-width: 460px; border: 0; border-top: 1px solid #F1F2F4; background: ${m.bg}; text-align: left; padding: 12px 18px; font-size: 14px; min-height: 52px`)}>
 <div><b>{m.name}</b><div style={css(`font-size: 12px; color: #59616B`)}>{m.school}</div></div>
 <div>{m.streak}일</div>
 <div>{m.today}</div>
@@ -46,6 +54,8 @@ export default function CoachView(v) {
 <div><span style={css(`font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: ${m.tagBg}; color: ${m.tagFg}`)}>{m.status}</span></div>
 </button>
 </Fragment>))}
+{v.found === 0 && (<div style={css(`padding: 22px 18px; font-size: 14px; font-weight: 700; color: #59616B; border-top: 1px solid #F1F2F4`)}>찾는 회원이 없어요. 이름을 다시 확인해 주세요.</div>)}
+</div>
 </section>
 
 <section style={css(`flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px`)}>

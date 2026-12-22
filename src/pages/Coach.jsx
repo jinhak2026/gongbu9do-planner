@@ -5,14 +5,36 @@ import { SC_AREAS, SC_CUT, scAnswered, scScores, scType } from '../startcheck.js
 import { today, shift, parse, studyMin, tasksOn, isClassDay, rate, streak, daysSinceActive, hmKo, SUBJ_NAME } from '../stats.js';
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+// 회원 목록 정렬: 처음 누를 때 방향 (이름 가나다 / 숫자 높은 순 / 상태는 살펴볼 회원부터)
+const SORT_KEY = 'g9.coach.sort';
+const FIRST_DESC = { name: false, streak: true, today: true, rate: true, status: false };
+const readSort = () => { try { const v = JSON.parse(localStorage.getItem(SORT_KEY)); return v && v.k in FIRST_DESC ? v : null; } catch (e) { return null; } };
+const statusRank = x => x.status === '달성률 하락' ? 0 : /미기록/.test(x.status) ? 1 : x.status === '보통' ? 2 : x.status === '기록 쌓는 중' ? 3 : 4;
+const byName = (a, b) => (a.m.name || '').localeCompare(b.m.name || '', 'ko');
+function sortInfo(list, sort) {
+  if (!sort) return list;
+  const val = { streak: x => x.streak, today: x => x.todayMin, rate: x => x.r7, status: x => statusRank(x) }[sort.k];
+  return [...list].sort((a, b) => {
+    const t = (a.m.terminated ? 1 : 0) - (b.m.terminated ? 1 : 0); if (t) return t;  // 해지는 늘 맨 아래
+    const dir = sort.d ? -1 : 1;
+    if (sort.k === 'name') return dir * byName(a, b);
+    const x = val(a), y = val(b);
+    if (x == null || y == null) return x == null && y == null ? byName(a, b) : x == null ? 1 : -1;  // 달성률 기록이 없으면 뒤로
+    return dir * (x - y) || (sort.k === 'status' ? (a.r7 ?? 101) - (b.r7 ?? 101) : 0) || byName(a, b);
+  });
+}
 export default class Coach extends DCLogic {
   static View = CoachView;
-  constructor(p) { super(p); this.state = { sel: 0, members: [], copied: false, loaded: false }; }
+  constructor(p) { super(p); this.state = { selId: null, q: '', sort: readSort(), members: [], copied: false, loaded: false }; }
   componentDidMount() { this.load(); this.iv = setInterval(() => this.load(), 30000); }
   componentWillUnmount() { clearInterval(this.iv); }
   async load() {
     try { const members = await api.students(); this.setState({ members, loaded: true }); }
     catch (e) { this.setState({ loaded: true, error: e.message }); }
+  }
+  sortBy(k) {
+    const c = this.state.sort; const sort = c && c.k === k ? { k, d: !c.d } : { k, d: FIRST_DESC[k] };
+    this.setState({ sort }); try { localStorage.setItem(SORT_KEY, JSON.stringify(sort)); } catch (e) {}
   }
   async setPlan(m, patch) {
     this.setState({ members: this.state.members.map(x => x.id === m.id ? { ...x, data: { ...x.data, ...patch } } : x) });
@@ -26,20 +48,21 @@ export default class Coach extends DCLogic {
       const d = m.data || {};
       const r7 = rate(d, shift(T, -7), shift(T, -1)); const joined = m.created_at ? Math.floor((Date.now() - new Date(m.created_at)) / 86400000) : 99; const idle = Math.min(daysSinceActive(d), joined);
       const status = m.terminated ? '해지' : idle >= 60 ? '오래 미기록' : idle >= 3 ? idle + '일 미기록' : r7 == null ? '기록 쌓는 중' : r7 >= 70 ? '순항' : r7 >= 50 ? '보통' : '달성률 하락';
-      return { m, d, r7, status, todayMin: studyMin(d, T), wrote: tasksOn(d, T).length > 0, classToday: isClassDay(d, T) };
+      return { m, d, r7, status, streak: streak(d), todayMin: studyMin(d, T), wrote: tasksOn(d, T).length > 0, classToday: isClassDay(d, T) };
     });
     const tag = s => s === '순항' ? ['#EEF0F2', '#1F2328'] : s === '보통' || s === '기록 쌓는 중' ? ['#F1F2F4', '#1F2328'] : ['#FBE9EA', '#B42335'];
-    const sel = Math.min(this.state.sel, Math.max(0, ms.length - 1));
-    const members = info.map((x, i) => ({ name: x.m.name, school: x.m.school || '학교 미입력', streak: streak(x.d),
+    const q = this.state.q.trim().toLowerCase().replace(/\s/g, '');
+    const shown = sortInfo(info, this.state.sort).filter(x => !q || [x.m.name, x.m.school, x.m.login_id].some(t => (t || '').toLowerCase().replace(/\s/g, '').includes(q)));
+    const cm = shown.find(x => x.m.id === this.state.selId) || shown[0] || info.find(x => x.m.id === this.state.selId) || info[0];
+    const members = shown.map(x => ({ name: x.m.name, school: x.m.school || '학교 미입력', streak: x.streak,
       today: x.todayMin ? hmKo(x.todayMin) : (x.wrote ? '0분' : '미작성'), rate: x.r7 == null ? 0 : x.r7, status: x.status,
-      bg: sel === i ? '#F4F5F7' : '#fff', barColor: (x.r7 || 0) >= 70 ? '#59616B' : '#D6304A',
-      tagBg: tag(x.status)[0], tagFg: tag(x.status)[1], pick: () => this.setState({ sel: i }) }));
+      id: x.m.id, on: cm === x, bg: cm === x ? '#F4F5F7' : '#fff', barColor: (x.r7 || 0) >= 70 ? '#59616B' : '#D6304A',
+      tagBg: tag(x.status)[0], tagFg: tag(x.status)[1], pick: () => this.setState({ selId: x.m.id }) }));
     const rates = info.filter(x => !x.m.terminated).map(x => x.r7).filter(r => r != null);
     const watch = info.filter(x => !x.m.terminated && tag(x.status)[1] === '#B42335').length;
     const liveInfo = info.filter(x => !x.m.terminated);
 
     let cur = { name: '', school: '', next: '', time: '', bars: [], checks: [] }; let dayChips = [];
-    const cm = info[sel];
     if (cm) {
       const d = cm.d; const days = d.classDays || []; const time = d.classTime || '';
       let next = '미정';
@@ -62,7 +85,7 @@ export default class Coach extends DCLogic {
         terminated: !!cm.m.terminated,
         remove: async () => {
           if (this.state.confirmRemove !== cm.m.id) { this.setState({ confirmRemove: cm.m.id }); return; }
-          await api.removeMember(cm.m.id); this.setState({ confirmRemove: null, sel: 0 }); this.load();
+          await api.removeMember(cm.m.id); this.setState({ confirmRemove: null, selId: null }); this.load();
         } };
     }
     let sc = { tag: '-', tagFg: '#8A929C', note: '', href: '#/coach', btn: '' };
@@ -79,7 +102,10 @@ export default class Coach extends DCLogic {
     }
     const timeOpts = ['', '10:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
     const dd = parse(T);
-    return { members, cur, sc, dayChips, timeOpts, empty: this.state.loaded && !ms.length, hasMembers: ms.length > 0,
+    const so = this.state.sort;
+    const heads = [['name', '회원'], ['streak', '연속'], ['today', '오늘 순공'], ['rate', '지난 7일 달성률'], ['status', '상태']].map(([k, l]) => ({ k, l, on: !!so && so.k === k,
+      mark: so && so.k === k ? (so.d ? '▼' : '▲') : '↕', aria: so && so.k === k ? (so.d ? '내림차순' : '오름차순') : '정렬 안 함', sort: () => this.sortBy(k) }));
+    return { heads, q: this.state.q, onQ: e => this.setState({ q: e.target.value }), clearQ: () => this.setState({ q: '' }), found: q ? shown.length : null, members, cur, sc, dayChips, timeOpts, empty: this.state.loaded && !ms.length, hasMembers: ms.length > 0,
       onTime: e => cm && this.setPlan(cm.m, { classTime: e.target.value }),
       subtitle: '담당 회원 ' + live.length + '명' + (ms.length > live.length ? ' (해지 ' + (ms.length - live.length) + '명)' : '') + ' · 오늘 ' + (dd.getMonth() + 1) + '.' + dd.getDate(),
       kWritten: liveInfo.filter(x => x.wrote).length + ' / ' + live.length + '명',
