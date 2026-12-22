@@ -162,14 +162,18 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
     </div>
   );
 
-  const dockX = `left: calc(50% + 636px)`;
-  if (wide && !open) return (
+  // 넓은 화면: 플래너 오른쪽 바깥에 붙이고, 윗변을 플래너 맨 위 줄에 맞춤 (스크롤하면 따라옴)
+  const dock = inner => (
+    <div style={css(`position: absolute; top: 0; bottom: 0; left: calc(100% + 16px); width: min(300px, calc(50vw - 652px)); pointer-events: none`)}>
+      <div style={css(`position: sticky; top: 20px; pointer-events: auto`)}>{inner}</div>
+    </div>);
+  if (wide && !open) return dock(
     <button onClick={() => setOpen(true)} aria-label="문제집 계산기 열기"
-      style={css(`position: fixed; top: 84px; ${dockX}; z-index: 30; border: 0; background: #fff; color: ${INK}; border-radius: 999px; padding: 10px 16px; font-size: 13px; font-weight: 800; cursor: pointer; font-family: 'SUIT', system-ui, sans-serif; box-shadow: 0 6px 18px rgba(31,35,40,.10); display: flex; align-items: center; gap: 6px`)}>
+      style={css(`border: 0; background: #fff; color: ${INK}; border-radius: 999px; padding: 0 16px; height: 42px; font-size: 13px; font-weight: 800; cursor: pointer; font-family: 'SUIT', system-ui, sans-serif; box-shadow: 0 6px 18px rgba(31,35,40,.10); display: flex; align-items: center; gap: 6px`)}>
       문제집 계산기<span aria-hidden="true" style={css(`color: ${SUB}`)}>‹</span>
     </button>);
-  if (wide) return (
-    <aside aria-label="문제집 계산기" style={css(`position: fixed; top: 84px; left: calc(50% + 636px); width: min(300px, calc(50vw - 652px)); max-height: calc(100vh - 178px); overflow-y: auto; background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 20px; box-sizing: border-box; z-index: 30; font-family: 'SUIT', system-ui, sans-serif; color: ${INK}`)}>
+  if (wide) return dock(
+    <aside aria-label="문제집 계산기" style={css(`max-height: calc(100vh - 112px); overflow-y: auto; background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 20px; box-sizing: border-box; font-family: 'SUIT', system-ui, sans-serif; color: ${INK}`)}>
       {head(() => setOpen(false))}{body}
     </aside>);
 
