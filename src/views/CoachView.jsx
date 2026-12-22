@@ -89,9 +89,9 @@ export default function CoachView(v) {
 <h2 style={css(`margin: 0; font-size: 16px; font-weight: 900`)}>코치 메모</h2>
 <p style={css(`margin: 4px 0 0; font-size: 12px; font-weight: 700; color: #59616B`)}>학생에게는 보이지 않아요. 이 회원의 담당 코치끼리만 함께 봐요.</p>
 <textarea aria-label={v.cur.name + ' 회원 메모'} value={v.note.text} onChange={v.note.onText} maxLength={2000} rows={3} placeholder="상담 내용, 학부모 통화, 다음에 챙길 것" style={css(`width: 100%; box-sizing: border-box; margin-top: 10px; border: 1px solid #D5D8DD; border-radius: 12px; background: #fff; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.5; color: #1F2328; resize: vertical`)} />
-<div style={css(`display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 6px`)}>
-{v.note.err && <span role="alert" style={css(`font-size: 13px; font-weight: 800; color: #B42335`)}>{v.note.err}</span>}
+<div style={css(`display: flex; align-items: center; gap: 10px; margin-top: 6px`)}>
 <button onClick={v.note.save} disabled={v.note.busy} style={css(`border: 0; border-radius: 10px; background: #1F2328; color: #fff; padding: 0 18px; min-height: 40px; font-size: 14px; font-weight: 800; font-family: inherit; opacity: ${v.note.busy ? 0.35 : 1}; cursor: ${v.note.busy ? 'default' : 'pointer'}`)}>메모 저장</button>
+{v.note.err && <span role="alert" style={css(`font-size: 13px; font-weight: 800; color: #B42335`)}>{v.note.err}</span>}
 </div>
 {v.note.list.length > 0 && (<div style={css(`display: flex; flex-direction: column; margin-top: 10px; max-height: 340px; overflow-y: auto`)}>
 {v.note.list.map(n => (<div key={n.id} style={css(`border-top: 1px solid #E3E6EA; padding: 10px 0`)}>
