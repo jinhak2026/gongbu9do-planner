@@ -60,7 +60,7 @@ export default function MainView(v) {
 </>)}
 
 {(v.isWeek) && (<>
-<div style={css(`background: #FFFFFF; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 24px; display: flex; flex-direction: column; gap: 16px`)}>
+<div data-bc-top="" style={css(`background: #FFFFFF; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 24px; display: flex; flex-direction: column; gap: 16px`)}>
 <div style={css(`display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; border-bottom: 1.5px solid #1F2328; padding-bottom: 14px`)}>
 <div style={css(`display: flex; align-items: center; gap: 10px`)}>
 <button aria-label="지난주" onClick={v.prevWeek} style={css(`border: 0; background: transparent; width: 36px; height: 44px; font-size: 22px; font-weight: 700; color: #59616B; padding: 0`)}>&lt;</button>
@@ -136,7 +136,7 @@ export default function MainView(v) {
 </>)}
 
 {(v.isDay) && (<>
-<div style={css(`background: #FFFFFF; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 28px 28px 24px; display: flex; flex-direction: column; gap: 18px`)}>
+<div data-bc-top="" style={css(`background: #FFFFFF; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 28px 28px 24px; display: flex; flex-direction: column; gap: 18px`)}>
 <div style={css(`display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch`)}>
 <div style={css(`flex: 1 1 260px; display: flex; align-items: center; gap: 10px`)}>
 <button aria-label="이전 날" onClick={v.prevDay} style={css(`border: 0; background: transparent; width: 36px; height: 44px; font-size: 22px; font-weight: 700; color: #59616B; padding: 0`)}>&lt;</button>
@@ -227,7 +227,7 @@ export default function MainView(v) {
 </>)}
 
 {(v.isMonth) && (<>
-<div style={css(`background: #FFFFFF; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 24px`)}>
+<div data-bc-top="" style={css(`background: #FFFFFF; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 24px`)}>
 <div style={css(`display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-bottom: 1.5px solid #1F2328; padding-bottom: 12px`)}>
 <div style={css(`display: flex; align-items: center; gap: 10px`)}>
 <button aria-label="지난달" onClick={v.prevMonth} style={css(`border: 0; background: transparent; width: 36px; height: 44px; font-size: 22px; font-weight: 700; color: #59616B; padding: 0`)}>&lt;</button>
@@ -254,7 +254,7 @@ export default function MainView(v) {
 </>)}
 
 {(v.isStats) && (<>
-<div style={css(`background: #FFFFFF; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 28px; display: flex; flex-direction: column; gap: 22px`)}>
+<div data-bc-top="" style={css(`background: #FFFFFF; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 28px; display: flex; flex-direction: column; gap: 22px`)}>
 <div style={css(`display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-bottom: 1.5px solid #1F2328; padding-bottom: 12px`)}>
 <div style={css(`display: flex; align-items: center; gap: 10px`)}>
 <button aria-label="지난해" onClick={v.prevYear} style={css(`border: 0; background: transparent; width: 36px; height: 44px; font-size: 22px; font-weight: 700; color: #59616B; padding: 0`)}>&lt;</button>
@@ -287,7 +287,7 @@ export default function MainView(v) {
 </>)}
 
 {(v.isScore) && (<>
-<div style={css(`background: #FFFFFF; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 24px; display: flex; flex-direction: column; gap: 22px`)}>
+<div data-bc-top="" style={css(`background: #FFFFFF; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 24px; display: flex; flex-direction: column; gap: 22px`)}>
 <div style={css(`display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; border-bottom: 1.5px solid #1F2328; padding-bottom: 12px`)}>
 <div><div style={css(`font-size: 28px; font-weight: 900; letter-spacing: -1px`)}>시험 성적</div><div style={css(`font-size: 13px; font-weight: 700; color: #59616B`)}>학교 시험, 모의고사, 학원·교재 테스트 등 본 시험은 모두 기록해요</div></div>
 <div style={css(`display: flex; gap: 2px; background: #F1F2F4; border-radius: 999px; padding: 3px; flex-wrap: wrap`)}>

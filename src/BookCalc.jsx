@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { css } from './css.js';
 
 // 문제집 계산기: 범위·기간·공부 요일로 하루 분량을 나누고, 반영하면 그 날짜들에 할 일로 등록
@@ -49,6 +49,14 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
   const [done, setDone] = useState(null); // { batch, n }
   useEffect(() => { const f = () => setWide(window.innerWidth >= 1800); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   useEffect(() => { setDone(null); }, [s, title, from, to, start, end, mode, dows, perWeek]);
+  // 같은 플래너 안에서 첫 번째 큰 카드의 위치를 재서 윗변을 맞춤 (탭마다 달라짐)
+  const dockRef = useRef(null); const [top, setTop] = useState(0);
+  useLayoutEffect(() => {
+    const el = dockRef.current; if (!el) return;
+    const box = el.parentElement;
+    const measure = () => { const c = box.querySelector('[data-bc-top]'); const t = c ? c.getBoundingClientRect().top - box.getBoundingClientRect().top : 0; setTop(v => (Math.abs(v - t) > 0.5 ? t : v)); };
+    measure(); const ro = new ResizeObserver(measure); ro.observe(box); return () => ro.disconnect();
+  });
 
   const useDows = mode === 'dow' ? dows : SPREAD[perWeek];
   const plan = useMemo(() => (from === '' || to === '' ? null : planBook({ from, to, start, end, dows: useDows })), [from, to, start, end, useDows.join()]);
@@ -162,9 +170,9 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
     </div>
   );
 
-  // 넓은 화면: 플래너 오른쪽 바깥에 붙이고, 윗변을 플래너 맨 위 줄에 맞춤 (스크롤하면 따라옴)
+  // 넓은 화면: 플래너 오른쪽 바깥에 붙이고, 윗변을 플래너 큰 카드 윗변에 맞춤 (스크롤하면 따라옴)
   const dock = inner => (
-    <div style={css(`position: absolute; top: 0; bottom: 0; left: calc(100% + 16px); width: min(300px, calc(50vw - 652px)); pointer-events: none`)}>
+    <div ref={dockRef} style={css(`position: absolute; top: ${top}px; bottom: 0; left: calc(100% + 16px); width: min(300px, calc(50vw - 652px)); pointer-events: none`)}>
       <div style={css(`position: sticky; top: 20px; pointer-events: auto`)}>{inner}</div>
     </div>);
   if (wide && !open) return dock(
