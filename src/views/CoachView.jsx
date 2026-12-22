@@ -87,16 +87,17 @@ export default function CoachView(v) {
 
 {v.note && (<div style={css(`border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 18px 2px`)}>
 <h2 style={css(`margin: 0; font-size: 16px; font-weight: 900`)}>코치 메모</h2>
-<p style={css(`margin: 4px 0 0; font-size: 12px; font-weight: 700; color: #59616B`)}>학생에게는 보이지 않아요. 이 회원의 담당 코치끼리만 함께 봐요.</p>
+<p style={css(`margin: 4px 0 0; font-size: 12px; font-weight: 700; color: #59616B`)}>학생에게는 보이지 않아요. 체크하지 않으면 나만 봐요.</p>
 <textarea aria-label={v.cur.name + ' 회원 메모'} value={v.note.text} onChange={v.note.onText} maxLength={2000} rows={3} placeholder="상담 내용, 학부모 통화, 다음에 챙길 것" style={css(`width: 100%; box-sizing: border-box; margin-top: 10px; border: 1px solid #D5D8DD; border-radius: 12px; background: #fff; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.5; color: #1F2328; resize: vertical`)} />
 <div style={css(`display: flex; align-items: center; gap: 10px; margin-top: 6px`)}>
 <button onClick={v.note.save} disabled={v.note.busy} style={css(`border: 0; border-radius: 10px; background: #1F2328; color: #fff; padding: 0 18px; min-height: 40px; font-size: 14px; font-weight: 800; font-family: inherit; opacity: ${v.note.busy ? 0.35 : 1}; cursor: ${v.note.busy ? 'default' : 'pointer'}`)}>메모 저장</button>
+<label style={css(`display: inline-flex; align-items: center; gap: 7px; min-height: 40px; font-size: 13px; font-weight: 800; color: #1F2328; cursor: pointer`)}><input type="checkbox" checked={v.note.shared} onChange={v.note.onShared} style={css(`width: 17px; height: 17px; margin: 0; accent-color: #1F2328`)} />담당 코치 함께 보기</label>
 {v.note.err && <span role="alert" style={css(`font-size: 13px; font-weight: 800; color: #B42335`)}>{v.note.err}</span>}
 </div>
 {v.note.list.length > 0 && (<div style={css(`display: flex; flex-direction: column; margin-top: 10px; max-height: 340px; overflow-y: auto`)}>
 {v.note.list.map(n => (<div key={n.id} style={css(`border-top: 1px solid #E3E6EA; padding: 10px 0`)}>
 <div style={css(`display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px`)}>
-<span style={css(`font-size: 12px; font-weight: 800; color: #59616B`)}>{n.when} · {n.by} 코치</span>
+<span style={css(`font-size: 12px; font-weight: 800; color: #59616B`)}>{n.when} · {n.by} 코치{n.mine ? (n.shared ? ' · 함께 보는 메모' : ' · 나만 보는 메모') : ''}</span>
 {n.mine && !n.edit && (<span style={css(`display: flex; gap: 2px`)}>
 <button onClick={n.startEdit} style={css(`border: 0; background: transparent; padding: 6px 8px; font: inherit; font-size: 12px; font-weight: 800; color: #59616B; cursor: pointer`)}>수정</button>
 <button onClick={n.remove} style={css(`border: 0; background: transparent; padding: 6px 8px; font: inherit; font-size: 12px; font-weight: 800; color: ${n.delArmed ? '#B42335' : '#59616B'}; cursor: pointer`)}>{n.delLabel}</button>
@@ -104,7 +105,8 @@ export default function CoachView(v) {
 </div>
 {n.edit ? (<>
 <textarea aria-label="메모 수정" value={n.edit.text} onChange={n.onEdit} maxLength={2000} rows={3} style={css(`width: 100%; box-sizing: border-box; border: 1px solid #1F2328; border-radius: 12px; background: #fff; padding: 10px 12px; font: inherit; font-size: 16px; line-height: 1.5; resize: vertical`)} />
-<div style={css(`display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px`)}>
+<div style={css(`display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 4px`)}>
+<span style={css(`margin-right: auto`)}><label style={css(`display: inline-flex; align-items: center; gap: 7px; min-height: 40px; font-size: 13px; font-weight: 800; color: #1F2328; cursor: pointer`)}><input type="checkbox" checked={n.edit.shared} onChange={n.onEditShared} style={css(`width: 17px; height: 17px; margin: 0; accent-color: #1F2328`)} />담당 코치 함께 보기</label></span>
 <button onClick={n.cancel} style={css(`border: 1px solid #D5D8DD; background: #fff; border-radius: 10px; padding: 0 14px; min-height: 36px; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer`)}>취소</button>
 <button onClick={n.saveEdit} style={css(`border: 0; background: #1F2328; color: #fff; border-radius: 10px; padding: 0 14px; min-height: 36px; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer`)}>저장</button>
 </div></>) : (<div style={css(`font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere`)}>{n.body}</div>)}

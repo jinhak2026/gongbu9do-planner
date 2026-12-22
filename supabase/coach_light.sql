@@ -67,7 +67,7 @@ end $$;
 revoke all on function public.coach_overview(date), public.coach_student(uuid, date) from public, anon;
 grant execute on function public.coach_overview(date), public.coach_student(uuid, date) to authenticated;
 
--- 3. 학생별 코치 메모: 담당 코치끼리만 봄. 학생은 읽을 수 없음. 고치기·지우기는 쓴 사람만
+-- 3. 학생별 코치 메모: 쓴 코치만 봄. '함께 보기'(shared)를 켠 메모만 다른 담당 코치도 봄. 학생은 읽을 수 없음. 고치기·지우기는 쓴 사람만
 create table if not exists public.coach_notes (
   id bigint generated always as identity primary key,
   student_id uuid not null references public.profiles(id) on delete cascade,
@@ -76,11 +76,12 @@ create table if not exists public.coach_notes (
   body text not null check (char_length(btrim(body)) between 1 and 2000),
   created_at timestamptz not null default now()
 );
+alter table public.coach_notes add column if not exists shared boolean not null default false;
 create index if not exists coach_notes_student on public.coach_notes (student_id, created_at desc);
 alter table public.coach_notes enable row level security;
 revoke all on public.coach_notes from anon, authenticated;
 grant select, delete on public.coach_notes to authenticated;
-grant insert (student_id, body), update (body) on public.coach_notes to authenticated;
+grant insert (student_id, body, shared), update (body, shared) on public.coach_notes to authenticated;
 
 create or replace function public.coach_note_author() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -94,7 +95,8 @@ drop trigger if exists coach_note_author on public.coach_notes;
 create trigger coach_note_author before insert on public.coach_notes for each row execute function public.coach_note_author();
 
 drop policy if exists "notes read" on public.coach_notes;
-create policy "notes read" on public.coach_notes for select to authenticated using (public.is_my_student(student_id));
+create policy "notes read" on public.coach_notes for select to authenticated
+  using ((author_id = auth.uid() or shared) and public.is_my_student(student_id));
 drop policy if exists "notes insert" on public.coach_notes;
 create policy "notes insert" on public.coach_notes for insert to authenticated with check (public.is_my_student(student_id));
 drop policy if exists "notes update" on public.coach_notes;

@@ -25,7 +25,7 @@ function sortInfo(list, sort) {
 }
 export default class Coach extends DCLogic {
   static View = CoachView;
-  constructor(p) { super(p); this.state = { selId: null, q: '', sort: readSort(), members: [], detail: {}, notes: {}, draft: {}, editNote: null, delNote: null, noteErr: '', loaded: false }; }
+  constructor(p) { super(p); this.state = { selId: null, q: '', sort: readSort(), members: [], detail: {}, notes: {}, draft: {}, share: {}, editNote: null, delNote: null, noteErr: '', loaded: false }; }
   componentDidMount() {
     this.load();
     // 화면을 보고 있을 때만 1분마다 새로 받고, 다시 돌아오면 바로 한 번 받음
@@ -126,12 +126,13 @@ export default class Coach extends DCLogic {
     if (cm) {
       const id = cm.m.id, S = this.state, text = S.draft[id] || '';
       note = { text, busy: !text.trim(), err: S.noteErr, loading: !S.notes[id], onText: e => { const t = e.target.value; this.setState(s => ({ draft: { ...s.draft, [id]: t } })); },
-        save: () => text.trim() && this.noteDo(id, () => api.addNote(id, text.trim()), s => ({ draft: { ...s.draft, [id]: '' } })),
+        shared: !!S.share[id], onShared: e => { const c = e.target.checked; this.setState(s => ({ share: { ...s.share, [id]: c } })); },
+        save: () => text.trim() && this.noteDo(id, () => api.addNote(id, text.trim(), S.share[id]), s => ({ draft: { ...s.draft, [id]: '' }, share: { ...s.share, [id]: false } })),
         list: (S.notes[id] || []).map(n => { const w = new Date(n.created_at); const ed = S.editNote && S.editNote.id === n.id ? S.editNote : null;
-          return { id: n.id, body: n.body, by: n.author_name || '이전 코치', mine: n.author_id === me.id,
+          return { id: n.id, body: n.body, by: n.author_name || '이전 코치', mine: n.author_id === me.id, shared: !!n.shared,
             when: (w.getFullYear() !== new Date().getFullYear() ? w.getFullYear() + '.' : '') + (w.getMonth() + 1) + '.' + w.getDate() + ' (' + DOW[w.getDay()] + ')',
-            edit: ed, startEdit: () => this.setState({ editNote: { id: n.id, text: n.body }, delNote: null }), onEdit: e => this.setState({ editNote: { id: n.id, text: e.target.value } }), cancel: () => this.setState({ editNote: null }),
-            saveEdit: () => ed && ed.text.trim() && this.noteDo(id, () => api.editNote(n.id, ed.text.trim()), { editNote: null }),
+            edit: ed, startEdit: () => this.setState({ editNote: { id: n.id, text: n.body, shared: !!n.shared }, delNote: null }), onEdit: e => this.setState({ editNote: { ...ed, text: e.target.value } }), onEditShared: e => this.setState({ editNote: { ...ed, shared: e.target.checked } }), cancel: () => this.setState({ editNote: null }),
+            saveEdit: () => ed && ed.text.trim() && this.noteDo(id, () => api.editNote(n.id, ed.text.trim(), ed.shared), { editNote: null }),
             delLabel: S.delNote === n.id ? '한 번 더 눌러 삭제' : '삭제', delArmed: S.delNote === n.id,
             remove: () => S.delNote !== n.id ? this.setState({ delNote: n.id }) : this.noteDo(id, () => api.removeNote(n.id), { delNote: null }) }; }) };
     }
