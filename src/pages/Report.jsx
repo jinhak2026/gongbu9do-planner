@@ -38,7 +38,7 @@ export default class Report extends DCLogic {
     if (st.on.time) tiles.push({ l: '주간 순공', v: Math.floor(total / 60) + 'h ' + (total % 60) + 'm', c: '#1F2328' });
     if (st.on.rate) tiles.push({ l: '계획 달성률', v: r == null ? '-' : r + '%', c: '#D6304A' });
     if (st.on.streak) tiles.push({ l: '연속 기록', v: streak(data) + '일', c: '#1F2328' });
-    const plan = (data.tasks || []).filter(t => t.date > T && t.date <= shift(T, 7)).slice(0, 8)
+    const plan = (data.tasks || []).filter(t => t.date > T && t.date <= shift(T, 7)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
       .map(t => { const d = parse(t.date); return (d.getMonth() + 1) + '.' + d.getDate() + ' ' + (SUBJ_NAME[t.s] || '') + ' · ' + t.text; });
     if (!plan.length) plan.push('아직 다음 주 할 일이 없어요');
     const f = parse(from), t = parse(T);
