@@ -82,7 +82,7 @@ export default function CoachView(v) {
 : (<div style={css(`display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 8px`)}>
 {v.cur.checks.map(c => (<div key={c.t} style={css(`text-align: center; padding: 8px 2px; border-right: 1px solid #E3E6EA`)}>
 <div style={css(`font-size: 13px; font-weight: 700; color: #59616B`)}>{c.t}</div>
-<div style={css(`margin-top: 2px; font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; color: ${c.color}`)}>{c.r}</div>
+<div style={css(`margin-top: 8px; font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; color: ${c.color}`)}>{c.r}</div>
 </div>))}
 </div>)}
 </div>
