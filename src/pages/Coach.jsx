@@ -96,7 +96,7 @@ export default class Coach extends DCLogic {
       let last = null; for (let i = 1; i < 60; i++) { const k = shift(T, -i); if (isClassDay(d, k)) { last = k; break; } }
       const from = last || shift(T, -6);
       const by = {}; Object.entries(det ? det.by : {}).forEach(([k, o]) => { if (k >= from && k <= T) Object.entries(o).forEach(([sj, [dn, n]]) => { const c = by[sj] = by[sj] || [0, 0]; c[0] += dn; c[1] += n; }); });
-      const checks = Object.keys(by).map(s => ({ t: (SUBJ_NAME[s] || s) + ' 할 일', r: by[s][0] + '/' + by[s][1], color: by[s][0] / by[s][1] >= 0.7 ? '#1F2328' : '#B42335' }));
+      const checks = Object.keys(SUBJ_NAME).filter(s => by[s]).map(s => ({ t: SUBJ_NAME[s], r: by[s][0] + '/' + by[s][1], color: by[s][0] / by[s][1] >= 0.7 ? '#1F2328' : '#B42335' }));
       if (!det) checks.push({ t: '불러오는 중…', r: '', color: '#59616B' });
       else if (!checks.length) checks.push({ t: last ? '지난 수업(' + (parse(last).getMonth() + 1) + '.' + parse(last).getDate() + ') 이후 세운 할 일이 없어요' : '아직 세운 할 일이 없어요', r: '', color: '#59616B' });
       cur = { name: cm.m.name, school: cm.m.school || '학교 미입력', next,

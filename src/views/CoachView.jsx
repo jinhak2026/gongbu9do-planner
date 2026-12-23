@@ -78,11 +78,13 @@ export default function CoachView(v) {
 {(v.cur.bars || []).map((b, _i0) => (<Fragment key={_i0}><div style={css(`flex: 1; height: ${b.px}px; background: ${b.bg}; border-radius: 3px 3px 0 0`)}></div></Fragment>))}
 </div>
 <div style={css(`font-size: 12px; font-weight: 800; color: #59616B; margin-top: 16px`)}>지난 수업 이후 계획 점검 (과목별 완료)</div>
-<div style={css(`display: flex; flex-direction: column; gap: 6px; margin-top: 8px`)}>
-{(v.cur.checks || []).map((c, _i0) => (<Fragment key={_i0}>
-<div style={css(`display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 8px 10px; background: #F5F6F8; border-radius: 8px`)}><span>{c.t}</span><b style={css(`color: ${c.color}`)}>{c.r}</b></div>
-</Fragment>))}
-</div>
+{v.cur.checks.length > 0 && !v.cur.checks[0].r ? (<div style={css(`margin-top: 8px; font-size: 14px; color: ${v.cur.checks[0].color}`)}>{v.cur.checks[0].t}</div>)
+: (<div style={css(`display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 8px`)}>
+{v.cur.checks.map(c => (<div key={c.t} style={css(`text-align: center; padding: 8px 2px; border-right: 1px solid #E3E6EA`)}>
+<div style={css(`font-size: 13px; font-weight: 700; color: #59616B`)}>{c.t}</div>
+<div style={css(`margin-top: 2px; font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; color: ${c.color}`)}>{c.r}</div>
+</div>))}
+</div>)}
 </div>
 
 {v.note && (<div style={css(`border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 18px 2px`)}>
