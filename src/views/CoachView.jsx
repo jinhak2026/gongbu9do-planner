@@ -63,7 +63,7 @@ export default function CoachView(v) {
 <div style={css(`border-top: 2px solid #1F2328; border-bottom: 1px solid #1F2328; padding: 18px 2px`)}>
 <div style={css(`display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap`)}>
 <div><div style={css(`font-size: 20px; font-weight: 900`)}>{v.cur.name}{(v.cur.terminated) && (<span style={css(`margin-left: 8px; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #FBE9EA; color: #B42335; vertical-align: middle`)}>해지</span>)}</div><div style={css(`font-size: 13px; color: #59616B`)}>{v.cur.school} · 다음 수업 {v.cur.next}</div></div>
-<a href={v.cur.plannerHref} style={css(`background: #1F2328; color: #fff; text-decoration: none; border-radius: 10px; padding: 12px 16px; font-size: 14px; font-weight: 800`)}>수업 시작 · 함께 편집</a>
+<a href={v.cur.plannerHref} style={css(`background: #1F2328; color: #fff; text-decoration: none; border-radius: 10px; padding: 12px 16px; font-size: 14px; font-weight: 800`)}>플래너 보기</a>
 </div>
 <div style={css(`margin-top: 16px; border-top: 1px solid #E3E6EA; padding-top: 12px`)}>
 <div style={css(`display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: #59616B`)}><img src="./mark.svg" alt="" style={css(`height: 18px; width: auto`)} />수업 요일 <span style={css(`font-weight: 700`)}>· 학생 플래너에 이 요일마다 표시가 생겨요</span></div>
