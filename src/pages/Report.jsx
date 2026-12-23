@@ -2,6 +2,7 @@ import { DCLogic } from '../dc.js';
 import ReportView from '../views/ReportView.jsx';
 import { toPng } from 'html-to-image';
 import { today, shift, parse, studyMin, rate, streak, SUBJ_NAME } from '../stats.js';
+import { reportMsg, praiseLine } from '../reportMsg.js';
 
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 export default class Report extends DCLogic {
@@ -10,9 +11,7 @@ export default class Report extends DCLogic {
     super(p);
     const { student, data } = p; const T = today(); const from = shift(T, -6);
     const r = rate(data, from, T); const first = student.name.length > 2 ? student.name.slice(1) : student.name;
-    const msg = '안녕하세요, ' + first + ' 학부모님. 공부9도 코치입니다.\n'
-      + '이번 주 ' + first + '(이)는 ' + (r == null ? '계획을 함께 세우기 시작했어요.' : '계획의 ' + r + '%를 지켰어요.') + '\n'
-      + '다음 주도 함께 계획을 세우고 점검하겠습니다.\n집에서 한마디 칭찬 부탁드려요!';
+    const msg = reportMsg(first, r, rate(data, shift(T, -13), shift(T, -7)));
     this.state = { msg, copied: false, img: '', on: { time: true, rate: true, streak: true, plan: false } };
     this.cardRef = el => { this.card = el; };
   }
@@ -26,7 +25,7 @@ export default class Report extends DCLogic {
       const isC = Object.values(mv).includes(k) || (!(k in mv) && (data.classDays || []).includes(parse(k).getDay()));
       if (isC) { const d = parse(k); nextClass = (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + DOW[d.getDay()] + ')'; break; } }
     const chips = [
-      { label: '칭찬 문장', add: add('꾸준함이 정말 많이 좋아졌어요.') },
+      { label: '칭찬 문장', add: add(praiseLine(rate(data, from, T))) },
       { label: '보완점', add: add('다만 ○○ 과목은 조금 더 시간이 필요해 보여요.') },
       { label: '다음 수업', add: add(nextClass ? '다음 수업은 ' + nextClass + '입니다.' : '다음 수업 일정은 따로 안내드릴게요.') }
     ];

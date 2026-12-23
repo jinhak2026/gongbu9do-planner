@@ -408,7 +408,7 @@ const SCR={
   </div></div>`;},
  report:s=>{
   const on=s.on||{time:1,rate:1,streak:1,plan:0};
-  const msg='안녕하세요, 하늘 학부모님. 공부9도 코치입니다.\n이번 주 하늘(이)는 계획의 84%를 지켰어요.\n다음 주도 함께 계획을 세우고 점검하겠습니다.\n집에서 한마디 칭찬 부탁드려요!'+(s.praise?'\n꾸준함이 정말 많이 좋아졌어요.':'');
+  const msg='안녕하세요, 하늘 학부모님. 공부9도 코치입니다.\n이번 주 하늘이는 계획의 84%를 지켰어요. 계획대로 잘 따라오고 있어요.\n다음 주에는 남은 부분까지 챙길 수 있게 함께 점검하겠습니다.\n집에서 한마디 칭찬 부탁드려요!'+(s.praise?'\n맡은 계획을 꾸준히 해내고 있어요.':'');
   const tiles=[on.time&&['주간 순공','9<u>h</u> 25<u>m</u>','#1F2328'],on.rate&&['계획 달성률','84<u>%</u>','#D6304A'],on.streak&&['연속 기록','12일','#1F2328']].filter(Boolean);
   return `<div class="pg"><div style="max-width:1100px;margin:0 auto 14px;display:flex;align-items:center;gap:12px"><span class="ob" data-k="rback">← 코치 화면</span><b style="font-size:18px">김하늘</b><span style="font-size:13px;color:#59616B;font-weight:700">캡처 미리보기 (이미지로 저장됩니다)</span></div>
    <div class="rp"><div class="rcard" data-k="preview"><h3>주간 리포트 <small>12.11 – 12.17</small></h3><div style="font-size:13px;color:#59616B;margin-top:6px">김하늘 · OO중 2학년</div>
@@ -506,7 +506,7 @@ const STEPS=[
  {ch:4,scr:'coach',s:{...C4,sc:1},mark:'scbox',t:'코치 화면에 결과가 요약돼요',cap:'<p>검사가 끝나면 코치 화면에 <b>유형과 4개 영역 점수</b>가 보여요.</p><p>다시 검사하려면 결과 화면 아래 <b>다시 검사하기</b>를 누르세요. 지난 결과는 <b>이전 검사</b>로 남아요.</p>'},
  {ch:5,scr:'coach',s:{...C4,sc:1},hot:'report',t:'학부모 리포트 만들기를 클릭하세요',cap:'<p>선택한 회원의 <b>지난 7일</b>을 정리한 리포트를 만들어요.</p>'},
  {ch:5,scr:'report',s:R0,hot:'opt-plan',t:'넣을 항목 · 다음 주 계획을 켜세요',cap:'<p>검은 칸이 리포트에 들어가는 항목이에요. 누를 때마다 <b>켜고 꺼져요</b>. 왼쪽 미리보기가 바로 바뀌어요.</p>'},
- {ch:5,scr:'report',s:R1,hot:'chip-praise',t:'+ 칭찬 문장을 클릭하세요',cap:'<p>메시지는 자동으로 써져 있어요. 아래 <b>+ 문장</b>을 누르면 메시지 끝에 붙어요.</p><p>메시지 칸은 <b>직접 고쳐 쓸 수</b>도 있어요.</p>'},
+ {ch:5,scr:'report',s:R1,hot:'chip-praise',t:'+ 칭찬 문장을 클릭하세요',cap:'<p>메시지는 <b>지난 7일 달성률에 맞춰</b> 자동으로 써져 있어요. 아래 <b>+ 문장</b>을 누르면 메시지 끝에 붙어요.</p><p>메시지 칸은 <b>직접 고쳐 쓸 수</b>도 있어요.</p>'},
  {ch:5,scr:'report',s:R2,hot:'copy',t:'메시지 복사를 클릭하세요',cap:'<p><b>메시지 복사</b>를 누르고 학부모님 카톡에 붙여 넣어요.</p>'},
  {ch:5,scr:'report',s:R3,hot:'img',t:'이미지 저장을 클릭하세요',cap:'<p>왼쪽 리포트 카드가 <b>그림 파일</b>로 저장돼요. 카톡에 메시지와 함께 보내세요.</p><p class="ex">알림톡으로 바로 보내는 기능은 준비 중이에요.</p>'},
  {ch:6,full:'faq',t:'자주 묻는 질문'},
