@@ -33,8 +33,8 @@ export function addTimerCells(cells, start, end, subj) {
   return out;
 }
 const NOW = new Date();
-const PERSIST = ['tasks', 'cells', 'events', 'ddSet', 'classDays', 'classTime', 'classMoves', 'tests', 'presets', 'feedback', 'emotions'];
-const DEFAULTS = () => ({ emotions: [], tasks: [], cells: {}, events: {}, ddSet: {}, classDays: [], classTime: '', classMoves: {}, tests: [], feedback: {},
+const PERSIST = ['timeLog', 'tasks', 'cells', 'events', 'ddSet', 'classDays', 'classTime', 'classMoves', 'tests', 'presets', 'feedback', 'emotions'];
+const DEFAULTS = () => ({ timeLog: [], emotions: [], tasks: [], cells: {}, events: {}, ddSet: {}, classDays: [], classTime: '', classMoves: {}, tests: [], feedback: {},
   presets: [
     { id: 1, s: 'eng', text: '영단어 1 Day', min: 30 }, { id: 2, s: 'math', text: '수학 오답노트', min: 40 },
     { id: 5, s: 'etc', text: '학원 숙제', min: 60 }
@@ -89,9 +89,9 @@ export default class Planner extends DCLogic {
     this.onUnload = () => { if (this.dirty.size) this.flush(); };
     window.addEventListener('beforeunload', this.onUnload);
     // 같은 플래너를 연 다른 탭에서 멈추면 여기서도 멈춤 (기록은 그 탭이 함)
-    this.onStore = e => { if (e.key === this.timerKey() && !e.newValue && this.timer) { clearInterval(this.iv); this.timer = null; this.setState({ running: false, timerS: null, sec: 0 }); } };
+    this.onStore = e => { if (e.key === this.timerKey() && !e.newValue && this.timer) { clearInterval(this.iv); this.timer = null; this.setState({ running: false, paused: false, timerS: null, sec: 0 }); } };
     window.addEventListener('storage', this.onStore);
-    try { const t = JSON.parse(localStorage.getItem(this.timerKey()) || 'null'); if (t && t.start > 0 && SUBJ[t.s]) this.runTimer({ start: t.start, s: t.s, seen: t.seen || t.start, saved: 0 }); } catch (e) {}
+    try { const t = JSON.parse(localStorage.getItem(this.timerKey()) || 'null'); if (t && SUBJ[t.s] && (t.start > 0 || t.acc > 0)) this.runTimer({ start: t.start || null, s: t.s, seen: t.seen || t.start, saved: 0, acc: t.acc || 0 }); } catch (e) {}
   }
   componentWillUnmount() { window.removeEventListener('storage', this.onStore); document.removeEventListener('click', this.onDocClick); clearInterval(this.iv); if (this.ro) this.ro.disconnect(); if (this.unsub) this.unsub(); window.removeEventListener('beforeunload', this.onUnload); clearTimeout(this.saveT); this.flush(); }
   setChartEl(el) {
@@ -285,13 +285,16 @@ export default class Planner extends DCLogic {
   // 타이머: 시작 시각을 이 기기에 저장해 새로고침·창 닫기에도 이어지고, 실제 공부한 시간대의 칸에 기록
   timerKey() { return 'g9.timer.' + this.props.studentId; }
   saveTimer(t) { try { t ? localStorage.setItem(this.timerKey(), JSON.stringify(t)) : localStorage.removeItem(this.timerKey()); } catch (e) {} }
+  // 일시정지: 그때까지 공부한 구간을 기록하고 시간은 이어서 셈. 정지(■)를 눌러야 0으로 돌아감
   runTimer(t) {
     this.timer = t; clearInterval(this.iv);
+    if (!t.start) { this.setState({ running: false, paused: true, timerS: t.s, sec: Math.floor(t.acc || 0) }); return; }
     this.iv = setInterval(() => this.tickTimer(), 1000);
     this.tickTimer();
   }
+  storeTimer(t) { this.saveTimer({ start: t.start, s: t.s, seen: t.seen, acc: t.acc || 0 }); }
   tickTimer() {
-    const t = this.timer; if (!t) return;
+    const t = this.timer; if (!t || !t.start) return;
     const now = Date.now();
     // 3시간 넘게 화면이 꺼져 있었으면 끄는 걸 잊었을 수 있어 물어봄
     if (now - t.seen > 3 * 3600e3) {
@@ -300,20 +303,35 @@ export default class Planner extends DCLogic {
       const all = window.confirm('타이머가 ' + h + '시간 넘게 켜져 있었어요.\n\n확인: 지금까지 전부 공부 시간으로 기록\n취소: 마지막으로 화면을 본 때까지만 기록');
       this.stopTimer(all ? now : t.seen); return;
     }
-    if (now - t.saved >= 10000) { t.saved = now; this.saveTimer({ start: t.start, s: t.s, seen: now }); }
     t.seen = now;
-    this.setState({ running: true, timerS: t.s, sec: Math.max(0, Math.floor((now - t.start) / 1000)) });
+    if (now - t.saved >= 10000) { t.saved = now; this.storeTimer(t); }
+    this.setState({ running: true, paused: false, timerS: t.s, sec: Math.max(0, Math.floor((t.acc || 0) + (now - t.start) / 1000)) });
+  }
+  // 한 구간 기록: 타임테이블 10분 칸 + 분 단위 타이머 기록 (1분 미만은 기록 안 함)
+  recordSeg(start, end, s, extra) {
+    if (!(end - start >= 60e3)) return extra || {};
+    const d = new Date(start); if (d.getHours() < 6) d.setDate(d.getDate() - 1);
+    const log = { id: start, date: key(d), s, start, end, sec: Math.round((end - start) / 1000) };
+    return { ...(extra || {}), cells: addTimerCells(this.state.cells, start, end, s), timeLog: [...(this.state.timeLog || []), log] };
   }
   stopTimer(end) {
     const t = this.timer; clearInterval(this.iv); this.timer = null; this.saveTimer(null);
     if (!t) return;
-    const cells = addTimerCells(this.state.cells, t.start, end, t.s);
-    this.setState({ running: false, timerS: null, sec: 0, cells });
+    this.setState(this.recordSeg(t.start, t.start ? end : 0, t.s, { running: false, paused: false, timerS: null, sec: 0 }));
+  }
+  pauseTimer() {
+    const t = this.timer; if (!t || !t.start) return;
+    const now = Date.now(); clearInterval(this.iv);
+    const patch = this.recordSeg(t.start, now, t.s, { running: false, paused: true });
+    t.acc = (t.acc || 0) + (now - t.start) / 1000; t.start = null; t.seen = now; this.storeTimer(t);
+    this.setState({ ...patch, sec: Math.floor(t.acc) });
   }
   toggleTimer() {
-    if (this.timer) { this.stopTimer(Date.now()); return; }
-    const now = Date.now(); const t = { start: now, s: this.state.sel, seen: now, saved: now };
-    this.saveTimer({ start: now, s: t.s, seen: now }); this.runTimer(t);
+    const now = Date.now();
+    if (this.timer && this.timer.start) { this.pauseTimer(); return; }
+    if (this.timer) { const t = this.timer; t.start = now; t.seen = now; t.saved = now; this.storeTimer(t); this.runTimer(t); return; }
+    const t = { start: now, s: this.state.sel, seen: now, saved: now, acc: 0 };
+    this.storeTimer(t); this.runTimer(t);
   }
   renderVals() {
     const st = this.state;
@@ -443,8 +461,15 @@ export default class Planner extends DCLogic {
       months: monthMins.map((mn, i) => ({ m: (i + 1) + '월', h: mn ? Math.floor(mn / 60) + 'H' : '', px: Math.round(mn / maxMin * 140), bg: isCur && i === NOW.getMonth() ? '#1F2328' : '#D5D8DD', r: monthRates[i] == null ? '' : monthRates[i] + '%' })),
       selName: SUBJ[st.sel].name,
       clock: pad(Math.floor(st.sec / 3600)) + ':' + pad(Math.floor(st.sec / 60) % 60) + ':' + pad(st.sec % 60),
-      timerBg: st.running ? '#1F2328' : '#fff', timerFg: st.running ? '#fff' : '#1F2328', timerDot: st.running ? SUBJ[st.timerS || st.sel].color : '#D6304A',
-      toggleTimer: () => this.toggleTimer(), timerName: SUBJ[(st.running && st.timerS) || st.sel].name,
+      timerBg: st.running ? '#1F2328' : st.paused ? '#FFF1C4' : '#fff', timerFg: st.running ? '#fff' : '#1F2328', timerDot: (st.running || st.paused) ? SUBJ[st.timerS || st.sel].color : '#D6304A',
+      toggleTimer: () => this.toggleTimer(), stopTimer: () => this.stopTimer(Date.now()), timerName: SUBJ[((st.running || st.paused) && st.timerS) || st.sel].name,
+      timerActive: !!(st.running || st.paused), timerIcon: st.running ? '❚❚' : '▶', timerAria: st.running ? '일시정지' : st.paused ? '다시 시작' : '타이머 시작',
+      ...(() => { const logs = (st.timeLog || []).filter(g => g.date === st.date).sort((a, b) => a.start - b.start);
+        const hm2 = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+        const mk = m => (m >= 60 ? Math.floor(m / 60) + '시간 ' : '') + (m % 60) + '분';
+        const tot = Math.floor(logs.reduce((a, g) => a + g.sec, 0) / 60);
+        return { timerDayTotal: logs.length ? mk(tot) : '', timerLogs: logs.map(g => ({ color: SUBJ[g.s] ? SUBJ[g.s].color : '#ddd', name: SUBJ[g.s] ? SUBJ[g.s].name : '', range: hm2(g.start) + ' – ' + hm2(g.end), min: mk(Math.floor(g.sec / 60)),
+          remove: () => this.setState({ timeLog: (this.state.timeLog || []).filter(x => x.id !== g.id) }) })) }; })(),
       presets: st.presets.map(p => ({ text: p.text, min: p.min ? p.min + '분' : '', color: SUBJ[p.s].color,
         ring: st.pickPreset === p.id ? '#1F2328' : '#E3E6EA', bg: st.pickPreset === p.id ? '#F5F6F8' : '#fff',
         pick: () => this.setState({ pickPreset: st.pickPreset === p.id ? null : p.id }),

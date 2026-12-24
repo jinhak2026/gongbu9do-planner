@@ -24,16 +24,18 @@ export default function MainView(v) {
 </Fragment>))}
 </div>
 <button onClick={v.pickScore} style={css(`border: 0; border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 800; background: ${v.scoreTabBg}; color: ${v.scoreTabFg}; min-height: 42px; box-shadow: inset 0 0 0 3px #fff`)}>성적</button>
-<button className="tk-m" onClick={v.toggleTimer} style={css(`display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 800; background: ${v.timerBg}; color: ${v.timerFg}; min-height: 36px`)}>
-<span style={css(`width: 10px; height: 10px; border-radius: 3px; background: ${v.timerDot}`)}></span>{v.timerName} <span style={css(`font-variant-numeric: tabular-nums`)}>{v.clock}</span>
+<button className="tk-m" onClick={v.toggleTimer} aria-label={v.timerAria} title={v.timerAria} style={css(`display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 800; background: ${v.timerBg}; color: ${v.timerFg}; min-height: 36px`)}>
+<span style={css(`width: 10px; height: 10px; border-radius: 3px; background: ${v.timerDot}`)}></span><span aria-hidden="true" style={css(`font-size: 11px; width: 12px; text-align: center`)}>{v.timerIcon}</span>{v.timerName} <span style={css(`font-variant-numeric: tabular-nums`)}>{v.clock}</span>
 </button>
+{(v.timerActive) && (<><button className="tk-m" onClick={v.stopTimer} aria-label="정지하고 기록" title="정지하고 기록" style={css(`display: flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; width: 36px; min-height: 36px; padding: 0; background: #fff; color: #D6304A; font-size: 12px`)}>■</button></>)}
 </div>
 <div style={css(`display: flex; align-items: center; gap: 8px; flex-wrap: wrap`)}>
 <span style={css(`font-size: 12px; font-weight: 700; color: ${v.saveColor}`)}>{v.saveText}</span>
 <EmotionPicker {...v.emo} />
-<button className="tk-d" onClick={v.toggleTimer} style={css(`display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 800; background: ${v.timerBg}; color: ${v.timerFg}; min-height: 36px`)}>
-<span style={css(`width: 10px; height: 10px; border-radius: 3px; background: ${v.timerDot}`)}></span>{v.timerName} <span style={css(`font-variant-numeric: tabular-nums`)}>{v.clock}</span>
+<button className="tk-d" onClick={v.toggleTimer} aria-label={v.timerAria} title={v.timerAria} style={css(`display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 800; background: ${v.timerBg}; color: ${v.timerFg}; min-height: 36px`)}>
+<span style={css(`width: 10px; height: 10px; border-radius: 3px; background: ${v.timerDot}`)}></span><span aria-hidden="true" style={css(`font-size: 11px; width: 12px; text-align: center`)}>{v.timerIcon}</span>{v.timerName} <span style={css(`font-variant-numeric: tabular-nums`)}>{v.clock}</span>
 </button>
+{(v.timerActive) && (<><button className="tk-d" onClick={v.stopTimer} aria-label="정지하고 기록" title="정지하고 기록" style={css(`display: flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; width: 36px; min-height: 36px; padding: 0; background: #fff; color: #D6304A; font-size: 12px`)}>■</button></>)}
 {(v.isStudent) && (<>
 <button onClick={v.openMe} style={css(`border: 0; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800; background: #fff; min-height: 36px`)}>{v.myName} 님</button>
 </>)}
@@ -199,7 +201,7 @@ export default function MainView(v) {
 <div style={css(`flex: 0 1 390px; min-width: 0; max-width: 100%`)}>
 <div style={css(`display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px solid #1F2328; padding-bottom: 8px`)}>
 <div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1.5px`)}>TIME TABLE</div>
-
+{(v.timerDayTotal) && (<><div style={css(`font-size: 12px; font-weight: 800; color: #59616B`)}>타이머 <b style={css(`color: #1F2328; font-variant-numeric: tabular-nums`)}>{v.timerDayTotal}</b></div></>)}
 </div>
 <div style={css(`display: flex; gap: 5px; flex-wrap: wrap; margin-top: 10px`)}>
 {(v.palette || []).map((p, _i0) => (<Fragment key={_i0}>
@@ -216,6 +218,20 @@ export default function MainView(v) {
 </div>
 </Fragment>))}
 </div>
+{(v.timerLogs && v.timerLogs.length > 0) && (<>
+<div style={css(`margin-top: 10px; display: flex; flex-direction: column`)}>
+<div style={css(`font-size: 11px; font-weight: 900; letter-spacing: 1.5px; padding-bottom: 6px; border-bottom: 1.5px solid #1F2328`)}>타이머 기록</div>
+{v.timerLogs.map((g, _i3) => (<Fragment key={_i3}>
+<div style={css(`display: flex; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid #E3E6EA; font-size: 12px; font-weight: 700`)}>
+<span style={css(`width: 8px; height: 8px; border-radius: 2px; background: ${g.color}; flex: none`)}></span>
+<span style={css(`flex: none; width: 34px; font-weight: 800`)}>{g.name}</span>
+<span style={css(`flex: 1; color: #59616B; font-variant-numeric: tabular-nums`)}>{g.range}</span>
+<span style={css(`font-weight: 900; font-variant-numeric: tabular-nums`)}>{g.min}</span>
+<button className="del" aria-label="타이머 기록 삭제" onClick={g.remove} style={css(`border: 0; background: transparent; color: #8A929C; font-size: 15px; font-weight: 700; width: 22px; height: 24px; padding: 0`)}>×</button>
+</div>
+</Fragment>))}
+</div>
+</>)}
 </div>
 </div>
 <div style={css(`border-top: 2px solid #1F2328; padding: 12px 2px`)}>
