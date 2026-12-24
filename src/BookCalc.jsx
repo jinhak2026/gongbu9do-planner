@@ -17,16 +17,26 @@ const field = `width: 100%; box-sizing: border-box; border: 1px solid #D5D8DD; b
 const label = `font-size: 12px; font-weight: 800; color: ${SUB}; margin-bottom: 4px; display: block`;
 const chip = on => `border: 1px solid ${on ? INK : '#D5D8DD'}; background: ${on ? INK : '#fff'}; color: ${on ? '#fff' : INK}; border-radius: 999px; padding: 5px 0; font-size: 13px; font-weight: 800; min-height: 32px; cursor: pointer; font-family: inherit`;
 
-export function planBook({ from, to, start, end, dows }) {
+// 문제집마다 나누는 단위가 달라서 고를 수 있게: 쪽 / Day / 단원 / 강
+export const UNITS = {
+  page: { l: '쪽', warn: 40, range: (a, b) => `p.${a}${b > a ? '–' + b : ''}` },
+  day: { l: 'Day', warn: 0, range: (a, b) => `Day ${a}${b > a ? '–' + b : ''}` },
+  unit: { l: '단원', warn: 0, range: (a, b) => `${a}${b > a ? '–' + b : ''}단원` },
+  lec: { l: '강', warn: 0, range: (a, b) => `${a}${b > a ? '–' + b : ''}강` }
+};
+const cnt = (u, n) => (u === 'day' ? n + ' Day' : n + UNITS[u].l);
+
+export function planBook({ from, to, start, end, dows, spread }) {
   const a = parseInt(from, 10), b = parseInt(to, 10);
-  if (!(a > 0) || !(b >= a)) return { err: '시작 페이지와 끝 페이지를 확인해 주세요' };
+  if (!(a > 0) || !(b >= a)) return { err: '시작과 끝 번호를 확인해 주세요' };
   if (!start || !end || end < start) return { err: '끝나는 날짜가 시작 날짜보다 뒤여야 해요' };
   if (!dows.length) return { err: '공부할 요일을 하루 이상 골라 주세요' };
   let days = [];
   for (let k = start; k <= end && days.length < 400; k = shift(k, 1)) if (dows.includes(parse(k).getDay())) days.push(k);
   if (!days.length) return { err: '기간 안에 고른 요일이 없어요' };
   const total = b - a + 1;
-  if (total < days.length) days = days.slice(0, total);  // 하루 1쪽 미만이 되지 않게
+  // 하루 1단위 미만이 되지 않게. 쪽은 앞에서부터, 단원·강처럼 개수가 적은 단위는 기간 안에 고르게 띄움
+  if (total < days.length) days = spread ? Array.from({ length: total }, (_, i) => days[Math.floor(i * days.length / total)]) : days.slice(0, total);
   const n = days.length, base = Math.floor(total / n), extra = total % n;
   let p = a;
   const rows = days.map((d, i) => { const c = base + (i < extra ? 1 : 0); const r = { date: d, from: p, to: p + c - 1, pages: c }; p += c; return r; });
@@ -41,6 +51,7 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
   const [title, setTitle] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [unit, setUnit] = useState('page');
   const [start, setStart] = useState(today);
   const [end, setEnd] = useState(shift(today, 13));
   const [mode, setMode] = useState('dow');
@@ -48,7 +59,7 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
   const [perWeek, setPerWeek] = useState(5);
   const [done, setDone] = useState(null); // { batch, n }
   useEffect(() => { const f = () => setWide(window.innerWidth >= 1800); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
-  useEffect(() => { setDone(null); }, [s, title, from, to, start, end, mode, dows, perWeek]);
+  useEffect(() => { setDone(null); }, [s, title, unit, from, to, start, end, mode, dows, perWeek]);
   // 같은 플래너 안에서 첫 번째 큰 카드의 위치를 재서 윗변을 맞춤 (탭마다 달라짐)
   const dockRef = useRef(null); const [geo, setGeo] = useState({ top: 0, h: 0 }); const top = geo.top;
   useLayoutEffect(() => {
@@ -67,15 +78,16 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
   }, [wide, open]);
 
   const useDows = mode === 'dow' ? dows : SPREAD[perWeek];
-  const plan = useMemo(() => (from === '' || to === '' ? null : planBook({ from, to, start, end, dows: useDows })), [from, to, start, end, useDows.join()]);
+  const plan = useMemo(() => (from === '' || to === '' ? null : planBook({ from, to, start, end, dows: useDows, spread: unit !== 'page' })), [from, to, start, end, unit, useDows.join()]);
   const subj = subjects.find(x => x.k === s);
   const name = title.trim() || (subj.name + ' 문제집');
+  const U = UNITS[unit]; const warn = !!(plan && !plan.err && U.warn && plan.max > U.warn);
   const toggleDow = d => setDows(ds => ds.includes(d) ? ds.filter(x => x !== d) : [...ds, d]);
 
   const apply = () => {
     if (!plan || plan.err) return;
     const batch = 'bk' + Date.now();
-    onApply(plan.rows.map((r, i) => ({ id: Date.now() + i, date: r.date, s, text: `${name} p.${r.from}${r.to > r.from ? '–' + r.to : ''}`, min: 0, done: false, calc: batch })));
+    onApply(plan.rows.map((r, i) => ({ id: Date.now() + i, date: r.date, s, text: `${name} ${U.range(r.from, r.to)}`, min: 0, done: false, calc: batch })));
     setDone({ batch, n: plan.rows.length, first: plan.rows[0].date, last: plan.rows[plan.rows.length - 1].date });
   };
 
@@ -94,12 +106,20 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
         <input value={title} onChange={e => setTitle(e.target.value)} placeholder={subj.name + ' 문제집'} style={css(field)} />
       </label>
       <div>
-        <span style={css(label)}>페이지</span>
+        <div style={css(`display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px`)}>
+          <span style={css(label + '; margin: 0')}>범위</span>
+          <div role="radiogroup" aria-label="단위" style={css(`display: flex; background: #F1F2F4; border-radius: 999px; padding: 2px`)}>
+            {Object.entries(UNITS).map(([k, u]) => (
+              <button key={k} role="radio" aria-checked={unit === k} onClick={() => setUnit(k)}
+                style={css(`border: 0; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 800; font-family: inherit; cursor: pointer; background: ${unit === k ? '#fff' : 'transparent'}; color: ${unit === k ? INK : SUB}; box-shadow: ${unit === k ? '0 1px 3px rgba(0,0,0,.12)' : 'none'}`)}>{u.l}</button>))}
+          </div>
+        </div>
         <div style={css(`display: flex; align-items: center; gap: 6px`)}>
-          <input aria-label="시작 페이지" inputMode="numeric" value={from} onChange={e => setFrom(e.target.value.replace(/\D/g, ''))} placeholder="시작" style={css(field)} />
+          {unit === 'day' && <span style={css(`font-size: 13px; font-weight: 800; color: ${SUB}`)}>Day</span>}
+          <input aria-label={'시작 ' + U.l} inputMode="numeric" value={from} onChange={e => setFrom(e.target.value.replace(/\D/g, ''))} placeholder="시작" style={css(field)} />
           <span style={css(`color: ${SUB}; font-weight: 800`)}>~</span>
-          <input aria-label="끝 페이지" inputMode="numeric" value={to} onChange={e => setTo(e.target.value.replace(/\D/g, ''))} placeholder="끝" style={css(field)} />
-          <span style={css(`font-size: 13px; font-weight: 800; color: ${SUB}`)}>쪽</span>
+          <input aria-label={'끝 ' + U.l} inputMode="numeric" value={to} onChange={e => setTo(e.target.value.replace(/\D/g, ''))} placeholder="끝" style={css(field)} />
+          {unit !== 'day' && <span style={css(`font-size: 13px; font-weight: 800; color: ${SUB}; white-space: nowrap`)}>{U.l}</span>}
         </div>
       </div>
       <div>
@@ -142,16 +162,16 @@ export default function BookCalc({ subjects, today, onApply, onUndo }) {
         : (<>
           <div style={css(`display: flex; align-items: baseline; gap: 6px`)}>
             <span style={css(`font-size: 13px; font-weight: 800; color: ${SUB}`)}>한 번에</span>
-            <span style={css(`font-size: 26px; line-height: 1.15; font-weight: 900; letter-spacing: -1px; color: ${plan.max > 40 ? RED : INK}; font-variant-numeric: tabular-nums`)}>{plan.min === plan.max ? plan.max : plan.min + '~' + plan.max}</span>
-            <span style={css(`font-size: 15px; font-weight: 900`)}>쪽</span>
+            <span style={css(`font-size: 26px; line-height: 1.15; font-weight: 900; letter-spacing: -1px; color: ${warn ? RED : INK}; font-variant-numeric: tabular-nums`)}>{plan.min === plan.max ? plan.max : plan.min + '~' + plan.max}</span>
+            <span style={css(`font-size: 15px; font-weight: 900`)}>{U.l}</span>
           </div>
-          <div style={css(`font-size: 12px; color: ${SUB}; font-weight: 700; margin-top: 2px`)}>총 {plan.total}쪽 · 공부하는 날 {plan.n}일 · {md(plan.rows[plan.n - 1].date)} 끝</div>
-          {plan.max > 40 && <div style={css(`font-size: 12px; color: ${RED}; font-weight: 800; margin-top: 6px`)}>하루 분량이 많아요. 기간을 늘리거나 공부하는 날을 더 골라 보세요.</div>}
+          <div style={css(`font-size: 12px; color: ${SUB}; font-weight: 700; margin-top: 2px`)}>총 {cnt(unit, plan.total)} · 공부하는 날 {plan.n}일 · {md(plan.rows[plan.n - 1].date)} 끝</div>
+          {warn && <div style={css(`font-size: 12px; color: ${RED}; font-weight: 800; margin-top: 6px`)}>하루 분량이 많아요. 기간을 늘리거나 공부하는 날을 더 골라 보세요.</div>}
           <div style={css(`margin-top: 8px; flex: 0 1 auto; min-height: 62px; overflow-y: auto; border: 1px solid ${LINE}; border-radius: 10px`)}>
             {plan.rows.map((r, i) => (
               <div key={r.date} style={css(`display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; ${i ? `border-top: 1px solid ${LINE}` : ''}`)}>
                 <span style={css(`color: ${SUB}`)}>{md(r.date)}</span>
-                <span style={css(`font-variant-numeric: tabular-nums`)}>p.{r.from}{r.to > r.from ? '–' + r.to : ''} <span style={css(`color: ${SUB}`)}>({r.pages}쪽)</span></span>
+                <span style={css(`font-variant-numeric: tabular-nums`)}>{U.range(r.from, r.to)}{(unit === 'page' || r.pages > 1) && <> <span style={css(`color: ${SUB}`)}>({cnt(unit, r.pages)})</span></>}</span>
               </div>))}
           </div>
           <div style={css(`flex: 1 1 0; min-height: 0`)} />
