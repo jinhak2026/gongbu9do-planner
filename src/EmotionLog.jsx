@@ -20,7 +20,7 @@ export default function EmotionLog({ records, onRemove, today }) {
   const monthCount = recs.filter(r => r.date.startsWith(y + '-' + pad(m))).reduce((a, r) => a + r.cards.length, 0);
 
   return (
-    <div style={css(`background: #FFFFFF; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 28px; display: flex; flex-direction: column; gap: 14px`)}>
+    <div id="emo-log" style={css(`background: #FFFFFF; border-radius: 18px; box-shadow: 0 10px 30px rgba(31,35,40,0.08); padding: 28px; display: flex; flex-direction: column; gap: 14px`)}>
       <div style={css(`display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1.5px solid #1F2328; padding-bottom: 12px`)}>
         <div style={css(`display: flex; align-items: baseline; gap: 10px`)}>
           <span style={css(`font-size: 28px; font-weight: 900; letter-spacing: -1px`)}>감정 카드</span>

@@ -437,7 +437,9 @@ export default class Planner extends DCLogic {
       isScore: st.tab === 'score', showInput: st.tab === 'week',
       emo: { records: st.emotions || [], today: TODAY,
         onAdd: r => this.setState({ emotions: [...(this.state.emotions || []), { ...r, by: this.props.me.id }] }),
-        onRemove: at => this.setState({ emotions: (this.state.emotions || []).filter(x => x.at !== at) }) },
+        onRemove: at => this.setState({ emotions: (this.state.emotions || []).filter(x => x.at !== at) }),
+        // 감정카드 창의 '기록 보기' → 누적 탭의 감정 카드 달력으로
+        onOpenLog: () => { this.setState({ tab: 'stats', newText: '', newMin: 0 }); setTimeout(() => { const el = document.getElementById('emo-log'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); } },
       bookCalc: { subjects: Object.keys(SUBJ).map(k => ({ k, name: SUBJ[k].name, ab: k === 'etc' ? '기타' : SUBJ[k].ab, color: SUBJ[k].color })), today: TODAY,
         onApply: add => this.setState({ tasks: [...this.state.tasks, ...add] }),
         onUndo: batch => this.setState({ tasks: this.state.tasks.filter(t => t.calc !== batch || t.done) }) },

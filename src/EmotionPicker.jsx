@@ -5,8 +5,10 @@ import EmoCard, { BigCard } from './EmoCard.jsx';
 import { loadEmoAssets } from './emoAssets.js';
 
 // 플래너 상단 '감정 카드' → 큰 화면에서 카드 판을 보고 최대 3장 골라 기록
-export default function EmotionPicker({ records, today, onAdd }) {
+export default function EmotionPicker({ records, today, onAdd, onOpenLog }) {
   const [open, setOpen] = useState(false);
+  // 고르던 카드·이유·답은 창을 닫거나 기록 화면으로 가도 남겨 두고, 다시 열면 이어서 씀 (기록하면 비움)
+  const draft = useRef({ picked: [], reason: '', ans: {} });
   const todayCards = (records || []).filter(r => r.date === today).flatMap(r => r.cards);
   useEffect(() => { loadEmoAssets(); }, []);
   return (<>
@@ -14,16 +16,18 @@ export default function EmotionPicker({ records, today, onAdd }) {
       style={css(`display: flex; align-items: center; gap: 7px; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800; background: #fff; color: #1F2328; min-height: 36px; cursor: pointer; font-family: inherit`)}>
       감정 카드
     </button>
-    {open && <Board today={today} todaysCount={(records || []).filter(r => r.date === today).length} close={() => setOpen(false)} onAdd={onAdd} />}
+    {open && <Board today={today} todaysCount={(records || []).filter(r => r.date === today).length} close={() => setOpen(false)} onAdd={onAdd} draft={draft}
+      openLog={onOpenLog ? () => { setOpen(false); onOpenLog(); } : null} />}
   </>);
 }
 
-function Board({ today, todaysCount, close, onAdd }) {
-  const [picked, setPicked] = useState([]);
+function Board({ today, todaysCount, close, onAdd, draft, openLog }) {
+  const [picked, setPicked] = useState(() => draft.current.picked);
   const [cur, setCur] = useState(null);
   const [back, setBack] = useState(false);
-  const [reason, setReason] = useState('');
-  const [ans, setAns] = useState({});
+  const [reason, setReason] = useState(() => draft.current.reason);
+  const [ans, setAns] = useState(() => draft.current.ans);
+  useEffect(() => { draft.current = { picked, reason, ans }; }, [picked, reason, ans]);
   const [msg, setMsg] = useState('');
   const [vw, setVw] = useState(window.innerWidth);
   const [bs, setBs] = useState({ w: 900, h: 700 });
@@ -47,6 +51,7 @@ function Board({ today, todaysCount, close, onAdd }) {
     if (!picked.length) { setMsg('감정 카드를 한 장 이상 골라 주세요.'); return; }
     const a = {}; picked.forEach(n => { const v = (ans[n] || '').trim(); if (v) a[n] = v; });
     onAdd({ date: today, cards: picked.slice(), reason: reason.trim(), answers: a, at: Date.now() });
+    setPicked([]); setReason(''); setAns({}); draft.current = { picked: [], reason: '', ans: {} };
     close();
   };
   const sc = Math.max(0.3, Math.min((bs.w - 36 - 18) / 984, 1.25));
@@ -63,7 +68,11 @@ function Board({ today, todaysCount, close, onAdd }) {
             <b style={css(`font-size: 22px; font-weight: 900; letter-spacing: -0.5px`)}>오늘의 감정카드</b>
             <span style={css(`font-size: 13px; font-weight: 700; color: #59616B`)}>{m}.{d} · 카드를 눌러 크게 보고 최대 3장 골라요{todaysCount ? ' · 오늘 ' + todaysCount + '번 기록함' : ''}</span>
           </div>
-          <button onClick={close} aria-label="닫기" style={css(`border: 0; background: transparent; font-size: 28px; line-height: 1; width: 40px; height: 40px; cursor: pointer; color: #59616B; padding: 0`)}>×</button>
+          <div style={css(`display: flex; align-items: center; gap: 6px; flex: none`)}>
+            {openLog && <button onClick={openLog} title={picked.length || reason.trim() ? '고르던 카드는 다시 열면 그대로 있어요' : undefined}
+              style={css(`border: 1px solid #1F2328; background: #fff; border-radius: 999px; padding: 0 14px; min-height: 36px; font-family: inherit; font-size: 13px; font-weight: 800; color: #1F2328; cursor: pointer; white-space: nowrap`)}>기록 보기</button>}
+            <button onClick={close} aria-label="닫기" style={css(`border: 0; background: transparent; font-size: 28px; line-height: 1; width: 40px; height: 40px; cursor: pointer; color: #59616B; padding: 0`)}>×</button>
+          </div>
         </div>
 
         <div style={css(`flex: 1; min-height: 0; display: flex; flex-direction: ${mob ? 'column' : 'row'}; overflow: ${mob ? 'auto' : 'hidden'}`)}>
