@@ -101,7 +101,7 @@ export default class Coach extends DCLogic {
       else if (!checks.length) checks.push({ t: last ? '지난 수업(' + (parse(last).getMonth() + 1) + '.' + parse(last).getDate() + ') 이후 세운 할 일이 없어요' : '아직 세운 할 일이 없어요', r: '', color: '#59616B' });
       cur = { name: cm.m.name, school: cm.m.school || '학교 미입력', next,
         bars: mins.map((v, i) => ({ px: Math.max(3, Math.round(v / mx * 70)), bg: i === 13 ? '#D6304A' : '#D5D8DD' })), checks,
-        plannerHref: '#/planner/' + cm.m.id, reportHref: '#/report/' + cm.m.id,
+        plannerHref: '#/planner/' + cm.m.id, workbookHref: '#/workbook/' + cm.m.id, reportHref: '#/report/' + cm.m.id,
         removeLabel: this.state.confirmRemove === cm.m.id ? '한 번 더 눌러 삭제' : (cm.m.terminated ? cm.m.name + ' 회원 목록에서 삭제' : cm.m.name + ' 회원을 담당에서 빼기'),
         terminated: !!cm.m.terminated,
         remove: async () => {

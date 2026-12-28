@@ -6,6 +6,7 @@ import Coach from './pages/Coach.jsx';
 import Report from './pages/Report.jsx';
 import Admin from './pages/Admin.jsx';
 import StartCheck from './pages/StartCheck.jsx';
+import Workbook from './pages/Workbook.jsx';
 import Feedback from './Feedback.jsx';
 
 const useHash = () => {
@@ -117,10 +118,10 @@ function Me({ me, reload }) {
   );
 }
 
-function StudentLoader({ me, studentId, render }) {
+function StudentLoader({ me, studentId, load = api.loadPlanner, render }) {
   const [st, setSt] = useState(null);
   useEffect(() => { let off = false; setSt(null);
-    Promise.all([studentId === me.id ? Promise.resolve(me) : api.profile(studentId), api.loadPlanner(studentId)])
+    Promise.all([studentId === me.id ? Promise.resolve(me) : api.profile(studentId), load.call(api, studentId)])
       .then(([student, data]) => !off && setSt({ student, data })).catch(e => !off && setSt({ error: e.message }));
     return () => { off = true; }; }, [studentId]);
   if (!st) return <div style={centerMsg}>불러오는 중…</div>;
@@ -140,20 +141,22 @@ export default function App() {
   if (me === undefined) body = <div style={centerMsg}>불러오는 중…</div>;
   else if (!me) body = <div style={pageCenter}><Login /></div>;
   else if (me.must_change_pw) body = <div style={pageCenter}><ChangePw me={me} reload={reload} /></div>;
-  else if (me.role === 'admin' && !((parts[0] === 'planner' || parts[0] === 'report' || parts[0] === 'startcheck') && parts[1])) {
+  else if (me.role === 'admin' && !((parts[0] === 'planner' || parts[0] === 'workbook' || parts[0] === 'report' || parts[0] === 'startcheck') && parts[1])) {
     if (parts[0] !== 'admin') setTimeout(() => go('#/admin'));
     body = <Admin me={me} />;
   }
   else if (me.role === 'coach' || me.role === 'admin') {
     if (parts[0] === 'planner' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <Planner key={parts[1]} me={me} studentId={parts[1]} student={s.student} initial={s.data} />} />;
+    else if (parts[0] === 'workbook' && parts[1]) body = <StudentLoader key={'wb' + parts[1]} me={me} studentId={parts[1]} load={api.loadWorkbook} render={s => <Workbook me={me} studentId={parts[1]} student={s.student} initial={s.data} />} />;
     else if (parts[0] === 'startcheck' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <StartCheck key={parts[1]} me={me} studentId={parts[1]} student={s.student} initial={s.data} />} />;
     else if (parts[0] === 'report' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <Report key={parts[1]} student={s.student} data={s.data} />} />;
     else { if (parts[0] !== 'coach') setTimeout(() => go('#/coach')); body = <Coach me={me} />; }
   } else {
     if (parts[0] === 'me') body = <div style={page}><Me me={me} reload={reload} /></div>;
+    else if (parts[0] === 'workbook') body = <StudentLoader key={'wb' + me.id} me={me} studentId={me.id} load={api.loadWorkbook} render={s => <Workbook me={me} studentId={me.id} student={s.student} initial={s.data} />} />;
     else if (parts[0] === 'startcheck') body = <StudentLoader me={me} studentId={me.id} render={s => <StartCheck key={'sc' + me.id} me={me} studentId={me.id} student={s.student} initial={s.data} />} />;
     else { if (parts[0] && parts[0] !== 'planner') setTimeout(() => go('#/')); body = <StudentLoader me={me} studentId={me.id} render={s => <Planner key={me.id} me={me} studentId={me.id} student={s.student} initial={s.data} />} />; }
   }
-  const showFb = me && !me.must_change_pw && me.role !== 'admin';
+  const showFb = me && !me.must_change_pw && me.role !== 'admin' && parts[0] !== 'workbook';
   return <><DemoBanner />{body}{showFb && <Feedback />}</>;
 }

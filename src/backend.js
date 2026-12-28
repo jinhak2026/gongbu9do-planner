@@ -125,6 +125,19 @@ function supabaseBackend() {
       });
       ch.subscribe(async s => { if (s === 'SUBSCRIBED') await ch.track({ uid: me.id, name: me.name, role: me.role }); });
       return () => { sb.removeChannel(ch); };
+    },
+    async loadWorkbook(sid) {
+      const { data, error } = await sb.from('workbooks').select('key, data').eq('student_id', sid);
+      if (error) fail(error);
+      return Object.fromEntries(data.map(r => [r.key, r.data]));
+    },
+    async patchWorkbook(sid, patch) { const { error } = await sb.rpc('patch_workbook', { sid, patch }); if (error) fail(error); },
+    subscribeWorkbook(sid, onRows) {
+      const ch = sb.channel('workbook-' + sid);
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'workbooks', filter: 'student_id=eq.' + sid }, p => { if (p.new && p.new.key) onRows({ [p.new.key]: p.new.data }); });
+      // 연결되거나 끊겼다 다시 이어지면 그 사이에 바뀐 것을 한 번에 받음
+      ch.subscribe(s => { if (s === 'SUBSCRIBED') this.loadWorkbook(sid).then(onRows).catch(() => {}); });
+      return () => { sb.removeChannel(ch); };
     }
   };
 }
@@ -216,6 +229,18 @@ function demoBackend() {
       bc.addEventListener('message', h); ping('hello');
       const bye = () => ping('bye'); window.addEventListener('beforeunload', bye);
       return () => { ping('bye'); bc.removeEventListener('message', h); window.removeEventListener('beforeunload', bye); };
+    },
+    async loadWorkbook(sid) { return read('g9.workbook.' + sid, {}); },
+    async patchWorkbook(sid, patch) {
+      const all = read('g9.workbook.' + sid, {}), rows = {};
+      for (const k in patch) { const r = { ...all[k], ...patch[k].set }; patch[k].del.forEach(f => delete r[f]); all[k] = rows[k] = r; }
+      write('g9.workbook.' + sid, all);
+      if (bc) bc.postMessage({ t: 'workbook', sid, rows });
+    },
+    subscribeWorkbook(sid, onRows) {
+      if (!bc) return () => {};
+      const h = e => { if (e.data.t === 'workbook' && e.data.sid === sid) onRows(e.data.rows); };
+      bc.addEventListener('message', h); return () => bc.removeEventListener('message', h);
     }
   };
 }
