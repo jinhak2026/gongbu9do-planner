@@ -289,6 +289,8 @@ function Roster() {
 function FeedbackList({ list, reload }) {
   const [filter, setFilter] = useState('new');
   const [busy, setBusy] = useState(null); const [confirmDel, setConfirmDel] = useState(null);
+  const [edit, setEdit] = useState(null); const [draft, setDraft] = useState('');
+  const saveReply = async (f, txt) => { setBusy(f.id); try { await api.adminFeedbackReply(f.id, txt); setEdit(null); setDraft(''); await reload(); } catch (e) { alert(e.message); } setBusy(null); };
   if (!list) return <div style={css(`padding: 60px; text-align: center; color: ${C.sub}; font-weight: 700`)}>불러오는 중…</div>;
   const shown = list.filter(f => filter === 'all' || (filter === 'new' ? !f.checked : f.checked));
   const act = async (f, chk, del) => { setBusy(f.id); try { await api.adminFeedbackUpdate(f.id, chk, del); await reload(); } catch (e) { alert(e.message); } setBusy(null); setConfirmDel(null); };
@@ -296,7 +298,7 @@ function FeedbackList({ list, reload }) {
   const n = k => list.filter(f => k === 'all' || (k === 'new' ? !f.checked : f.checked)).length;
   return (
     <div style={css(card)}>
-      <div style={css(h2)}><span>베타 의견</span><span style={css(small)}>오른쪽 아래 ‘의견’ 버튼으로 들어온 의견이에요. 답장은 가지 않아요.</span></div>
+      <div style={css(h2)}><span>베타 의견</span><span style={css(small)}>오른쪽 아래 ‘의견’ 버튼으로 들어온 의견이에요. 답변을 쓰면 보낸 사람이 ‘의견’ 창의 ‘내 의견’에서 읽을 수 있어요.</span></div>
       <div style={css(`display: flex; gap: 6px; margin: 14px 0 6px`)}>
         <button style={chip('new')} onClick={() => setFilter('new')}>새 의견 {n('new')}</button>
         <button style={chip('done')} onClick={() => setFilter('done')}>확인함 {n('done')}</button>
@@ -312,8 +314,30 @@ function FeedbackList({ list, reload }) {
               <span style={css(`${small}; color: ${C.mute}`)}>{fmtWhen(f.created_at)} · {String(f.page || '').split(' · ')[0]} · {String(f.device || '').split(' · ')[0]}</span>
             </div>
             <div style={css(`margin-top: 6px; font-size: 14px; font-weight: 600; line-height: 1.65; white-space: pre-wrap; word-break: break-word`)}>{f.message}</div>
+            {edit === f.id ? (
+              <div style={css(`margin-top: 10px`)}>
+                <label htmlFor={'rp' + f.id} style={css(`font-size: 11px; font-weight: 900; color: ${C.sub}`)}>답변</label>
+                <textarea id={'rp' + f.id} value={draft} maxLength={3000} autoFocus onChange={e => setDraft(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && draft.trim()) saveReply(f, draft); }}
+                  placeholder="보낸 사람에게 보일 답변을 적어요"
+                  style={css(`display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 90px; resize: vertical; border: 1px solid #D5D8DD; border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 14px; line-height: 1.6; color: ${C.ink}`)} />
+                <div style={css(`display: flex; gap: 6px; margin-top: 8px; justify-content: flex-end`)}>
+                  {f.reply && <button style={css(`${btnText}; color: ${C.red}; margin-right: auto`)} disabled={busy === f.id} onClick={() => saveReply(f, '')}>답변 지우기</button>}
+                  <button style={css(btn)} onClick={() => { setEdit(null); setDraft(''); }}>취소</button>
+                  <button style={css(btnDark)} disabled={busy === f.id || !draft.trim()} onClick={() => saveReply(f, draft)}>{busy === f.id ? '저장 중…' : '답변 보내기'}</button>
+                </div>
+              </div>
+            ) : f.reply ? (
+              <div style={css(`margin-top: 10px; background: ${C.bg}; border-radius: 10px; padding: 10px 12px`)}>
+                <div style={css(`display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 11px; font-weight: 900`)}>
+                  <span>답변</span><span style={css(`color: ${C.mute}; font-weight: 800`)}>{f.replied_by ? f.replied_by + ' · ' : ''}{fmtWhen(f.replied_at)} · {f.reply_seen ? '읽음' : '아직 안 읽음'}</span>
+                </div>
+                <div style={css(`margin-top: 4px; font-size: 13px; font-weight: 600; line-height: 1.6; white-space: pre-wrap; word-break: break-word`)}>{f.reply}</div>
+              </div>
+            ) : null}
           </div>
           <div style={css(`display: flex; flex-direction: column; gap: 4px; align-items: flex-end; flex: 0 0 auto`)}>
+            {edit !== f.id && <button style={css(btn)} disabled={busy === f.id || !f.user_id && f.user_id !== undefined} onClick={() => { setEdit(f.id); setDraft(f.reply || ''); }}>{f.reply ? '답변 고치기' : '답변 쓰기'}</button>}
             <button style={css(f.checked ? btn : btnDark)} disabled={busy === f.id} onClick={() => act(f, !f.checked, false)}>{f.checked ? '새 의견으로' : '확인함'}</button>
             <button style={css(`${btnText}; color: ${confirmDel === f.id ? C.red : C.mute}`)} disabled={busy === f.id} onClick={() => confirmDel === f.id ? act(f, false, true) : setConfirmDel(f.id)}>{confirmDel === f.id ? '한 번 더 눌러 삭제' : '삭제'}</button>
           </div>
