@@ -26,3 +26,9 @@ npm install
 npm run dev
 ```
 `main` 에 push 하면 GitHub Actions 가 빌드해서 GitHub Pages 로 배포.
+
+## 회원별 워크북
+- 주소: 회원 `#/workbook`, 코치 `#/workbook/회원id` (코치 화면의 '워크북 열기')
+- 서버: `supabase/workbook.sql` 을 SQL Editor 에서 한 번 실행한 뒤에 배포
+- 화면은 `public/workbook/index.html` 한 파일(따로 만든 결과물)이고, 저장과 동기화는 `src/pages/Workbook.jsx` 가 맡음
+- 워크북에서 넣은 할 일·시험·매주 고정은 실제 플래너 기록에 들어감: 규칙은 `src/wbplan.js` 와 `supabase/workbook.sql` 의 `patch_plan` (둘이 같아야 함)
