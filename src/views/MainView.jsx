@@ -31,15 +31,15 @@ export default function MainView(v) {
 </div>
 <div style={css(`display: flex; align-items: center; gap: 8px; flex-wrap: wrap`)}>
 <span style={css(`font-size: 12px; font-weight: 700; color: ${v.saveColor}`)}>{v.saveText}</span>
+{(v.isStudent) && (<>
+<button onClick={v.openMe} style={css(`border: 0; border-radius: 999px; padding: 8px 6px; font-size: 13px; font-weight: 800; background: transparent; min-height: 36px`)}>{v.myName} 님</button>
+</>)}
 <EmotionPicker {...v.emo} />
+{(v.openWorkbook) && (<button onClick={v.openWorkbook} style={css(`border: 0; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800; background: #fff; min-height: 36px`)}>워크북</button>)}
 <button className="tk-d" onClick={v.toggleTimer} aria-label={v.timerAria} title={v.timerAria} style={css(`display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 800; background: ${v.timerBg}; color: ${v.timerFg}; min-height: 36px`)}>
 <span style={css(`width: 10px; height: 10px; border-radius: 3px; background: ${v.timerDot}`)}></span><span aria-hidden="true" style={css(`font-size: 11px; width: 12px; text-align: center`)}>{v.timerIcon}</span>{v.timerName} <span style={css(`font-variant-numeric: tabular-nums`)}>{v.clock}</span>
 </button>
 {(v.timerActive) && (<><button className="tk-d" onClick={v.stopTimer} aria-label="정지하고 기록" title="정지하고 기록" style={css(`display: flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; width: 36px; min-height: 36px; padding: 0; background: #fff; color: #D6304A; font-size: 12px`)}>■</button></>)}
-{(v.openWorkbook) && (<button onClick={v.openWorkbook} style={css(`border: 0; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800; background: #fff; min-height: 36px`)}>워크북</button>)}
-{(v.isStudent) && (<>
-<button onClick={v.openMe} style={css(`border: 0; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800; background: #fff; min-height: 36px`)}>{v.myName} 님</button>
-</>)}
 </div>
 </div>
 
