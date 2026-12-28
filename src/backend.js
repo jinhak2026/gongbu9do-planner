@@ -2,6 +2,7 @@
 // Without keys it runs in "체험 모드": everything is kept in this browser's localStorage,
 // and tabs of the same browser sync with each other (BroadcastChannel).
 import { coachRow, coachDetail } from './stats.js';
+import { applyPlan } from './wbplan.js';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
@@ -126,6 +127,14 @@ function supabaseBackend() {
       ch.subscribe(async s => { if (s === 'SUBSCRIBED') await ch.track({ uid: me.id, name: me.name, role: me.role }); });
       return () => { sb.removeChannel(ch); };
     },
+    // 워크북 → 플래너: 바뀐 할 일만 서버에서 합침 (플래너 화면들은 실시간으로 받음)
+    async patchPlan(sid, patch) { const { error } = await sb.rpc('patch_plan', { sid, patch }); if (error) fail(error); },
+    subscribePlan(sid, onData) {
+      const ch = sb.channel('workbook-plan-' + sid);
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'planners', filter: 'student_id=eq.' + sid }, p => { if (p.new && p.new.data) onData(p.new.data); });
+      ch.subscribe(s => { if (s === 'SUBSCRIBED') this.loadPlanner(sid).then(onData).catch(() => {}); });
+      return () => { sb.removeChannel(ch); };
+    },
     async loadWorkbook(sid) {
       const { data, error } = await sb.from('workbooks').select('key, data').eq('student_id', sid);
       if (error) fail(error);
@@ -229,6 +238,16 @@ function demoBackend() {
       bc.addEventListener('message', h); ping('hello');
       const bye = () => ping('bye'); window.addEventListener('beforeunload', bye);
       return () => { ping('bye'); bc.removeEventListener('message', h); window.removeEventListener('beforeunload', bye); };
+    },
+    async patchPlan(sid, patch) {
+      const data = applyPlan(read('g9.planner.' + sid, {}), patch);
+      write('g9.planner.' + sid, data);
+      if (bc) bc.postMessage({ t: 'planner', sid, cid: 'wb', patch: data });
+    },
+    subscribePlan(sid, onData) {
+      if (!bc) return () => {};
+      const h = e => { if (e.data.t === 'planner' && e.data.sid === sid) onData(read('g9.planner.' + sid, {})); };
+      bc.addEventListener('message', h); return () => bc.removeEventListener('message', h);
     },
     async loadWorkbook(sid) { return read('g9.workbook.' + sid, {}); },
     async patchWorkbook(sid, patch) {

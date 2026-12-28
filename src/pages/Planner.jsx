@@ -1,4 +1,5 @@
 import { DCLogic } from '../dc.js';
+import { HAS_BOOK } from '../config.js';
 import MainView from '../views/MainView.jsx';
 import { emoCard } from '../emotion.js';
 import { api } from '../backend.js';
@@ -231,6 +232,12 @@ export default class Planner extends DCLogic {
       onEdit: e => super.setState({ editText: e.target.value }), commitEdit: commit,
       editKey: e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } else if (e.key === 'Escape') super.setState({ editId: null }); } };
   }
+  // 워크북 '내 일정 정리하기'에서 매주 고정한 할 일
+  bookHref() { return HAS_BOOK ? '#/workbook' + (this.props.studentId === this.props.me.id ? '' : '/' + this.props.studentId) : ''; }
+  weekly(t) {
+    if (!t.wb || !t.wb.fx) return { weekly: false };
+    return { weekly: true, openWeekly: HAS_BOOK ? e => { e.stopPropagation(); location.hash = this.bookHref() + '/h9-3.' + t.wb.r; } : null };
+  }
   removeTask(id) { this.setState({ tasks: this.state.tasks.filter(x => x.id !== id) }); }
   isClassDay(k) {
     const st = this.state; const mv = st.classMoves;
@@ -345,7 +352,7 @@ export default class Planner extends DCLogic {
     const palette = Object.keys(SUBJ).map(k => ({ name: SUBJ[k].name, color: SUBJ[k].color, ring: st.sel === k ? '#1F2328' : '#E3E6EA', pick: () => this.setState({ sel: k }) }));
     const close = () => super.setState({ openTask: null, moveTaskId: null, delTask: null });
     const mini = t => { const open = st.openTask === t.id; const ev = this.editVals(t);
-      return { ...this.dragHandlers(t), ...ev, subj: SUBJ[t.s].ab, subjName: SUBJ[t.s].name, color: SUBJ[t.s].color, text: t.text, done: !!t.done, open,
+      return { ...this.dragHandlers(t), ...ev, ...this.weekly(t), subj: SUBJ[t.s].ab, subjName: SUBJ[t.s].name, color: SUBJ[t.s].color, text: t.text, done: !!t.done, open,
         pick: e => { e.stopPropagation(); if (ev.editing) return; super.setState({ openTask: open ? null : t.id, moveTaskId: null, delTask: null, editId: null }); },
         toggle: e => { e.stopPropagation(); this.toggleTask(t.id); close(); },
         edit: e => { e.stopPropagation(); super.setState({ delTask: null }); ev.startEdit(); },
@@ -372,7 +379,7 @@ export default class Planner extends DCLogic {
     const weekNo = Math.ceil((parse(wk[3]).getDate() + ((new Date(parse(wk[3]).getFullYear(), parse(wk[3]).getMonth(), 1).getDay() + 6) % 7)) / 7);
 
     const dTasks = of(st.date); const dDone = dTasks.filter(t => t.done).length;
-    const dayTasks = dTasks.map((t, i) => ({ ...this.dragHandlers(t), ...this.editVals(t), real: true, drag: 'true', cursor: 'grab', subjCol: i > 0 && dTasks[i - 1].s === t.s ? '' : SUBJ[t.s].ab, text: t.text, min: t.min ? t.min + '분' : '',
+    const dayTasks = dTasks.map((t, i) => ({ ...this.dragHandlers(t), ...this.editVals(t), ...this.weekly(t), real: true, drag: 'true', cursor: 'grab', subjCol: i > 0 && dTasks[i - 1].s === t.s ? '' : SUBJ[t.s].ab, text: t.text, min: t.min ? t.min + '분' : '',
       hl: t.done ? SUBJ[t.s].color : 'transparent', box: t.done ? '#1F2328' : '#fff', mark: t.done ? '✓' : '', toggle: () => this.toggleTask(t.id) }));
     const dayBlanks = []; while (dayTasks.length + dayBlanks.length < 9) dayBlanks.push({ real: false, drag: 'false', cursor: 'default', dropLine: '0', op: 1, subjCol: '', text: '', min: '', hl: 'transparent', over: e => e.preventDefault(), drop: e => { e.preventDefault(); this.moveTask(st.dragId, st.date, null); } });
     const cells = st.cells[st.date] || {};
@@ -421,6 +428,7 @@ export default class Planner extends DCLogic {
       saveColor: st.saveError ? '#D6304A' : '#8A929C',
       isCoach, isStudent: !isCoach, studentName: this.props.student.name, myName: viewer.name,
       backToCoach: () => { location.hash = '#/coach'; }, openReport: () => { location.hash = '#/report/' + this.props.studentId; },
+      openWorkbook: HAS_BOOK ? () => { location.hash = this.bookHref(); } : null,
       openMe: () => { location.hash = '#/me'; }, openStartCheck: () => { location.hash = '#/startcheck'; },
       scDone: !!(this.state.startCheck && this.state.startCheck.doneAt),
       scLabel: (this.state.startCheck && this.state.startCheck.doneAt) ? '스타트 체크 결과' : '스타트 체크 하기', signOut: () => api.signOut(),

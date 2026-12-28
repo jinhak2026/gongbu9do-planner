@@ -64,8 +64,7 @@ export default function CoachView(v) {
 <div style={css(`display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap`)}>
 <div><div style={css(`font-size: 20px; font-weight: 900`)}>{v.cur.name}{(v.cur.terminated) && (<span style={css(`margin-left: 8px; font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #FBE9EA; color: #B42335; vertical-align: middle`)}>해지</span>)}</div><div style={css(`font-size: 13px; color: #59616B`)}>{v.cur.school} · 다음 수업 {v.cur.next}</div></div>
 <div style={css(`display: flex; gap: 8px`)}>
-<a href={v.cur.workbookHref} style={css(`border: 1.5px solid #1F2328; color: #1F2328; text-decoration: none; border-radius: 10px; padding: 10.5px 14.5px; font-size: 14px; font-weight: 800`)}>워크북 열기</a>
-<a href={v.cur.plannerHref} style={css(`background: #1F2328; color: #fff; text-decoration: none; border-radius: 10px; padding: 12px 16px; font-size: 14px; font-weight: 800`)}>플래너 보기</a>
+<a href={v.cur.openHref} style={css(`background: #1F2328; color: #fff; text-decoration: none; border-radius: 10px; padding: 12px 16px; font-size: 14px; font-weight: 800`)}>{v.cur.openLabel}</a>
 </div>
 </div>
 <div style={css(`margin-top: 16px; border-top: 1px solid #E3E6EA; padding-top: 12px`)}>
