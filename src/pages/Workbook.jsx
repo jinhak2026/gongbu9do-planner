@@ -71,7 +71,7 @@ export default function Workbook({ me, studentId, student, initial, go }) {
     const hide = () => { if (document.hidden) st.flush(); };
     const leave = e => { if (st.dirty()) { st.flush(); e.preventDefault(); } };
     document.addEventListener('visibilitychange', hide); window.addEventListener('beforeunload', leave); window.addEventListener('online', st.flush);
-    frame.current.src = './workbook/index.html?m=1';
+    frame.current.src = './workbook/index.html?m=1&v=' + __BUILD__; // 새로 올리면 브라우저에 남은 예전 화면을 쓰지 않게 함
     return () => { off(); off2(); st.close(); delete window.__wb; document.removeEventListener('visibilitychange', hide); window.removeEventListener('beforeunload', leave); window.removeEventListener('online', st.flush); };
   }, []);
   const bar = css(`flex: none; height: 34px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 14px; font-size: 13px; font-weight: 700; color: #1F2328; background: #fff; border-bottom: 1px solid #DDD7D0`);
