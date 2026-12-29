@@ -10,6 +10,15 @@ export default function MainView(v) {
 <div style={css(`font-family: 'SUIT', system-ui, sans-serif; color: #1F2328; background: #F5F6F8; min-height: 1180px; box-sizing: border-box; padding: 20px 16px 40px`)}>
 <div style={css(`max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; position: relative`)}>
 {v.bookCalc && v.isWeek && <BookCalc {...v.bookCalc} />}
+{v.rtPop && (<div data-rtpop="1" role="dialog" aria-label={v.rtPop.title + ' 상세'} style={css(`position: fixed; z-index: 60; left: ${v.rtPop.left}; top: ${v.rtPop.top}; width: 248px; box-sizing: border-box; background: #fff; border-radius: 6px; box-shadow: 0 8px 28px rgba(31,35,40,.18); padding: 14px 14px 12px`)}>
+<div style={css(`font-size: 15px; font-weight: 900`)}>{v.rtPop.title}</div>
+<div style={css(`font-size: 12px; font-weight: 700; color: #59616B; margin: 2px 0 8px`)}>{v.rtPop.sub}</div>
+{v.rtPop.items.map((r, i) => (<button key={i} onClick={r.flip} role="checkbox" aria-checked={r.f} style={css(`display: flex; align-items: center; gap: 8px; width: 100%; border: 0; border-top: 1px dotted #D5D9DE; background: transparent; padding: 9px 2px; text-align: left; font-family: inherit; cursor: pointer`)}>
+<span style={css(`flex: 0 0 auto; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid ${r.c}; background: ${r.f ? r.c : '#fff'}; color: #fff; font-size: 11px; font-weight: 900; line-height: 13px; text-align: center`)}>{r.f ? '✓' : ''}</span>
+<span style={css(`flex: 1; min-width: 0; font-size: 13px; font-weight: ${r.f ? 800 : 500}; color: #1F2328`)}>{r.t}</span>
+</button>))}
+{v.rtPop.openBook && (<div style={css(`display: flex; justify-content: flex-end; margin-top: 8px`)}><button onClick={v.rtPop.openBook} style={css(`border: 0; background: #1F2328; color: #fff; padding: 8px 12px; font-size: 12.5px; font-weight: 800; font-family: inherit; cursor: pointer`)}>워크북에서 보기 ›</button></div>)}
+</div>)}
 
 <div style={css(`display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px`)}>
 <div style={css(`display: flex; align-items: center; gap: 12px; flex-wrap: wrap`)}>
@@ -113,11 +122,12 @@ export default function MainView(v) {
 </div>
 <div style={css(`display: flex; flex-direction: column; flex: 1`)}>
 {(d.tasks || []).map((k, _i2) => (<Fragment key={_i2}>
-<div className="task" data-task="1" draggable={k.editing ? 'false' : 'true'} onDragStart={k.dragStart} onDragEnd={k.dragEnd} onDragOver={k.over} onDrop={k.drop} onClick={k.pick} style={css(`border-bottom: 1px solid #E3E6EA; border-top: ${k.dropLine}; padding: 7px 8px; cursor: pointer; opacity: ${k.op}; background: ${k.open ? '#F1F2F4' : 'transparent'}; min-width: 0`)}>
+<div className="task" data-task="1" data-rtbtn={k.rtCount ? '1' : undefined} aria-haspopup={k.rtCount ? 'dialog' : undefined} draggable={k.editing ? 'false' : 'true'} onDragStart={k.dragStart} onDragEnd={k.dragEnd} onDragOver={k.over} onDrop={k.drop} onClick={k.pick} style={css(`border-bottom: 1px solid #E3E6EA; border-top: ${k.dropLine}; padding: 7px 8px; cursor: pointer; opacity: ${k.op}; background: ${k.open ? '#F1F2F4' : 'transparent'}; min-width: 0`)}>
 {(k.editing) ? (<input autoFocus aria-label="할 일 고치기" value={k.editText} onChange={k.onEdit} onBlur={k.commitEdit} onKeyDown={k.editKey} onClick={e => e.stopPropagation()} style={css(`display: block; width: 100%; box-sizing: border-box; font-size: 13px; font-weight: 600; font-family: inherit; border: 1.5px solid #1F2328; border-radius: 6px; padding: 4px 6px`)} />) : (<div style={css(`display: flex; align-items: ${k.open ? 'flex-start' : 'center'}; gap: 5px; min-width: 0`)}>
 <span style={css(`flex: 0 0 auto; font-size: 10.5px; font-weight: 900; line-height: 16px; padding: 0 5px; border-radius: 4px; background: ${k.color}; color: #1F2328; white-space: nowrap; margin-top: ${k.open ? '1px' : '0'}`)}>{k.subjName}</span>
 <span style={css(`flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; font-weight: 600; color: ${k.done ? '#8A929C' : '#1F2328'}; text-decoration: ${k.done ? 'line-through' : 'none'}; ${k.open ? 'white-space: normal; word-break: break-all' : 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis'}`)}>{k.text}</span>
 {(k.weekly) && (<span style={css(`flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: #59616B; line-height: 18px`)}>매주</span>)}
+{(k.rtCount) && (<span style={css(`flex: 0 0 auto; font-size: 10.5px; font-weight: 800; color: #59616B; line-height: 18px`)}>{k.rtCount}</span>)}
 </div>)}
 {(k.open && !k.editing && k.weekly && k.openWeekly) && (<button onClick={k.openWeekly} style={css(`border: 0; background: transparent; padding: 6px 0 2px; font-size: 12px; font-weight: 700; color: #59616B; text-decoration: underline; text-align: left`)}>매주 할 일 고치기</button>)}
 {(k.open && !k.editing) && (<div style={css(`display: flex; margin-top: 4px; border-top: 1px solid #E3E6EA; padding-top: 2px`)}>
@@ -184,7 +194,8 @@ export default function MainView(v) {
 {(k.weekly) && (k.openWeekly ? <button onClick={k.openWeekly} title="매주 할 일 고치기" style={css(`flex: 0 0 auto; border: 0; background: transparent; padding: 8px; font-size: 12px; font-weight: 700; color: #59616B; text-decoration: underline`)}>매주</button> : <span style={css(`flex: 0 0 auto; padding: 8px; font-size: 12px; color: #59616B`)}>매주</span>)}
 <div style={css(`flex: 0 0 auto; font-size: 12px; color: #59616B; padding-right: 8px`)}>{k.min}</div>
 {(k.real) && (<>
-<button aria-label="완료 표시" onClick={k.toggle} style={css(`flex: 0 0 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center`)}>
+{(k.rtCount) && (<span style={css(`flex: 0 0 auto; font-size: 12px; font-weight: 800; color: #59616B; padding-right: 4px`)}>{k.rtCount}</span>)}
+<button aria-label={k.rtCount ? '루틴 완료 표시 열기' : '완료 표시'} data-rtbtn={k.rtCount ? '1' : undefined} onClick={k.toggle} style={css(`flex: 0 0 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center`)}>
 <span style={css(`width: 15px; height: 15px; border-radius: 4px; border: 1.3px solid #1F2328; background: ${k.box}; color: #fff; font-size: 10px; font-weight: 900; line-height: 13px; text-align: center; box-sizing: border-box`)}>{k.mark}</span>
 </button>
 <button className="del" aria-label="삭제" onClick={k.remove} style={css(`flex: 0 0 36px; height: 44px; border: 0; background: transparent; color: #8A929C; font-size: 18px; font-weight: 700`)}>×</button>

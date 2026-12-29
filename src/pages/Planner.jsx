@@ -80,6 +80,9 @@ export default class Planner extends DCLogic {
   }
   componentDidMount() {
     this.onDocClick = e => { if (this.state.openTask != null && !(e.target.closest && e.target.closest('[data-task]'))) super.setState({ openTask: null, moveTaskId: null, delTask: null }); };
+    this.onDocClick2 = e => { if (this.state.rtPop && !(e.target.closest && e.target.closest('[data-rtpop],[data-rtbtn]'))) super.setState({ rtPop: null }); };
+    this.onScroll = () => { if (this.state.rtPop) super.setState({ rtPop: null }); };
+    document.addEventListener('click', this.onDocClick2); window.addEventListener('scroll', this.onScroll, true);
     document.addEventListener('click', this.onDocClick);
     this.unsub = api.subscribePlanner(this.props.studentId, this.props.me,
       remote => {
@@ -94,7 +97,7 @@ export default class Planner extends DCLogic {
     window.addEventListener('storage', this.onStore);
     try { const t = JSON.parse(localStorage.getItem(this.timerKey()) || 'null'); if (t && SUBJ[t.s] && (t.start > 0 || t.acc > 0)) this.runTimer({ start: t.start || null, s: t.s, seen: t.seen || t.start, saved: 0, acc: t.acc || 0 }); } catch (e) {}
   }
-  componentWillUnmount() { window.removeEventListener('storage', this.onStore); document.removeEventListener('click', this.onDocClick); clearInterval(this.iv); if (this.ro) this.ro.disconnect(); if (this.unsub) this.unsub(); window.removeEventListener('beforeunload', this.onUnload); clearTimeout(this.saveT); this.flush(); }
+  componentWillUnmount() { window.removeEventListener('storage', this.onStore); document.removeEventListener('click', this.onDocClick); document.removeEventListener('click', this.onDocClick2); window.removeEventListener('scroll', this.onScroll, true); clearInterval(this.iv); if (this.ro) this.ro.disconnect(); if (this.unsub) this.unsub(); window.removeEventListener('beforeunload', this.onUnload); clearTimeout(this.saveT); this.flush(); }
   setChartEl(el) {
     if (this.ro) { this.ro.disconnect(); this.ro = null; }
     if (this.wheelEl) { this.wheelEl.removeEventListener('wheel', this.wheelFn); this.wheelEl = null; }
@@ -238,6 +241,23 @@ export default class Planner extends DCLogic {
     if (!t.wb || !t.wb.fx) return { weekly: false };
     return { weekly: true, openWeekly: HAS_BOOK ? e => { e.stopPropagation(); location.hash = this.bookHref() + '/h9-3.' + t.wb.r; } : null };
   }
+  // 워크북 '나만의 공부 루틴'에서 넣은 하루 한 줄. 누르면 옆에 상세 창(루틴마다 완료)
+  routine(t) {
+    const rt = t.wb && t.wb.rt; if (!rt) return { rtCount: '' };
+    return { rtCount: rt.filter(r => r.f).length + '/' + rt.length,
+      pickRt: e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); const open = this.state.rtPop && this.state.rtPop.id === t.id;
+        super.setState({ openTask: null, rtPop: open ? null : { id: t.id, x: r.left, y: r.top, w: r.width, h: r.height } }); } };
+  }
+  flipRoutine(id, i) {
+    this.setState({ tasks: this.state.tasks.map(x => { if (x.id !== id || !x.wb || !x.wb.rt) return x; const rt = x.wb.rt.map((r, j) => (j === i ? { ...r, f: !r.f } : r)); return { ...x, done: rt.every(r => r.f), wb: { ...x.wb, rt } }; }) });
+  }
+  rtPopVals() {
+    const p = this.state.rtPop; if (!p) return null; const t = this.state.tasks.find(x => x.id === p.id); if (!t || !t.wb || !t.wb.rt) return null;
+    const W = 248, vw = window.innerWidth, left = p.x + p.w + 8 + W > vw - 8 ? Math.max(8, p.x - W - 8) : p.x + p.w + 8, d = parse(t.date);
+    return { left: left + 'px', top: Math.max(8, Math.min(p.y, window.innerHeight - 260)) + 'px', title: t.text, sub: (d.getMonth() + 1) + '.' + d.getDate() + ' · ' + ((t.wb.n || 0) + 1) + '일째',
+      items: t.wb.rt.map((r, i) => ({ t: r.t, c: r.c || '#1F2328', f: !!r.f, flip: e => { e.stopPropagation(); this.flipRoutine(t.id, i); } })),
+      openBook: HAS_BOOK ? e => { e.stopPropagation(); super.setState({ rtPop: null }); location.hash = this.bookHref() + '/' + String(t.wb.k || 'sp9-1').split('.')[0] + '~p3'; } : null };
+  }
   removeTask(id) { this.setState({ tasks: this.state.tasks.filter(x => x.id !== id) }); }
   isClassDay(k) {
     const st = this.state; const mv = st.classMoves;
@@ -352,8 +372,9 @@ export default class Planner extends DCLogic {
     const palette = Object.keys(SUBJ).map(k => ({ name: SUBJ[k].name, color: SUBJ[k].color, ring: st.sel === k ? '#1F2328' : '#E3E6EA', pick: () => this.setState({ sel: k }) }));
     const close = () => super.setState({ openTask: null, moveTaskId: null, delTask: null });
     const mini = t => { const open = st.openTask === t.id; const ev = this.editVals(t);
-      return { ...this.dragHandlers(t), ...ev, ...this.weekly(t), subj: SUBJ[t.s].ab, subjName: SUBJ[t.s].name, color: SUBJ[t.s].color, text: t.text, done: !!t.done, open,
-        pick: e => { e.stopPropagation(); if (ev.editing) return; super.setState({ openTask: open ? null : t.id, moveTaskId: null, delTask: null, editId: null }); },
+      const ro = this.routine(t);
+      return { ...this.dragHandlers(t), ...ev, ...this.weekly(t), ...ro, subj: SUBJ[t.s].ab, subjName: SUBJ[t.s].name, color: SUBJ[t.s].color, text: t.text, done: !!t.done, open,
+        pick: ro.pickRt || (e => { e.stopPropagation(); if (ev.editing) return; super.setState({ openTask: open ? null : t.id, moveTaskId: null, delTask: null, editId: null }); }),
         toggle: e => { e.stopPropagation(); this.toggleTask(t.id); close(); },
         edit: e => { e.stopPropagation(); super.setState({ delTask: null }); ev.startEdit(); },
         commitEdit: () => { ev.commitEdit(); close(); },
@@ -379,8 +400,8 @@ export default class Planner extends DCLogic {
     const weekNo = Math.ceil((parse(wk[3]).getDate() + ((new Date(parse(wk[3]).getFullYear(), parse(wk[3]).getMonth(), 1).getDay() + 6) % 7)) / 7);
 
     const dTasks = of(st.date); const dDone = dTasks.filter(t => t.done).length;
-    const dayTasks = dTasks.map((t, i) => ({ ...this.dragHandlers(t), ...this.editVals(t), ...this.weekly(t), real: true, drag: 'true', cursor: 'grab', subjCol: i > 0 && dTasks[i - 1].s === t.s ? '' : SUBJ[t.s].ab, text: t.text, min: t.min ? t.min + '분' : '',
-      hl: t.done ? SUBJ[t.s].color : 'transparent', box: t.done ? '#1F2328' : '#fff', mark: t.done ? '✓' : '', toggle: () => this.toggleTask(t.id) }));
+    const dayTasks = dTasks.map((t, i) => ({ ...this.dragHandlers(t), ...this.editVals(t), ...this.weekly(t), ...this.routine(t), real: true, drag: 'true', cursor: 'grab', subjCol: i > 0 && dTasks[i - 1].s === t.s ? '' : SUBJ[t.s].ab, text: t.text, min: t.min ? t.min + '분' : '',
+      hl: t.done ? SUBJ[t.s].color : 'transparent', box: t.done ? '#1F2328' : '#fff', mark: t.done ? '✓' : '', toggle: t.wb && t.wb.rt ? this.routine(t).pickRt : () => this.toggleTask(t.id) }));
     const dayBlanks = []; while (dayTasks.length + dayBlanks.length < 9) dayBlanks.push({ real: false, drag: 'false', cursor: 'default', dropLine: '0', op: 1, subjCol: '', text: '', min: '', hl: 'transparent', over: e => e.preventDefault(), drop: e => { e.preventDefault(); this.moveTask(st.dragId, st.date, null); } });
     const cells = st.cells[st.date] || {};
     const rows = HOURS.concat([2, 3, 4, 5].filter(h => Object.keys(cells).some(ck => ck.startsWith(h + '-')))).map(h => ({ h: pad(h), cells: [0,1,2,3,4,5].map(i => { const ck = h + '-' + i; const s = cells[ck];
@@ -422,6 +443,7 @@ export default class Planner extends DCLogic {
     const peerCoach = st.peers.some(x => x.role === 'coach'), peerStudent = st.peers.some(x => x.role === 'student');
     const fb = st.feedback[st.date] || '';
     return {
+      rtPop: this.rtPopVals(),
       ...this.scoreVals(),
       presence: isCoach ? (peerStudent ? '학생과 함께 편집 중' : '') : (peerCoach ? '코치와 함께 편집 중' : ''),
       saveText: st.saveError ? '저장 안 됨 · 다시 시도 중' : st.saving ? '저장 중…' : '',
