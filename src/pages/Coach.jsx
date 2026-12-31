@@ -29,12 +29,14 @@ export default class Coach extends DCLogic {
   constructor(p) { super(p); this.state = { selId: null, q: '', sort: readSort(), members: [], detail: {}, notes: {}, draft: {}, share: {}, editNote: null, delNote: null, noteErr: '', loaded: false }; }
   componentDidMount() {
     this.load();
+    const hw = () => api.homeworkCoach().then(L => this.setState({ hwWait: L.filter(h => h.status === 'sent').length })).catch(() => {});
+    hw(); this.offHw = api.subscribeHomework(null, hw);
     // 화면을 보고 있을 때만 1분마다 새로 받고, 다시 돌아오면 바로 한 번 받음
     this.iv = setInterval(() => { if (!document.hidden) this.load(); }, 60000);
     this.onVis = () => { if (!document.hidden && Date.now() - (this.at || 0) > 10000) this.load(); };
     document.addEventListener('visibilitychange', this.onVis);
   }
-  componentWillUnmount() { clearInterval(this.iv); document.removeEventListener('visibilitychange', this.onVis); }
+  componentWillUnmount() { if (this.offHw) this.offHw(); clearInterval(this.iv); document.removeEventListener('visibilitychange', this.onVis); }
   componentDidUpdate() { this.need(); }
   async load() {
     this.at = Date.now();
@@ -140,7 +142,7 @@ export default class Coach extends DCLogic {
     const so = this.state.sort;
     const heads = [['name', '회원'], ['streak', '연속'], ['today', '오늘 순공'], ['rate', '지난 7일 달성률'], ['status', '상태']].map(([k, l]) => ({ k, l, on: !!so && so.k === k,
       mark: so && so.k === k ? (so.d ? '▼' : '▲') : '↕', aria: so && so.k === k ? (so.d ? '내림차순' : '오름차순') : '정렬 안 함', sort: () => this.sortBy(k) }));
-    return { heads, q: this.state.q, onQ: e => this.setState({ q: e.target.value }), clearQ: () => this.setState({ q: '' }), found: q ? shown.length : null, members, cur, sc, note, dayChips, error: this.state.error, empty: this.state.loaded && !ms.length, hasMembers: ms.length > 0,
+    return { hwWait: this.state.hwWait || 0, heads, q: this.state.q, onQ: e => this.setState({ q: e.target.value }), clearQ: () => this.setState({ q: '' }), found: q ? shown.length : null, members, cur, sc, note, dayChips, error: this.state.error, empty: this.state.loaded && !ms.length, hasMembers: ms.length > 0,
       subtitle: '담당 회원 ' + live.length + '명' + (ms.length > live.length ? ' (해지 ' + (ms.length - live.length) + '명)' : '') + ' · 오늘 ' + (dd.getMonth() + 1) + '.' + dd.getDate(),
       kWritten: liveInfo.filter(x => x.wrote).length + ' / ' + live.length + '명',
       kRate: rates.length ? Math.round(rates.reduce((a, b) => a + b, 0) / rates.length) + '%' : '-',

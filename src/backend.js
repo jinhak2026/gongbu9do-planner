@@ -150,6 +150,43 @@ function supabaseBackend() {
       // 연결되거나 끊겼다 다시 이어지면 그 사이에 바뀐 것을 한 번에 받음
       ch.subscribe(s => { if (s === 'SUBSCRIBED') this.loadWorkbook(sid).then(onRows).catch(() => {}); });
       return () => { sb.removeChannel(ch); };
+    },
+    /* 과제 */
+    async homeworkMine(sid) { const { data, error } = await sb.from('homework').select('*').eq('student_id', sid).order('id', { ascending: false }).limit(300); if (error) fail(error); return data || []; },
+    async homeworkCoach() { const { data, error } = await sb.rpc('homework_coach'); if (error) fail(error); return data || []; },
+    async homeworkGive(sids, h) { const { data, error } = await sb.rpc('homework_give', { sids, h }); if (error) fail(error); return data; },
+    async homeworkCancel(hid) { const { error } = await sb.rpc('homework_cancel', { hid }); if (error) fail(error); },
+    async homeworkCheck(hid, ok, txt) { const { error } = await sb.rpc('homework_check', { hid, ok, txt: txt || '' }); if (error) fail(error); },
+    async homeworkSubmit(hid, a) { const { error } = await sb.rpc('homework_submit', { hid, a }); if (error) fail(error); },
+    async homeworkUndo(hid) { const { error } = await sb.rpc('homework_undo', { hid }); if (error) fail(error); },
+    async homeworkReady() { const { data, error } = await sb.rpc('homework_ready'); if (error) fail(error); return !!data; },
+    async hwCall(body) {
+      const { data, error } = await sb.functions.invoke('homework-files', { body });
+      if (error) { let m = '파일 저장소에 연결하지 못했어요. 잠시 후 다시 해 주세요.'; try { const b = await error.context.json(); if (b && b.error) m = b.error; } catch (_) {} throw new Error(m); }
+      return data;
+    },
+    // 서버가 만들어 준 드라이브 주소로 파일을 바로 보내고, 다 들어갔는지 서버가 확인
+    async homeworkUpload(file, say) {
+      const { id, to } = await this.hwCall({ action: 'start', name: file.name, size: file.size, type: file.type });
+      await new Promise((ok, no) => {
+        const x = new XMLHttpRequest(); x.open('PUT', to); if (file.type) x.setRequestHeader('Content-Type', file.type);
+        x.upload.onprogress = e => { if (e.lengthComputable) say(e.loaded / e.total); };
+        x.onload = () => (x.status < 300 ? ok() : no(new Error('파일을 올리지 못했어요. 다시 눌러 주세요.')));
+        x.onerror = () => no(new Error('인터넷 연결이 끊겨 파일을 올리지 못했어요. 다시 눌러 주세요.')); x.send(file);
+      });
+      await this.hwCall({ action: 'finish', id }); return id;
+    },
+    async homeworkFile(id) { return await this.hwCall({ action: 'get', id }); },
+    async driveStatus() { return await this.hwCall({ action: 'status' }); },
+    async driveConnect() { return (await this.hwCall({ action: 'connect' })).url; },
+    // sid 가 없으면 코치: 내가 볼 수 있는 회원의 과제가 바뀔 때마다 알림
+    subscribeHomework(sid, cb) {
+      let t; const hit = () => { clearTimeout(t); t = setTimeout(cb, 300); };
+      const ch = sb.channel('homework-' + (sid || 'coach') + '-' + Math.random().toString(36).slice(2));
+      ch.on('postgres_changes', { event: '*', schema: 'public', table: 'homework', ...(sid ? { filter: 'student_id=eq.' + sid } : {}) }, hit);
+      ch.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'homework' }, hit);
+      ch.subscribe(s => { if (s === 'SUBSCRIBED') hit(); });
+      return () => { clearTimeout(t); sb.removeChannel(ch); };
     }
   };
 }
@@ -166,6 +203,9 @@ function demoBackend() {
   const setSession = id => { if (id) SS.setItem('g9.session', id); else SS.removeItem('g9.session'); authCbs.forEach(cb => cb(id)); };
   const pub = u => { const { password, ...rest } = u; return rest; };
   const err = m => { throw new Error(m); };
+  const hwSave = all => { write('g9.hw', all); if (bc) bc.postMessage({ t: 'hw' }); };
+  const hwSet = (id, p) => hwSave(read('g9.hw', []).map(h => (h.id === id ? { ...h, ...p } : h)));
+  const hwFiles = ids => (ids || []).map(id => { const { url, ...f } = read('g9.hwf.' + id, {}); return { id, ...f }; });
   return {
     async session() { return uid(); },
     onAuth(cb) { authCbs.add(cb); return () => authCbs.delete(cb); },
@@ -267,7 +307,21 @@ function demoBackend() {
       if (!bc) return () => {};
       const h = e => { if (e.data.t === 'workbook' && e.data.sid === sid) onRows(e.data.rows); };
       bc.addEventListener('message', h); return () => bc.removeEventListener('message', h);
-    }
+    },
+    /* 과제: 서버의 homework.sql 과 같은 규칙. 파일은 이 브라우저 안에만 */
+    async homeworkMine(sid) { return read('g9.hw', []).filter(h => h.student_id === sid); },
+    async homeworkCoach() { const all = users(); return read('g9.hw', []).filter(h => all[h.student_id] && all[h.student_id].coach_id === uid()).map(h => ({ ...h, name: all[h.student_id].name })); },
+    async homeworkGive(sids, h) { const all = read('g9.hw', []); sids.forEach((s, i) => all.unshift({ status: 'todo', answer: {}, note: '', sent_at: null, checked_at: null, ...h, id: Date.now() * 10 + i, student_id: s, coach_id: uid(), files: hwFiles(h.files), created_at: new Date().toISOString() })); hwSave(all); return sids.length; },
+    async homeworkCancel(id) { hwSave(read('g9.hw', []).filter(h => h.id !== id)); },
+    async homeworkCheck(id, ok, txt) { hwSet(id, { status: ok ? 'ok' : 'redo', note: (txt || '').trim(), checked_at: new Date().toISOString() }); },
+    async homeworkSubmit(id, a) { hwSet(id, { status: 'sent', sent_at: new Date().toISOString(), answer: { ...a, files: hwFiles(a.files) } }); },
+    async homeworkUndo(id) { const h = read('g9.hw', []).find(x => x.id === id); hwSet(id, { status: h.note ? 'redo' : 'todo', sent_at: null }); },
+    async homeworkReady() { return true; },
+    async homeworkUpload(file, say) { const id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const url = await new Promise(r => { const x = new FileReader(); x.onload = () => r(x.result); x.readAsDataURL(file); }); write('g9.hwf.' + id, { name: file.name, size: file.size, type: file.type, url }); say(1); return id; },
+    async homeworkFile(id) { return await (await fetch(read('g9.hwf.' + id, {}).url)).blob(); },
+    async driveStatus() { return { state: 'nokey' }; }, async driveConnect() { err('체험 모드'); },
+    subscribeHomework(sid, cb) { if (!bc) return () => {}; const h = e => { if (e.data.t === 'hw') setTimeout(cb, 300); }; bc.addEventListener('message', h); return () => bc.removeEventListener('message', h); }
   };
 }
 

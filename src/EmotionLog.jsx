@@ -6,7 +6,7 @@ import EmoCard from './EmoCard.jsx';
 const pad = n => String(n).padStart(2, '0');
 const WD = '일월화수목금토';
 
-// 누적 탭: 감정 카드 기록 — 월 달력, 날짜를 누르면 그날 상세 팝업
+// 연간 탭: 감정 카드 기록 — 월 달력, 날짜를 누르면 그날 상세 팝업
 export default function EmotionLog({ records, onRemove, today }) {
   const t = new Date(); const [ym, setYm] = useState([t.getFullYear(), t.getMonth() + 1]);
   const [day, setDay] = useState(null);
