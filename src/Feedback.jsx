@@ -4,7 +4,7 @@ import { api } from './backend.js';
 
 const PAGE_NAME = h => {
   const p = h.replace(/^#\/?/, '').split('/')[0];
-  return { '': '플래너', planner: '플래너', coach: '코치 화면', report: '학부모 리포트', startcheck: '스타트 체크', me: '내 정보' }[p] || p;
+  return { '': '플래너', planner: '플래너', coach: '코치 화면', homework: '코치 과제 화면', report: '학부모 리포트', startcheck: '스타트 체크', me: '내 정보' }[p] || p;
 };
 
 // 화면 오른쪽 아래 고정 버튼 → 의견 보내기, 내 의견에서 관리자 답변 보기

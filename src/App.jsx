@@ -3,6 +3,7 @@ import { api, mode } from './backend.js';
 import { css } from './css.js';
 import Planner from './pages/Planner.jsx';
 import Coach from './pages/Coach.jsx';
+import CoachHomework from './pages/CoachHomework.jsx';
 import Report from './pages/Report.jsx';
 import Admin from './pages/Admin.jsx';
 import StartCheck from './pages/StartCheck.jsx';
@@ -62,7 +63,7 @@ function Login() {
       </label>
       <div style={errS} role="alert">{err}</div>
       <button style={primary} disabled={busy}>{busy ? '확인 중…' : '로그인'}</button>
-      <div style={css(`font-size: 12px; font-weight: 700; color: #59616B; line-height: 1.6; text-align: center`)}><span style={css(`color: #D6304A; font-weight: 900; font-size: 13px`)}>처음 로그인할 때 비밀번호는 아이디와 같아요.</span><br />로그인이 안 되면 담당 코치나 관리자에게 문의해 주세요.</div>
+      <div style={css(`font-size: 12px; font-weight: 700; color: #59616B; line-height: 1.6; text-align: center`)}><span style={css(`color: #D6304A; font-weight: 900; font-size: 13px`)}>처음 로그인할 때 비밀번호는 아이디와 같아요.</span><br />로그인이 안 되면 담당 선생님이나 관리자에게 문의해 주세요.</div>
     </form>
   );
 }
@@ -110,8 +111,8 @@ function Me({ me, reload }) {
       <Field id="mschool" label="학교 · 학년" value={f.school} onChange={e => setF({ ...f, school: e.target.value })} />
       <button style={primary}>저장</button>
       <div style={css(`border-top: 1.5px solid #1F2328; padding-top: 14px; margin-top: 6px`)}>
-        <div style={css(`font-size: 12px; font-weight: 900`)}>담당 코치</div>
-        <div style={css(`font-size: 16px; font-weight: 800; margin: 6px 0 0`)}>{me.coach_id ? (me.coach_name || '연결됨') + ' 코치' : '아직 연결 안 됨'}</div>
+        <div style={css(`font-size: 12px; font-weight: 900`)}>담당 선생님</div>
+        <div style={css(`font-size: 16px; font-weight: 800; margin: 6px 0 0`)}>{me.coach_id ? (me.coach_name || '연결됨') + ' 선생님' : '아직 연결 안 됨'}</div>
       </div>
       <div style={errS} role="alert">{err}</div>
       <div style={css(`font-size: 13px; font-weight: 800; color: #1F5FBF; min-height: 18px`)}>{msg}</div>
@@ -160,6 +161,7 @@ export default function App() {
     else if (parts[0] === 'workbook' && parts[1]) body = <StudentLoader key={'wb' + parts[1]} me={me} studentId={parts[1]} load={loadBook} render={s => <Workbook me={me} studentId={parts[1]} student={s.student} initial={s.data} go={parts[2]} />} />;
     else if (parts[0] === 'startcheck' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <StartCheck key={parts[1]} me={me} studentId={parts[1]} student={s.student} initial={s.data} />} />;
     else if (parts[0] === 'report' && parts[1]) body = <StudentLoader me={me} studentId={parts[1]} render={s => <Report key={parts[1]} student={s.student} data={s.data} />} />;
+    else if (parts[0] === 'homework' && me.role === 'coach') body = <CoachHomework me={me} />;
     else { if (parts[0] !== 'coach') setTimeout(() => go('#/coach')); body = <Coach me={me} />; }
   } else {
     if (parts[0] === 'me') body = <div style={page}><Me me={me} reload={reload} /></div>;

@@ -28,7 +28,7 @@ const fmtWhen = iso => {
 const ROLE = { student: '회원', coach: '코치', admin: '관리자' };
 
 export default function Admin({ me }) {
-  const [tab, setTab] = useState('dash');
+  const [tab, setTab] = useState(() => (/drive-/.test(location.hash) ? 'drive' : 'dash'));
   const [err, setErr] = useState('');
   const [fb, setFb] = useState(null);
   const loadFb = async () => { try { setFb(await api.adminFeedback()); } catch (e) { setFb(f => f || []); setErr(e.message); } };
@@ -46,19 +46,43 @@ export default function Admin({ me }) {
           <button style={tabBtn('stu')} onClick={() => setTab('stu')} aria-selected={tab === 'stu'}>회원</button>
           <button style={tabBtn('coach')} onClick={() => setTab('coach')} aria-selected={tab === 'coach'}>코치</button>
           <button style={tabBtn('roster')} onClick={() => setTab('roster')} aria-selected={tab === 'roster'}>명단 올리기</button>
+          <button style={tabBtn('drive')} onClick={() => setTab('drive')} aria-selected={tab === 'drive'}>과제 저장소</button>
           <button style={tabBtn('fb')} onClick={() => { setTab('fb'); loadFb(); }} aria-selected={tab === 'fb'}>의견{newFb > 0 && <span style={css(`margin-left: 6px; background: ${C.red}; color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 11px`)}>{newFb}</span>}</button>
         </div>
         <div style={css(`flex: 1`)} />
         <button style={css(btnText)} onClick={() => api.signOut()}>로그아웃</button>
       </div>
       {err && <div style={css(`color: ${C.red}; font-weight: 800; font-size: 14px`)} role="alert">{err}</div>}
-      {tab === 'fb' ? <FeedbackList list={fb} reload={loadFb} />
+      {tab === 'drive' ? <Drive /> : tab === 'fb' ? <FeedbackList list={fb} reload={loadFb} />
         : tab === 'dash' ? <Dashboard setErr={setErr} />
         : tab === 'stu' ? <Accounts key="stu" role="student" me={me} />
         : tab === 'coach' ? <Accounts key="coach" role="coach" me={me} />
         : <Roster />}
     </div></div>
   );
+}
+
+/* ---------------------------------------------------------------- 과제 저장소 (구글 드라이브) */
+function Drive() {
+  const [d, setD] = useState(null), [err, setErr] = useState(''), [arm, setArm] = useState(false);
+  const back = /drive-(ok|fail)/.exec(location.hash);
+  useEffect(() => { api.driveStatus().then(setD).catch(e => setErr(e.message)); }, []);
+  const connect = async () => { if (d.state !== 'off' && !arm) { setArm(true); return; } try { location.href = await api.driveConnect(); } catch (e) { setErr(e.message); } };
+  const gb = n => (Number(n) / 1073741824).toFixed(1) + 'GB';
+  return (
+    <div style={css(card)}>
+      <div style={css(h2)}><span>과제 저장소</span></div>
+      <div style={css(`padding: 18px 0 6px; font-size: 15px; font-weight: 600; line-height: 1.7`)}>
+        {err ? <span role="alert" style={css(`color: ${C.red}; font-weight: 800`)}>{err}</span> : !d ? '확인하는 중…'
+          : d.state === 'on' ? <><b>구글 드라이브가 연결돼 있어요.</b><br />{d.email} · {d.limit ? gb(d.usage) + ' 사용 / 전체 ' + gb(d.limit) : gb(d.usage) + ' 사용'}<br /><span style={css(small)}>과제 파일은 이 드라이브의 '공부9도 과제' 폴더에 저장돼요. 폴더 안의 파일을 지우면 플래너에서도 볼 수 없어요.</span></>
+          : d.state === 'off' ? '아직 연결하지 않았어요. 연결하면 코치와 회원이 과제 파일을 올릴 수 있어요.'
+          : d.state === 'broken' ? <b style={css(`color: ${C.red}`)}>구글 드라이브 연결이 끊겼어요. 같은 계정으로 다시 연결해 주세요.</b>
+          : '서버에 구글 연결 정보가 아직 없어요.'}
+        {back && back[1] === 'fail' && <div style={css(`color: ${C.red}; font-weight: 800`)}>연결하지 못했어요. 다시 해 주세요. 구글 화면에서 드라이브 권한에 체크해야 해요.</div>}
+      </div>
+      {d && !err && d.state !== 'nokey' && <button style={css(d.state === 'on' ? btn : btnDark)} onClick={connect}>{arm ? '한 번 더 누르면 연결 화면이 열려요' : d.state === 'off' ? '구글 드라이브 연결' : '다시 연결'}</button>}
+      {arm && <div style={css(`${small}; margin-top: 8px`)}>다른 구글 계정으로 바꾸면 전에 올린 과제 파일은 볼 수 없어요.</div>}
+    </div>);
 }
 
 /* ---------------------------------------------------------------- 사용현황 */

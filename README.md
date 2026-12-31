@@ -32,3 +32,10 @@ npm run dev
 - 서버: `supabase/workbook.sql` 을 SQL Editor 에서 한 번 실행한 뒤에 배포
 - 화면은 `public/workbook/index.html` 한 파일(따로 만든 결과물)이고, 저장과 동기화는 `src/pages/Workbook.jsx` 가 맡음
 - 워크북에서 넣은 할 일·시험·매주 고정은 실제 플래너 기록에 들어감: 규칙은 `src/wbplan.js` 와 `supabase/workbook.sql` 의 `patch_plan` (둘이 같아야 함)
+
+## 과제
+- 회원: 플래너의 '과제' 탭(마감일 칸에도 표시). 코치: `#/homework`
+- 서버: `supabase/homework.sql` 을 SQL Editor 에서 한 번 실행한 뒤에 배포. 과제는 플래너 기록과 따로 `homework` 표에 저장
+- 파일: 서버 함수 `homework-files`(Verify JWT 끄기)가 구글 드라이브의 '공부9도 과제' 폴더에 저장. Secrets 에 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` 을 넣고, 관리자 페이지 '과제 저장소'에서 드라이브를 연결해야 파일을 쓸 수 있음 (연결 전에는 파일 칸만 잠김)
+- 구글 클라이언트의 돌아올 주소: `https://<프로젝트>.supabase.co/functions/v1/homework-files`, 권한은 `drive.file` 하나
+- 과제로 줄 워크북 목록은 빌드할 때 `public/workbook/index.html` 의 목차에서 뽑음

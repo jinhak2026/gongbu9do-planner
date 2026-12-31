@@ -125,7 +125,7 @@ export default function StartCheck({ me, student, studentId, initial }) {
             </div>
           ) : (
             <p style={css(`margin: 12px 0 0; font-size: 13px; color: #59616B; line-height: 1.6`)}>
-              {isCoach ? '학년과 성적대를 고르면 유형에 맞는 12단계 커리큘럼이 나와요.' : '담당 코치가 학년과 성적대를 정하면 추천 커리큘럼이 여기에 나타나요.'}
+              {isCoach ? '학년과 성적대를 고르면 유형에 맞는 12단계 커리큘럼이 나와요.' : '담당 선생님이 학년과 성적대를 정하면 추천 커리큘럼이 여기에 나타나요.'}
             </p>
           )}
         </section>

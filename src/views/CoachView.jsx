@@ -1,14 +1,16 @@
 import { Fragment } from 'react';
 import { css } from '../css.js';
 import { U } from '../units.jsx';
+import { CoachNav } from '../pages/CoachHomework.jsx';
 
 export default function CoachView(v) {
   return (<>
 <div style={css(`font-family: 'SUIT', system-ui, sans-serif; color: #1F2328; background: #F5F6F8; min-height: 900px; box-sizing: border-box; padding: 24px`)}>
 <div style={css(`max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px`)}>
 <header style={css(`display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px`)}>
-<div style={css(`display: flex; align-items: baseline; gap: 12px`)}>
+<div style={css(`display: flex; flex-wrap: wrap; align-items: center; gap: 12px`)}>
 <div style={css(`display: flex; align-items: center; gap: 10px`)}><img src="./logo.png" alt="성적향상 공부9도" style={css(`height: 40px; width: auto; display: block`)} /><span style={css(`font-size: 14px; font-weight: 900; color: #1D4ED8`)}>코치</span></div>
+<CoachNav on="coach" n={v.hwWait} />
 <div style={css(`font-size: 14px; color: #59616B`)}>{v.subtitle}</div>
 </div>
 <div style={css(`display: flex; align-items: center; gap: 10px; flex-wrap: wrap`)}>
